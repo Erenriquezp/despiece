@@ -17,6 +17,9 @@ export function lightformerLayout() {
   ];
 }
 
+// scene.environmentIntensity for the studio PMREM, tuned in the look-dev spike.
+export const STUDIO_ENVIRONMENT_INTENSITY = 1.4;
+
 // Dim studio walls so reflections are not black between the lightformers.
 const AMBIENT_WALLS = 0.18;
 const ENVIRONMENT_BLUR = 0.04;

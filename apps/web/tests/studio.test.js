@@ -42,3 +42,8 @@ test('shadow catchers stay out of the depth buffer so GTAO ignores them', () => 
   assert.equal(createFloor(0.6).material.depthWrite, false);
   assert.equal(createContactShadow(0.4, 0.4).material.depthWrite, false);
 });
+
+test('studio environment intensity is tuned above the neutral default', async () => {
+  const { STUDIO_ENVIRONMENT_INTENSITY } = await import('../src/engine/render/studio.js');
+  assert.equal(STUDIO_ENVIRONMENT_INTENSITY, 1.4);
+});

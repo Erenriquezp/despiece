@@ -11,7 +11,7 @@ import { createRenderer } from '../engine/render/renderer.js';
 import { createPostPipeline } from '../engine/render/post-pipeline.js';
 import { applySlots } from '../engine/render/physical-materials.js';
 import { slotForSourceMaterial } from '../engine/render/material-slots.js';
-import { createBackdropNode, createContactShadow, createFloor, createKeyLight, createStudioEnvironment } from '../engine/render/studio.js';
+import { STUDIO_ENVIRONMENT_INTENSITY, createBackdropNode, createContactShadow, createFloor, createKeyLight, createStudioEnvironment } from '../engine/render/studio.js';
 import { createTierController, effectivePixelRatio, initialTier, percentile, tierSettings } from '../engine/render/quality-tiers.js';
 import afterUrl from '../../assets/runtime/moto_completa_ao.glb?url';
 import beforeUrl from '../../assets/runtime/moto_completa.glb?url';
@@ -58,6 +58,7 @@ function createAfterScene(model, bounds, renderer, settings) {
   const scene = new Scene();
   scene.backgroundNode = createBackdropNode();
   scene.environment = createStudioEnvironment(renderer);
+  scene.environmentIntensity = STUDIO_ENVIRONMENT_INTENSITY;
   applySlots(model, name => slotForSourceMaterial(name));
   model.traverse(object => { if (object.isMesh) object.castShadow = object.receiveShadow = true; });
   const size = bounds.getSize(new Vector3());
@@ -123,7 +124,8 @@ async function main() {
 
   const beforeScene = createBeforeScene(before.scene, bounds, renderer);
   const rig = createAfterScene(after.scene, bounds, renderer, tierSettings(tier));
-  const pipeline = createPostPipeline(renderer, rig.scene, camera, tierSettings(tier));
+  const modelSize = bounds.getSize(new Vector3()).length();
+  const pipeline = createPostPipeline(renderer, rig.scene, camera, tierSettings(tier), { modelSize });
   let mode = 'after';
   // Debug handle for tuning in the console (dev-only page).
   window.__lookdev = { renderer, camera, orbit, rig, pipeline, request: (frames = 1) => request(frames) };

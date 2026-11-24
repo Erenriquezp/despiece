@@ -28,3 +28,16 @@ test('retired post nodes are disposed only after the next render', async () => {
   assert.equal(renders, 1);
   assert.equal(pipeline.retiredCount, 0, 'old chain released after the first render of the new one');
 });
+
+test('GTAO reach scales with the model size', async () => {
+  const { aoParametersFor, createPostPipeline } = await import('../src/engine/render/post-pipeline.js');
+  const { Scene, PerspectiveCamera } = await import('three/webgpu');
+  const params = aoParametersFor(0.34);
+  assert.ok(Math.abs(params.radius - 0.0204) < 1e-9, `radius ${params.radius}`);
+  assert.ok(Math.abs(params.thickness - 0.0204) < 1e-9, `thickness ${params.thickness}`);
+  const fakePost = { render() {}, dispose() {}, needsUpdate: false };
+  const pipeline = createPostPipeline({}, new Scene(), new PerspectiveCamera(), tierSettings('high'), { createPost: () => fakePost, modelSize: 0.34 });
+  assert.ok(Math.abs(pipeline.aoPass.radius.value - 0.0204) < 1e-9);
+  pipeline.setSettings(tierSettings('low'));
+  assert.equal(pipeline.aoPass, null);
+});

@@ -7,7 +7,8 @@ const METAL = { roughnessJitter: 0.03, noiseScale: 400 };
 export const MATERIAL_SLOTS = Object.freeze({
   absRed: Object.freeze({ ...PLASTIC, color: '#B5121B', roughness: 0.28, clearcoat: 0.35, clearcoatRoughness: 0.15 }),
   absLightGrey: Object.freeze({ ...PLASTIC, color: '#A7AEB5', roughness: 0.42 }),
-  absDarkGrey: Object.freeze({ ...PLASTIC, color: '#3D4349', roughness: 0.45 }),
+  // Tuned in the look-dev spike: the spec's #3D4349 made the 'gris medio' frame read as black.
+  absDarkGrey: Object.freeze({ ...PLASTIC, color: '#6E747C', roughness: 0.45 }),
   absBlue: Object.freeze({ ...PLASTIC, color: '#1F3F8F', roughness: 0.38 }),
   absBlack: Object.freeze({ ...PLASTIC, color: '#1A1C1F', roughness: 0.4 }),
   rubber: Object.freeze({ metalness: 0, roughnessJitter: 0.06, noiseScale: 300, color: '#141517', roughness: 0.86, sheen: 0.2 }),

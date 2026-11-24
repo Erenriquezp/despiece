@@ -48,3 +48,8 @@ test('unknown names fall back and warn once', () => {
   assert.equal(slotForSourceMaterial('Nuevo | lila', warn), 'absLightGrey');
   assert.equal(warnings.length, 1);
 });
+
+test('dark grey slot keeps the source mid-grey readable', () => {
+  // Source "gris medio" is linear ~0.18 (#777C85); the slot stays close so the frame does not read as black.
+  assert.equal(MATERIAL_SLOTS.absDarkGrey.color, '#6E747C');
+});

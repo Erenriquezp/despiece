@@ -77,16 +77,16 @@ All materials are `MeshPhysicalNodeMaterial` (TSL). Parts are mapped from the re
 | --- | --- | --- | --- | --- |
 | ABS red (fairings) | `#B5121B` | 0 | 0.28 | clearcoat 0.35, roughness 0.15 |
 | ABS light grey (beams) | `#A7AEB5` | 0 | 0.42 | — |
-| ABS dark grey (connectors) | `#3D4349` | 0 | 0.45 | — |
+| ABS dark grey (frame, "gris medio") | `#6E747C` | 0 | 0.45 | — |
 | ABS blue (pins) | `#1F3F8F` | 0 | 0.38 | — |
 | ABS black (rims) | `#1A1C1F` | 0 | 0.40 | — |
 | Rubber (tyres) | `#141517` | 0 | 0.86 | sheen 0.2 (soft rim), no clearcoat |
-| Steel (axles, springs) | `#8C939B` | 1 | 0.32 | anisotropy 0.3 along length where available |
+| Steel (axles, springs) | `#8C939B` | 1 | 0.32 | anisotropy 0.3 only on meshes with UVs (tangents); none on the current kit meshes |
 | Chain | `#2A2D31` | 0.9 | 0.45 | — |
 
-Values are starting points; final tuning happens in the look-dev spike (§7).
+Tuned in the look-dev spike (§7): dark grey raised from `#3D4349` to `#6E747C` because the source "gris medio" (linear ≈ 0.18) made the frame read as black; micro-surface noise frequency 300 per metre for plastics and rubber, 400 for metals (≈ 3 mm features on a 0.34 m model); studio environment intensity 1.4.
 
-**Micro-surface without UVs.** The source meshes have no UVs, and unwrapping ~1,000 parts is out of scope. Surface detail is procedural in TSL: triplanar-mapped low-amplitude noise modulates roughness (moulded plastic sheen variation, ±0.04) and, for rubber, a fine grain normal perturbation. Zero texture downloads; resolution-independent.
+**Micro-surface without UVs.** The source meshes have no UVs, and unwrapping ~1,000 parts is out of scope. Surface detail is procedural in TSL: 3D noise sampled in each part's local space (no UVs, moves with the part) modulates roughness (moulded plastic sheen variation, ±0.04) and, for rubber, a fine grain normal perturbation. Zero texture downloads; resolution-independent.
 
 **Ambient occlusion baked to vertex colours.** In Blender (Cycles, `bake_type='AO'`, target *Color Attributes*), per part in assembled pose, stored as a single-channel vertex attribute and multiplied into indirect light. No UVs required. Runtime GTAO adds dynamic contact darkening when parts move.
 
@@ -150,6 +150,18 @@ One renderer for the whole SPA ([ADR 0004](../adr/0004-layered-app-and-single-re
 ## 7. Validation: look-dev spike first
 
 Before building the full pipeline, a throwaway spike renders the existing `moto_completa.glb` in a WebGPU page with the new material slots (assigned by current group), procedural micro-surface, studio lightformers, GTAO and Neutral tone mapping, on the dimmed cyclorama. Success: side-by-side with today's render, the owner judges it "premium scale model"; ≥ 60 fps on the desktop reference and ≥ 30 fps with the Medium tier on a mid-range phone. The spike's numbers become the material defaults.
+
+### Results (2026-11-23)
+
+![Before: current viewer](lookdev/before.png)
+![After: premium scale model, High tier, WebGPU](lookdev/after.png)
+
+- Implemented as a dev-only page (`npm run dev` → `/lookdev.html`, with `?backend=webgl` and `?tier=high|medium|low`); excluded from production builds.
+- Renders on both backends (WebGPU, WebGL2 fallback) with no console errors; tier switching at runtime verified (High ↔ Medium ↔ Low).
+- Vertex AO bake: 7 objects, 304,075 triangles (+1.5 % from the panel bevel), 4.26 MB with Meshopt, 75 s headless.
+- GTAO reach is scale-aware: 6 % of the model size (≈ 2.5 cm), instead of the 0.25-unit default that darkened half the bike.
+- Issues found and fixed during tuning: transparent shadow catchers wrote depth (dark ring through GTAO); disposing the previous post chain before the new one rendered left meshes undrawn on tier change; steel anisotropy requested tangents from missing UVs.
+- **Pending (owner):** frame-time measurements on the desktop reference and a mid-range phone (the automation browser throttles requestAnimationFrame to ~1.3 fps, so it cannot measure), and the owner's approval of the look.
 
 ## 8. Non-goals
 

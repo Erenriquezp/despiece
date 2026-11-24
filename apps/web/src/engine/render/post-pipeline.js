@@ -6,6 +6,14 @@ import { traa } from 'three/addons/tsl/display/TRAANode.js';
 import { smaa } from 'three/addons/tsl/display/SMAANode.js';
 import { fxaa } from 'three/addons/tsl/display/FXAANode.js';
 
+// GTAO defaults (radius 0.25, thickness 1 world unit) assume metre-scale scenes; the kit bike is ~0.34 m,
+// so its reach is a fraction of the model size (6 % ≈ 2 cm, in line with the 3 cm vertex-AO bake).
+const AO_REACH = 0.06;
+
+export function aoParametersFor(modelSize) {
+  return { radius: modelSize * AO_REACH, thickness: modelSize * AO_REACH };
+}
+
 // Frames TRAA needs to converge after the last change before render-on-demand may stop.
 const TRAA_CONVERGENCE_FRAMES = 16;
 
@@ -20,8 +28,9 @@ export function postChainFor(settings) {
   ];
 }
 
-function buildOutputNode(scene, camera, chain) {
+function buildOutputNode(scene, camera, chain, aoParameters) {
   const disposables = [];
+  const result = { aoPass: null };
   const scenePass = pass(scene, camera);
   disposables.push(scenePass);
   let beauty = scenePass.getTextureNode('output');
@@ -38,6 +47,9 @@ function buildOutputNode(scene, camera, chain) {
       const normalTexture = scenePass.getTextureNode('normal');
       const aoPass = ao(depth, sample(uvNode => colorToDirection(normalTexture.sample(uvNode))), camera);
       if (chain.includes('gtao-half')) aoPass.resolutionScale = 0.5;
+      aoPass.radius.value = aoParameters.radius;
+      aoPass.thickness.value = aoParameters.thickness;
+      result.aoPass = aoPass;
       disposables.push(aoPass);
       beauty = vec4(beauty.rgb.mul(aoPass.r), beauty.a);
     }
@@ -46,31 +58,35 @@ function buildOutputNode(scene, camera, chain) {
   if (chain.includes('traa')) {
     const traaPass = traa(beauty, depth, scenePass.getTextureNode('velocity'), camera);
     disposables.push(traaPass);
-    return { node: traaPass, colorTransformInChain: false, disposables };
+    return { ...result, node: traaPass, colorTransformInChain: false, disposables };
   }
   // SMAA and FXAA expect display-referred input: tone map + sRGB first.
   const displayed = renderOutput(beauty);
   const aaPass = chain.includes('smaa') ? smaa(displayed) : fxaa(displayed);
   disposables.push(aaPass);
-  return { node: aaPass, colorTransformInChain: true, disposables };
+  return { ...result, node: aaPass, colorTransformInChain: true, disposables };
 }
 
 // Switching chains at runtime: the previous chain's nodes are released only after the new chain has
 // rendered once. Disposing them before that left the scene meshes undrawn on WebGPU (tier change bug).
-export function createPostPipeline(renderer, scene, camera, settings, { createPost = r => new PostProcessing(r) } = {}) {
+export function createPostPipeline(renderer, scene, camera, settings, { createPost = r => new PostProcessing(r), modelSize = 1 } = {}) {
+  const aoParameters = aoParametersFor(modelSize);
   const post = createPost(renderer);
   let built;
   let chain;
   let retired = [];
   const pipeline = {
     convergenceFrames: 0,
+    get aoPass() {
+      return built?.aoPass ?? null;
+    },
     get retiredCount() {
       return retired.length;
     },
     setSettings(next) {
       if (built) retired.push(...built.disposables);
       chain = postChainFor(next);
-      built = buildOutputNode(scene, camera, chain);
+      built = buildOutputNode(scene, camera, chain, aoParameters);
       post.outputNode = built.node;
       post.outputColorTransform = !built.colorTransformInChain;
       post.needsUpdate = true;
