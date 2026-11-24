@@ -1,0 +1,53 @@
+// TSL physical materials for the material slots — docs/design/visual-and-render-design.md §4.2.
+import { MeshPhysicalNodeMaterial } from 'three/webgpu';
+import { float, mx_noise_float, mx_noise_vec3, normalView, positionLocal, vertexColor } from 'three/tsl';
+import { MATERIAL_SLOTS } from './material-slots.js';
+
+// Amplitude of the rubber grain normal perturbation (view-space units).
+const RUBBER_GRAIN = 0.12;
+
+export function createPhysicalMaterial(slotId, { vertexAO }) {
+  const slot = MATERIAL_SLOTS[slotId];
+  if (!slot) throw new RangeError(`Unknown material slot: ${slotId}`);
+  const material = new MeshPhysicalNodeMaterial({
+    color: slot.color,
+    metalness: slot.metalness,
+    roughness: slot.roughness,
+    clearcoat: slot.clearcoat ?? 0,
+    clearcoatRoughness: slot.clearcoatRoughness ?? 0,
+    sheen: slot.sheen ?? 0,
+    anisotropy: slot.anisotropy ?? 0,
+  });
+  // Procedural micro-surface: 3D noise in local space, so it needs no UVs and moves with the part.
+  const noise = mx_noise_float(positionLocal.mul(slot.noiseScale));
+  material.roughnessNode = float(slot.roughness).add(noise.mul(slot.roughnessJitter));
+  if (slotId === 'rubber') {
+    const grain = mx_noise_vec3(positionLocal.mul(slot.noiseScale * 4));
+    material.normalNode = normalView.add(grain.mul(RUBBER_GRAIN)).normalize();
+  }
+  if (vertexAO) material.aoNode = vertexColor().r;
+  material.userData.slot = slotId;
+  return material;
+}
+
+// Replace every mesh material under root with its slot material. Materials are shared per
+// slot + vertex-AO combination; meshes without a `color` attribute never sample vertex AO.
+export function applySlots(root, resolveSlot) {
+  const created = new Map();
+  root.traverse(object => {
+    if (!object.isMesh) return;
+    const vertexAO = Boolean(object.geometry.attributes.color);
+    const swap = source => {
+      const slotId = resolveSlot(source.name);
+      const key = `${slotId}|${vertexAO}`;
+      if (!created.has(key)) {
+        const material = createPhysicalMaterial(slotId, { vertexAO });
+        material.name = source.name;
+        created.set(key, material);
+      }
+      return created.get(key);
+    };
+    object.material = Array.isArray(object.material) ? object.material.map(swap) : swap(object.material);
+  });
+  return created;
+}
