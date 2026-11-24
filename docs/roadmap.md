@@ -13,7 +13,24 @@ From working prototype to portfolio flagship. Each phase ends with something dem
 | **5 — Backend** | Full-stack proof | `apps/api` (Hono, Workers, D1): global records, share links, anonymous step analytics; shared Zod contracts; contract tests | API deployed; web degrades gracefully when offline; ADR 0006 accepted |
 | **6 — Case study & launch** | Act 5 and a polished public launch | "Cómo se hizo" page with live metrics, README media (GIF, screenshots), OG images, custom domain, Lighthouse ≥ 90 | Public URL shared in the portfolio |
 
-## Phase 1 backlog (next)
+## Next session — start here
+
+State on 2026-11-23: Phase 0 done; Phase 1a (look-dev spike) merged into `main` and approved as a direction, with two open follow-ups. Run `npm ci && npm run dev`, open `http://127.0.0.1:5173/lookdev.html` (`?tier=high|medium|low`, `?backend=webgl`).
+
+**1. Render performance pass (blocking for Phase 3).** Owner measured High p50 33.8 / p75 50.1 ms and Medium 49.8 ms on the desktop reference — targets are p75 ≤ 16.7 ms (desktop High) and ≤ 33 ms (phone Medium). Medium not being faster than High points away from GTAO/TRAA and towards per-frame fixed costs. Measure first (per-pass GPU timing via `renderer.info` / WebGPU timestamp queries, one variable at a time), then likely candidates, in order:
+   - Shadow map re-rendered every frame for a static scene (doubles the 304 k triangles): render shadows only when the light, tier or model changes (`shadowMap.autoUpdate = false` + `needsUpdate`).
+   - Physical material cost on ~300 k triangles: clearcoat/sheen only where the slot needs them; check that materials are shared per slot (8 + variants, not per mesh).
+   - Render size: viewport 2048 × 1070 at DPR 1.25 → 2560 × 1338 px on High; validate the DPR cap and consider a lower render scale for GTAO.
+   - `PCFSoftShadowMap` and 2048² maps on High; PMREM/env sampling.
+   - Then the phone measurement (Medium) the spike still owes.
+
+**2. Look refinement.** Owner feedback: black parts do not separate from each other; small details need work. Start with: lift `absBlack` towards the source "grafito" (≈ `#333A42`) or add a cool rim/strip light so silhouettes of dark parts catch an edge; give black plastic a slightly lower roughness so the softbox reads on it; check tyre sheen; re-check the vertex-AO strength on dark slots (AO on near-black albedo crushes to black). Compare against `docs/design/lookdev/after.png`.
+
+**3. Deferred minors from the spike review:** sample frame times only in "Después" mode; add margin to the downgrade thresholds (33/20 ms sit exactly on 30/50 Hz displays — e.g. 36/22 ms); make the Blender bake skip hidden meshes and fail loudly (`--python-exit-code 1`); react to DPR changes without a resize.
+
+**4. Then Phase 1** (backlog below) and Phase 2 (full hero pipeline, ADR 0005).
+
+## Phase 1 backlog
 
 1. Add `tsconfig.json` (strict, `allowJs`, `checkJs`), fix reported issues in `domain/`.
 2. ESLint (flat config) + Prettier; one formatting commit; lint in CI.

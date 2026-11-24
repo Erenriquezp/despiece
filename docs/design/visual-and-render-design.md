@@ -161,7 +161,9 @@ Before building the full pipeline, a throwaway spike renders the existing `moto_
 - Vertex AO bake: 7 objects, 304,075 triangles (+1.5 % from the panel bevel), 4.26 MB with Meshopt, 75 s headless.
 - GTAO reach is scale-aware: 6 % of the model size (≈ 2.5 cm), instead of the 0.25-unit default that darkened half the bike.
 - Issues found and fixed during tuning: transparent shadow catchers wrote depth (dark ring through GTAO); disposing the previous post chain before the new one rendered left meshes undrawn on tier change; steel anisotropy requested tangents from missing UVs.
-- **Pending (owner):** frame-time measurements on the desktop reference and a mid-range phone (the automation browser throttles requestAnimationFrame to ~1.3 fps, so it cannot measure), and the owner's approval of the look.
+- **Owner review (2026-11-23):** look approved as a clear improvement and the branch merged. Follow-ups: black parts do not read well against each other (tyres, rims, swingarm merge into one dark mass), and small details need refinement.
+- **Owner measurements, desktop reference (owner's browser, WebGPU):** High p50 33.8 ms / p75 50.1 ms; Medium 49.8 ms (single figure reported). **Targets not met** (High p75 ≤ 16.7 ms). Mid-range phone: not measured yet. The Medium figure being no better than High suggests the cost is not in the AO/AA tier differences — see the performance pass in the [roadmap](../roadmap.md#next-session--start-here).
+- The automation browser used during development throttles requestAnimationFrame to ~1.3 fps, so all frame-time numbers must come from the owner's browser.
 
 ## 8. Non-goals
 
