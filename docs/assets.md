@@ -26,4 +26,8 @@ Authoring files (Rhino, Cinema 4D, Blender), the reference glTF and the kit manu
 
 ## Rights
 
-Code is intended to be released under the MIT license. The reuse terms of the 3D derivatives must be settled before the public launch. The code license does **not** automatically cover the models or images. Anything in a deployed build is publicly downloadable.
+- **Code:** MIT, © 2026 Erenriquezp ([LICENSE](../LICENSE)).
+- **3D models, renders and images** (`apps/web/assets/`): © 2026 Erenriquezp, all rights reserved. They may be viewed in the running app but not reused or redistributed without permission. The MIT license does not cover them.
+- The kit manual used as reference is third-party material and is not part of this repository.
+
+Anything in a deployed build is publicly downloadable; the notice above sets the terms, not access control.

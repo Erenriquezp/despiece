@@ -76,6 +76,6 @@ The page senior reviewers read: the pipeline Rhino → Cinema 4D → Blender →
 - **Player-facing text:** Spanish (the product's identity). English UI is a later, optional i18n step.
 - **Code, identifiers, commits, repository docs:** English (international reviewers).
 
-## Credits and rights
+## Rights
 
-The terms under which the derived 3D assets can be published must be confirmed before the public launch (see [roadmap](roadmap.md), Phase 6).
+Code under MIT; 3D models and renders © Erenriquezp, all rights reserved (see [assets](assets.md#rights)).

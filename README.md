@@ -54,6 +54,6 @@ docs/                vision, architecture, ADRs, roadmap, pipeline, testing
 
 Foundation ✅ → TypeScript & test baseline → hero asset pipeline (whole bike as ~1,000 animated parts via `BatchedMesh`) → single-renderer experience shell → missions & showroom → backend (Hono + Cloudflare Workers + D1) → case study & launch. Details in the [roadmap](docs/roadmap.md).
 
-## Credits and license
+## License
 
-Code license: MIT (pending final notice). The license of the 3D assets is documented separately in [assets](docs/assets.md).
+Code: [MIT](LICENSE) © 2026 Erenriquezp. 3D models, renders and images: © 2026 Erenriquezp, all rights reserved ([details](docs/assets.md#rights)).

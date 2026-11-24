@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "authorization": "Derived from team-authored source models in a private workspace. Inclusion in this repository is authorized by the owner; third-party reuse terms and credits are pending (see docs/assets.md). The code license does not cover these assets.",
+  "authorization": "© 2026 Erenriquezp, all rights reserved. Derived from the owner's source models kept in a private workspace. Not covered by the MIT code license; see docs/assets.md.",
   "resources": [
     {
       "file": "assets/runtime/eslabon.glb",
