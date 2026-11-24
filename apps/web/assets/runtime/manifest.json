@@ -9,6 +9,12 @@
       "sha256": "71cc67331672e9ddb5fcfd0cb5fa10b5cfe13a19ab53f93c81ee5d543b72cd4f"
     },
     {
+      "file": "assets/runtime/moto_completa_ao.glb",
+      "origin": "private workspace: source-assets/blender/moto_completa.blend (vertex AO bake via tools/asset-pipeline)",
+      "bytes": 4262020,
+      "sha256": "81319161da232d45060d6ea7a3fba51fe27266388ca01b77b26e7ebc98c3bbad"
+    },
+    {
       "file": "assets/runtime/moto_completa.glb",
       "origin": "private workspace: source-assets/blender/moto_completa.blend",
       "bytes": 3738464,
