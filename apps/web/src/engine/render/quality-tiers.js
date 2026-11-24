@@ -1,0 +1,50 @@
+// Quality tiers — docs/design/visual-and-render-design.md §5.3.
+const SETTINGS = {
+  high: Object.freeze({ dprCap: 2, ao: 'full', aa: 'traa', shadowMapSize: 2048, dof: 'showroom' }),
+  medium: Object.freeze({ dprCap: 1.5, ao: 'half', aa: 'smaa', shadowMapSize: 1024, dof: 'off' }),
+  low: Object.freeze({ dprCap: 1, ao: 'off', aa: 'fxaa', shadowMapSize: 0, dof: 'off' }),
+};
+
+// p75 frame time (ms) above which a tier steps down once.
+const DOWNGRADE_THRESHOLD_MS = { high: 20, medium: 33 };
+const LOWER = { high: 'medium', medium: 'low' };
+
+export function tierSettings(tier) {
+  const settings = SETTINGS[tier];
+  if (!settings) throw new RangeError(`Unknown quality tier: ${tier}`);
+  return settings;
+}
+
+export function initialTier({ backend, coarsePointer, hardwareConcurrency }) {
+  if (backend === 'webgpu') return coarsePointer ? 'medium' : 'high';
+  return hardwareConcurrency !== undefined && hardwareConcurrency < 4 ? 'low' : 'medium';
+}
+
+export function effectivePixelRatio(devicePixelRatio, tier) {
+  return Math.min(devicePixelRatio || 1, tierSettings(tier).dprCap);
+}
+
+export function percentile(values, p) {
+  const sorted = [...values].sort((a, b) => a - b);
+  const rank = Math.max(1, Math.ceil((p / 100) * sorted.length));
+  return sorted[rank - 1];
+}
+
+export function createTierController(initial, { sampleSize = 90 } = {}) {
+  tierSettings(initial);
+  const samples = [];
+  let decided = false;
+  const controller = {
+    tier: initial,
+    sample(frameMs) {
+      if (decided) return controller.tier;
+      samples.push(frameMs);
+      if (samples.length < sampleSize) return controller.tier;
+      decided = true;
+      const threshold = DOWNGRADE_THRESHOLD_MS[controller.tier];
+      if (threshold !== undefined && percentile(samples, 75) > threshold) controller.tier = LOWER[controller.tier];
+      return controller.tier;
+    },
+  };
+  return controller;
+}
