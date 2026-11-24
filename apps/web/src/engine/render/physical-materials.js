@@ -6,7 +6,8 @@ import { MATERIAL_SLOTS } from './material-slots.js';
 // Amplitude of the rubber grain normal perturbation (view-space units).
 const RUBBER_GRAIN = 0.12;
 
-export function createPhysicalMaterial(slotId, { vertexAO }) {
+// Anisotropy needs tangents, which three derives from UVs; the kit meshes ship without UVs.
+export function createPhysicalMaterial(slotId, { vertexAO, hasUV = false }) {
   const slot = MATERIAL_SLOTS[slotId];
   if (!slot) throw new RangeError(`Unknown material slot: ${slotId}`);
   const material = new MeshPhysicalNodeMaterial({
@@ -16,7 +17,7 @@ export function createPhysicalMaterial(slotId, { vertexAO }) {
     clearcoat: slot.clearcoat ?? 0,
     clearcoatRoughness: slot.clearcoatRoughness ?? 0,
     sheen: slot.sheen ?? 0,
-    anisotropy: slot.anisotropy ?? 0,
+    anisotropy: hasUV ? slot.anisotropy ?? 0 : 0,
   });
   // Procedural micro-surface: 3D noise in local space, so it needs no UVs and moves with the part.
   const noise = mx_noise_float(positionLocal.mul(slot.noiseScale));
@@ -37,11 +38,12 @@ export function applySlots(root, resolveSlot) {
   root.traverse(object => {
     if (!object.isMesh) return;
     const vertexAO = Boolean(object.geometry.attributes.color);
+    const hasUV = Boolean(object.geometry.attributes.uv);
     const swap = source => {
       const slotId = resolveSlot(source.name);
-      const key = `${slotId}|${vertexAO}`;
+      const key = `${slotId}|${vertexAO}|${hasUV}`;
       if (!created.has(key)) {
-        const material = createPhysicalMaterial(slotId, { vertexAO });
+        const material = createPhysicalMaterial(slotId, { vertexAO, hasUV });
         material.name = source.name;
         created.set(key, material);
       }

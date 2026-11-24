@@ -55,14 +55,20 @@ function buildOutputNode(scene, camera, chain) {
   return { node: aaPass, colorTransformInChain: true, disposables };
 }
 
-export function createPostPipeline(renderer, scene, camera, settings) {
-  const post = new PostProcessing(renderer);
+// Switching chains at runtime: the previous chain's nodes are released only after the new chain has
+// rendered once. Disposing them before that left the scene meshes undrawn on WebGPU (tier change bug).
+export function createPostPipeline(renderer, scene, camera, settings, { createPost = r => new PostProcessing(r) } = {}) {
+  const post = createPost(renderer);
   let built;
   let chain;
+  let retired = [];
   const pipeline = {
     convergenceFrames: 0,
+    get retiredCount() {
+      return retired.length;
+    },
     setSettings(next) {
-      built?.disposables.forEach(node => node.dispose?.());
+      if (built) retired.push(...built.disposables);
       chain = postChainFor(next);
       built = buildOutputNode(scene, camera, chain);
       post.outputNode = built.node;
@@ -72,9 +78,14 @@ export function createPostPipeline(renderer, scene, camera, settings) {
     },
     render() {
       post.render();
+      if (retired.length) {
+        retired.forEach(node => node.dispose?.());
+        retired = [];
+      }
     },
     dispose() {
-      built?.disposables.forEach(node => node.dispose?.());
+      [...retired, ...(built?.disposables ?? [])].forEach(node => node.dispose?.());
+      retired = [];
       post.dispose();
     },
   };

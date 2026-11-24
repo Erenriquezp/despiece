@@ -25,6 +25,11 @@ test('vertex AO only when requested', () => {
   assert.ok(createPhysicalMaterial('steel', { vertexAO: true }).aoNode);
 });
 
+test('anisotropy only when the mesh has UVs for tangents', () => {
+  assert.equal(createPhysicalMaterial('steel', { vertexAO: false }).anisotropy, 0);
+  assert.equal(createPhysicalMaterial('steel', { vertexAO: false, hasUV: true }).anisotropy, 0.3);
+});
+
 test('unknown slot ids are rejected', () => {
   assert.throws(() => createPhysicalMaterial('gold', { vertexAO: false }), /Unknown material slot/);
 });

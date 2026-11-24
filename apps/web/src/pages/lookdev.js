@@ -126,7 +126,7 @@ async function main() {
   const pipeline = createPostPipeline(renderer, rig.scene, camera, tierSettings(tier));
   let mode = 'after';
   // Debug handle for tuning in the console (dev-only page).
-  window.__lookdev = { renderer, camera, rig, pipeline, request: (frames = 1) => request(frames) };
+  window.__lookdev = { renderer, camera, orbit, rig, pipeline, request: (frames = 1) => request(frames) };
 
   // Render on demand: frames are requested by input, damping, measurement or TRAA convergence.
   let pending = 0;
