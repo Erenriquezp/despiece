@@ -1,0 +1,94 @@
+// Procedural photo studio — docs/design/visual-and-render-design.md §4.3.
+import {
+  CircleGeometry, Color, DirectionalLight, DoubleSide, Mesh, MeshBasicNodeMaterial,
+  PlaneGeometry, PMREMGenerator, Scene, ShadowNodeMaterial,
+} from 'three/webgpu';
+import { clamp, color, float, length, mix, screenUV, select, smoothstep, uv, vec2 } from 'three/tsl';
+import { backdropGradient, stagePalette } from './stage-palette.js';
+
+// Emissive cards rendered once into a PMREM cube. Distances are only angular for an environment
+// map; sizes and intensities are tuning constants for the look-dev spike (spec §11).
+export function lightformerLayout() {
+  return [
+    { name: 'top-softbox', width: 2.4, height: 1.6, position: [0, 2.2, 0.3], intensity: 3.0, color: '#ffffff' },
+    { name: 'strip-left', width: 0.4, height: 2.0, position: [-2.2, 0.8, 0.6], intensity: 1.6, color: '#ffffff' },
+    { name: 'strip-right', width: 0.4, height: 2.0, position: [2.2, 0.8, -0.4], intensity: 1.3, color: '#ffffff' },
+    { name: 'warm-kicker', width: 1.2, height: 0.6, position: [0.6, 0.2, -2.4], intensity: 0.6, color: '#ffd9b0' },
+  ];
+}
+
+// Dim studio walls so reflections are not black between the lightformers.
+const AMBIENT_WALLS = 0.18;
+const ENVIRONMENT_BLUR = 0.04;
+
+export function createStudioEnvironment(renderer) {
+  const scene = new Scene();
+  scene.background = new Color(stagePalette.cycMid).multiplyScalar(AMBIENT_WALLS);
+  const disposables = [];
+  for (const card of lightformerLayout()) {
+    const geometry = new PlaneGeometry(card.width, card.height);
+    const material = new MeshBasicNodeMaterial({ side: DoubleSide });
+    material.colorNode = color(card.color).mul(card.intensity);
+    const mesh = new Mesh(geometry, material);
+    mesh.position.fromArray(card.position);
+    mesh.lookAt(0, 0, 0);
+    scene.add(mesh);
+    disposables.push(geometry, material);
+  }
+  const generator = new PMREMGenerator(renderer);
+  const target = generator.fromScene(scene, ENVIRONMENT_BLUR);
+  disposables.forEach(item => item.dispose());
+  generator.dispose();
+  return target.texture;
+}
+
+// TSL version of the CSS backdrop: radial-gradient(110% 85% at 50% 36%, light, mid 45%, edge).
+export function createBackdropNode() {
+  const { centerX, centerY, radiusX, radiusY, midStop } = backdropGradient;
+  const t = length(screenUV.sub(vec2(centerX, centerY)).div(vec2(radiusX, radiusY)));
+  const light = color(stagePalette.cycLight);
+  const mid = color(stagePalette.cycMid);
+  const edge = color(stagePalette.cycEdge);
+  const inner = mix(light, mid, clamp(t.div(midStop), 0, 1));
+  const outer = mix(mid, edge, clamp(t.sub(midStop).div(1 - midStop), 0, 1));
+  return select(t.lessThan(midStop), inner, outer);
+}
+
+// Key light aligned with the top softbox. Shadow frustum sized for the ~0.34 m bike.
+export function createKeyLight(shadowMapSize) {
+  const light = new DirectionalLight('#ffffff', 2.2);
+  light.position.set(0.15, 1.2, 0.35);
+  light.castShadow = shadowMapSize > 0;
+  if (light.castShadow) {
+    light.shadow.mapSize.set(shadowMapSize, shadowMapSize);
+    Object.assign(light.shadow.camera, { left: -0.3, right: 0.3, top: 0.3, bottom: -0.3, near: 0.1, far: 3 });
+    light.shadow.bias = -0.0005;
+    light.shadow.radius = 3;
+  }
+  return light;
+}
+
+const FLOOR_SHADOW_OPACITY = 0.35;
+
+export function createFloor(radius) {
+  const material = new ShadowNodeMaterial({ transparent: true, opacity: FLOOR_SHADOW_OPACITY });
+  const floor = new Mesh(new CircleGeometry(radius, 64), material);
+  floor.rotation.x = -Math.PI / 2;
+  floor.receiveShadow = true;
+  floor.castShadow = false;
+  return floor;
+}
+
+// Soft ambient contact shadow under the model; present on every tier (the only shadow on Low).
+const CONTACT_OPACITY = 0.42;
+
+export function createContactShadow(width, depth) {
+  const material = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false });
+  material.colorNode = color(stagePalette.ink);
+  const falloff = length(uv().sub(0.5).mul(2));
+  material.opacityNode = float(CONTACT_OPACITY).mul(smoothstep(1, 0, falloff)).mul(smoothstep(1, 0.2, falloff));
+  const mesh = new Mesh(new PlaneGeometry(width, depth), material);
+  mesh.rotation.x = -Math.PI / 2;
+  mesh.renderOrder = -1;
+  return mesh;
+}

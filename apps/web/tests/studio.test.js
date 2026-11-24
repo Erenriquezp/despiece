@@ -1,0 +1,34 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { lightformerLayout, createKeyLight, createFloor } from '../src/engine/render/studio.js';
+
+test('layout has the four named lightformers with positive intensity', () => {
+  const layout = lightformerLayout();
+  assert.deepEqual(layout.map(light => light.name), ['top-softbox', 'strip-left', 'strip-right', 'warm-kicker']);
+  for (const light of layout) {
+    assert.ok(light.intensity > 0, light.name);
+    assert.ok(light.width > 0 && light.height > 0, light.name);
+    assert.equal(light.position.length, 3, light.name);
+  }
+});
+
+test('warm kicker is the dimmest light', () => {
+  const layout = lightformerLayout();
+  const kicker = layout.find(light => light.name === 'warm-kicker');
+  for (const light of layout) if (light !== kicker) assert.ok(kicker.intensity < light.intensity, light.name);
+});
+
+test('key light shadow follows tier', () => {
+  assert.equal(createKeyLight(0).castShadow, false);
+  const key = createKeyLight(2048);
+  assert.equal(key.castShadow, true);
+  assert.equal(key.shadow.mapSize.x, 2048);
+});
+
+test('floor only receives shadows', () => {
+  const floor = createFloor(0.6);
+  assert.equal(floor.receiveShadow, true);
+  assert.equal(floor.castShadow, false);
+  assert.equal(floor.material.isShadowNodeMaterial, true);
+  assert.ok(floor.material.opacity <= 0.45);
+});
