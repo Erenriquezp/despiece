@@ -109,7 +109,10 @@ async function main() {
     coarsePointer: matchMedia('(pointer: coarse)').matches,
     hardwareConcurrency: navigator.hardwareConcurrency,
   });
-  const controller = forcedTier ? null : createTierController(startTier);
+  // Automatic downgrade re-measures so the reported numbers belong to a single tier.
+  const controller = forcedTier ? null : createTierController(startTier, {
+    onChange: next => { applyTier(next, 'Calidad ajustada automáticamente'); startMeasure(); },
+  });
   let tier = startTier;
 
   status('Cargando modelos…');
@@ -144,7 +147,7 @@ async function main() {
     if (last) {
       const delta = now - last;
       if (measuring > 0) { frameTimes.push(delta); measuring--; if (measuring === 0) finishMeasure(); }
-      if (controller && controller.sample(delta) !== tier) applyTier(controller.tier, 'Calidad ajustada automáticamente');
+      controller?.sample(delta);
     }
     last = now;
     const moving = orbit.update();
@@ -201,7 +204,10 @@ async function main() {
   };
   get('before').addEventListener('click', () => setMode('before'));
   get('after').addEventListener('click', () => setMode('after'));
-  get('tier').addEventListener('change', event => applyTier(event.target.value, 'Calidad cambiada manualmente'));
+  get('tier').addEventListener('change', event => {
+    controller?.stop();
+    applyTier(event.target.value, 'Calidad cambiada manualmente');
+  });
   get('measure').addEventListener('click', startMeasure);
   for (const id of ['before', 'after', 'tier', 'measure']) get(id).disabled = false;
 

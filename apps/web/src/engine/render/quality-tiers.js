@@ -30,19 +30,27 @@ export function percentile(values, p) {
   return sorted[rank - 1];
 }
 
-export function createTierController(initial, { sampleSize = 90 } = {}) {
+// Decides once, after sampleSize frames, and reports a downgrade through onChange.
+// stop() hands control to the user: a manual tier choice must never be overridden.
+export function createTierController(initial, { sampleSize = 90, onChange = () => {} } = {}) {
   tierSettings(initial);
   const samples = [];
   let decided = false;
   const controller = {
     tier: initial,
+    stop() {
+      decided = true;
+    },
     sample(frameMs) {
       if (decided) return controller.tier;
       samples.push(frameMs);
       if (samples.length < sampleSize) return controller.tier;
       decided = true;
       const threshold = DOWNGRADE_THRESHOLD_MS[controller.tier];
-      if (threshold !== undefined && percentile(samples, 75) > threshold) controller.tier = LOWER[controller.tier];
+      if (threshold !== undefined && percentile(samples, 75) > threshold) {
+        controller.tier = LOWER[controller.tier];
+        onChange(controller.tier);
+      }
       return controller.tier;
     },
   };

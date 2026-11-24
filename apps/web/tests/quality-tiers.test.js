@@ -48,3 +48,19 @@ test('controller downgrades at most once', () => {
   for (let i = 0; i < 180; i++) controller.sample(50);
   assert.equal(controller.tier, 'medium');
 });
+
+test('controller reports its downgrade once through onChange', () => {
+  const changes = [];
+  const controller = createTierController('high', { onChange: tier => changes.push(tier) });
+  for (let i = 0; i < 180; i++) controller.sample(50);
+  assert.deepEqual(changes, ['medium']);
+});
+
+test('a stopped controller never changes the tier (manual choice wins)', () => {
+  const changes = [];
+  const controller = createTierController('high', { onChange: tier => changes.push(tier) });
+  controller.stop();
+  for (let i = 0; i < 180; i++) controller.sample(50);
+  assert.equal(controller.tier, 'high');
+  assert.deepEqual(changes, []);
+});
