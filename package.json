@@ -1,0 +1,19 @@
+{
+  "name": "taller-moto",
+  "private": true,
+  "description": "Interactive 3D motorcycle assembly experience built with Three.js.",
+  "type": "module",
+  "workspaces": [
+    "apps/*"
+  ],
+  "engines": {
+    "node": "^20.19.0 || >=22.12.0"
+  },
+  "scripts": {
+    "dev": "npm run dev --workspace @taller-moto/web",
+    "dev:restricted": "npm run dev:restricted --workspace @taller-moto/web",
+    "build": "npm run build --workspace @taller-moto/web",
+    "preview": "npm run preview --workspace @taller-moto/web",
+    "test": "npm run test --workspaces --if-present"
+  }
+}

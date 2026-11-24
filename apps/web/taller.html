@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Taller Moto · Niveles</title>
+  <link rel="stylesheet" href="./src/styles/main.css">
+</head>
+<body>
+  <a class="skip-link" href="#contenido">Saltar al contenido</a>
+  <header class="bar">
+    <div class="bar-inner">
+      <a class="brand" href="./taller.html" aria-label="Taller Moto, inicio"><i aria-hidden="true"></i>TALLER<span>MOTO</span></a>
+      <nav class="site-nav" aria-label="Navegación principal">
+        <a href="./taller.html" aria-current="page">Tu taller</a>
+        <a href="./moto.html">Moto 3D</a>
+        <a href="./evaluacion.html">Evaluación</a>
+      </nav>
+    </div>
+  </header>
+  <main id="contenido" tabindex="-1" class="workshop">
+    <div class="workshop-heading">
+      <div>
+        <h1>Tu taller</h1>
+        <p id="workshop-progress">Cuatro niveles para practicar con la moto.</p>
+      </div>
+      <div class="workshop-actions">
+        <span id="resume-context" class="resume-context" hidden></span>
+        <a class="primary workshop-link" id="resume" href="./">Empezar montaje →</a>
+      </div>
+    </div>
+    <section class="workshop-hero" aria-labelledby="studio-title">
+      <div class="workshop-hero-copy">
+        <h2 id="studio-title">Moto completa</h2>
+        <p>Gira el modelo y localiza la rueda delantera, la transmisión y la suspensión.</p>
+        <a class="workshop-link" href="./moto.html">Explorar moto 3D →</a>
+      </div>
+      <img id="studio-photo" width="1220" height="700" alt="Moto roja ensamblada, vista de tres cuartos">
+    </section>
+    <section aria-labelledby="workshop-levels-title">
+    <h2 class="workshop-section-title" id="workshop-levels-title">Niveles de montaje</h2>
+    <div class="workshop-grid">
+      <article class="workshop-level" data-level="montaje">
+        <div class="level-image"><img data-image="wheel" alt="Rueda delantera y horquilla"></div>
+        <div class="level-content">
+          <p class="kicker">01 · TREN DELANTERO</p>
+          <h2>Montar</h2>
+          <p>Une el rin, el eje y los separadores antes de instalar la rueda en la horquilla.</p>
+          <p class="level-state"></p>
+          <progress max="6" value="0" aria-label="Avance de Montar"></progress>
+          <p class="level-record" hidden></p>
+          <a class="workshop-link" href="./">Abrir Montar →</a>
+        </div>
+      </article>
+      <article class="workshop-level" data-level="desmontaje">
+        <div class="level-image reverse-image"><img data-image="wheel" alt="Rueda delantera instalada"></div>
+        <div class="level-content">
+          <p class="kicker">02 · TREN DELANTERO</p>
+          <h2>Desmontar</h2>
+          <p>Retira la rueda instalada y separa sus piezas en el orden correcto.</p>
+          <p class="level-state"></p>
+          <progress max="6" value="0" aria-label="Avance de Desmontar"></progress>
+          <p class="level-record" hidden></p>
+          <a class="workshop-link" href="./?nivel=desmontaje">Abrir Desmontar →</a>
+        </div>
+      </article>
+      <article class="workshop-level" data-level="transmision">
+        <div class="level-image"><img data-image="drive" alt="Cadena y engranajes junto a la rueda trasera"></div>
+        <div class="level-content">
+          <p class="kicker">03 · TREN TRASERO</p>
+          <h2>Transmisión</h2>
+          <p>Monta el piñón, la corona y la cadena. Luego acciona el conjunto en el banco de prueba.</p>
+          <p class="level-state"></p>
+          <progress max="3" value="0" aria-label="Avance de Transmisión"></progress>
+          <p class="level-modes"></p>
+          <p class="level-record" hidden></p>
+          <a class="workshop-link" href="./transmision.html">Abrir Transmisión →</a>
+        </div>
+      </article>
+      <article class="workshop-level" data-level="suspension">
+        <div class="level-image"><img data-image="suspension" alt="Horquilla delantera con los resortes instalados"></div>
+        <div class="level-content">
+          <p class="kicker">04 · TREN DELANTERO</p>
+          <h2>Suspensión</h2>
+          <p>Instala ambos resortes y compara cómo se comprimen por separado y en conjunto.</p>
+          <p class="level-state"></p>
+          <progress max="2" value="0" aria-label="Avance de Suspensión"></progress>
+          <p class="level-record" hidden></p>
+          <a class="workshop-link" href="./suspension.html">Abrir Suspensión →</a>
+        </div>
+      </article>
+    </div>
+    </section>
+    <section class="workshop-evaluation" aria-labelledby="evaluation-title">
+      <div>
+        <h2 id="evaluation-title">Evaluación del taller</h2>
+        <p>Seis preguntas de montaje e identificación con los modelos 3D.</p>
+        <p id="best-evaluation" hidden></p>
+      </div>
+      <a class="workshop-link primary" href="./evaluacion.html">Abrir evaluación →</a>
+    </section>
+    <section class="backup-panel" aria-labelledby="backup-title">
+      <div>
+        <h2 id="backup-title">Respaldo de partidas</h2>
+        <p>Guarda tus partidas y récords en un archivo para recuperarlos en otro navegador.</p>
+        <p class="backup-status" id="backup-status" role="status"></p>
+      </div>
+      <div class="backup-actions">
+        <button type="button" id="export-backup">Descargar respaldo</button>
+        <button type="button" id="pick-backup">Importar respaldo</button>
+        <input type="file" id="backup-file" accept=".json,application/json" hidden>
+      </div>
+    </section>
+    <dialog class="backup-dialog" id="backup-dialog" aria-labelledby="import-title">
+      <h2 id="import-title">Revisar respaldo</h2>
+      <p>Se conservarán el avance más alto y el mejor récord de cada nivel. En Suspensión se combinan los resortes instalados. En caso de empate se mantiene la partida local.</p>
+      <ul id="backup-preview"></ul>
+      <form method="dialog" class="backup-actions">
+        <button value="cancel" autofocus>Cancelar</button>
+        <button class="primary" value="apply">Aplicar respaldo</button>
+      </form>
+    </dialog>
+  </main>
+  <script type="module" src="/src/pages/workshop.js"></script>
+</body>
+</html>

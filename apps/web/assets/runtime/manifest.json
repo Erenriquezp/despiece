@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "authorization": "Derived from team-authored source models in a private workspace. Inclusion in this repository is authorized by the owner; third-party reuse terms and credits are pending (see docs/assets.md). The code license does not cover these assets.",
+  "resources": [
+    {
+      "file": "assets/runtime/eslabon.glb",
+      "origin": "private workspace: source-assets/reference-gltf (object 879, extracted in Blender)",
+      "bytes": 63996,
+      "sha256": "71cc67331672e9ddb5fcfd0cb5fa10b5cfe13a19ab53f93c81ee5d543b72cd4f"
+    },
+    {
+      "file": "assets/runtime/moto_completa.glb",
+      "origin": "private workspace: source-assets/blender/moto_completa.blend",
+      "bytes": 3738464,
+      "sha256": "32fb5efe7092e9278c4e931ec1fbe8f7f0edfac086cc4c71f31d1ef82f815ec5"
+    },
+    {
+      "file": "assets/runtime/moto_estudio.webp",
+      "origin": "private workspace: source-assets/blender/moto_estudio.webp",
+      "bytes": 72630,
+      "sha256": "f45a3360c449de385538684b3f0a18b1f1adc79d5513b80bcad9fcbe04f68344"
+    },
+    {
+      "file": "assets/runtime/rueda_delantera.glb",
+      "origin": "private workspace: source-assets/blender/rueda_delantera.blend",
+      "bytes": 808624,
+      "sha256": "ecec32593d50a7dc834635de0475db7675da73d7ab72ad400d707f06a96f8464"
+    },
+    {
+      "file": "assets/runtime/rueda_delantera.png",
+      "origin": "private workspace: source-assets/blender/rueda_delantera.png",
+      "bytes": 259605,
+      "sha256": "0c00175304480adca64c38820bec4dbff76a30fe184ac369de484bbec68481a8"
+    },
+    {
+      "file": "assets/runtime/suspension.glb",
+      "origin": "private workspace: source-assets/blender/suspension.blend",
+      "bytes": 320676,
+      "sha256": "1795c8d3839215622c6c7fb48dd2fe1111c4efdcfa704829341c362b81591c4a"
+    },
+    {
+      "file": "assets/runtime/suspension.png",
+      "origin": "private workspace: source-assets/blender/suspension.png",
+      "bytes": 244671,
+      "sha256": "c4e74463da0a4c43c638eac4b5c00d664e5df8ac0788e47f3503250ccf2ee9df"
+    },
+    {
+      "file": "assets/runtime/transmision.glb",
+      "origin": "private workspace: source-assets/blender/transmision.blend",
+      "bytes": 1195196,
+      "sha256": "c8528c3498e309d5a6adfffd5ba776419ebee468d204190c8d55ac7f7cb1edb1"
+    },
+    {
+      "file": "assets/runtime/transmision.png",
+      "origin": "private workspace: source-assets/blender/transmision.png",
+      "bytes": 456047,
+      "sha256": "afe3329966558ac85c601faef3e8698430b513515e4678e0f8b80bc8823f2250"
+    }
+  ]
+}

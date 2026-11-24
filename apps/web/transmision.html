@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Taller Moto · Transmisión</title>
+  <link rel="stylesheet" href="./src/styles/main.css">
+</head>
+<body data-area="drive">
+  <a class="skip-link" href="#contenido">Saltar al contenido</a>
+  <header class="bar">
+    <div class="bar-inner">
+      <a class="brand" href="./taller.html" aria-label="Taller Moto, inicio"><i aria-hidden="true"></i>TALLER<span>MOTO</span></a>
+      <nav class="site-nav" aria-label="Navegación principal">
+        <a href="./taller.html">Tu taller</a>
+        <a href="./moto.html">Moto 3D</a>
+        <a href="./evaluacion.html">Evaluación</a>
+      </nav>
+    </div>
+  </header>
+  <main id="contenido" tabindex="-1">
+    <div class="heading level-heading">
+      <div>
+      <p class="kicker">NIVEL 03 · TREN TRASERO</p>
+      <h1>Transmisión</h1>
+      </div>
+      <div class="heading-tools">
+        
+        <button class="reset-button" id="reset" type="button" disabled>Reiniciar nivel</button>
+      </div>
+    </div>
+    <nav class="levels level-switcher" aria-label="Niveles">
+          <a href="./">Montar</a>
+          <a href="./?nivel=desmontaje">Desmontar</a>
+          <a href="./transmision.html" aria-current="page">Transmisión<span id="transmission-done" class="level-done" hidden>✓<span class="sr-only"> completado</span></span></a>
+          <a href="./suspension.html">Suspensión</a>
+        </nav>
+    <div class="workbench">
+      <section class="viewport" aria-label="Banco de transmisión 3D">
+        <div id="scene"></div>
+        <div class="view-top"><span><b></b> VISTA 3D</span><button id="camera" type="button" disabled>Centrar vista</button></div>
+        <div class="view-bottom">
+          <span class="pointer-help">Arrastra para girar · Usa la rueda o pellizca para acercar</span>
+          <span class="keyboard-help" id="view-keyboard">Flechas para girar · + y − para acercar o alejar · Inicio para centrar</span>
+        </div>
+      </section>
+      <aside class="panel" aria-label="Montaje de transmisión">
+        <div class="mode">
+          <label for="mode">Modo de juego</label>
+          <select id="mode" disabled><option value="guided">Guiado</option><option value="challenge">Reto</option></select>
+        </div>
+        <div class="progress-label"><span>MONTAJE</span><span id="count">0 / 3</span></div>
+        <progress id="progress" max="3" value="0" aria-label="Pasos completados"></progress>
+        <div class="instruction">
+          <h2 id="step-title">Cargando transmisión</h2>
+          <p id="description">Prepara el piñón, la corona y la cadena.</p>
+        </div>
+        <div class="transmission-choices" id="choices" role="group" aria-label="Piezas sueltas"></div>
+        <p class="score" id="score" hidden></p>
+        <p class="record" id="record" hidden></p>
+        <div class="actions">
+          <button id="hint" type="button" hidden>Mostrar guía</button>
+          <button class="primary" id="advance" type="button" disabled>Colocar pieza</button>
+        </div>
+        <p class="status step-status" id="status" role="status"></p>
+        <details class="step-sequence">
+          <summary>Secuencia de pasos</summary>
+          <ol id="steps" aria-label="Pasos de transmisión"></ol>
+        </details>
+        <section class="drive-panel" id="drive" aria-labelledby="drive-title" hidden>
+          <h2 id="drive-title">Banco de prueba</h2>
+          <p>Observa los eslabones mientras el piñón transmite el giro a la rueda. Las velocidades son aproximadas.</p>
+          <label for="drive-speed">Velocidad del piñón</label>
+          <input id="drive-speed" type="range" min="15" max="120" step="5" value="45">
+          <dl class="drive-readout">
+            <div><dt>Piñón</dt><dd><output id="drive-input" for="drive-speed">45 rpm</output></dd></div>
+            <div><dt>Rueda</dt><dd><output id="drive-output" for="drive-speed">31 rpm</output></dd></div>
+          </dl>
+          <div class="drive-actions">
+            <button class="primary" id="drive-run" type="button">Iniciar prueba</button>
+            <button id="drive-reverse" type="button" aria-pressed="false">Invertir sentido</button>
+            <button id="drive-stop" type="button" hidden>Finalizar prueba</button>
+          </div>
+          <label class="drive-trace"><input id="drive-trace" type="checkbox"> Mostrar recorrido</label>
+          <p class="drive-direction" id="drive-direction" role="status">Sentido directo</p>
+        </section>
+        <button class="undo" id="diagnosis-start" type="button" hidden>Practicar diagnóstico</button>
+        <a class="continue" id="next-suspension" href="./suspension.html" hidden>Continuar a suspensión →</a>
+        <section class="quiz" id="diagnosis" aria-labelledby="diagnosis-title" hidden>
+          <p class="kicker" id="diagnosis-count"></p>
+          <h2 id="diagnosis-title" tabindex="-1"></h2>
+          <p id="diagnosis-symptom"></p>
+          <div class="quiz-choices" id="diagnosis-choices"></div>
+          <p id="diagnosis-feedback" role="status"></p>
+          <div class="drive-actions">
+            <button class="primary" id="diagnosis-next" type="button" hidden></button>
+            <button id="diagnosis-inspect" type="button" hidden>Probar reparación</button>
+          </div>
+          <button class="undo" id="diagnosis-exit" type="button">Salir del diagnóstico</button>
+        </section>
+      </aside>
+    </div>
+  </main>
+  <script type="module" src="/src/pages/transmission.js"></script>
+</body>
+</html>

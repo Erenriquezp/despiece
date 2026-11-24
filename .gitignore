@@ -1,0 +1,39 @@
+# Dependencies and build output
+node_modules/
+dist/
+build-verification-*/
+.vite/
+coverage/
+playwright-report/
+test-results/
+
+# Environment and local configuration
+.env
+.env.*
+!.env.example
+.claude/settings.local.json
+*.local
+
+# Logs and OS noise
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editors
+.vscode/*
+!.vscode/extensions.json
+.idea/
+
+# Authoring files never belong in this repository (they live in the private workspace)
+*.blend
+*.blend1
+*.c4d
+*.3dm
+*.3dmbak
+*.fbx
+*.obj
+*.mtl
+*.pdf
+*.xlsx
