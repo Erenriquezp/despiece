@@ -54,14 +54,16 @@ export function createBackdropNode() {
   return select(t.lessThan(midStop), inner, outer);
 }
 
-// Key light aligned with the top softbox. Shadow frustum sized for the ~0.34 m bike.
-export function createKeyLight(shadowMapSize) {
+// Key light aligned with the top softbox. The shadow frustum must cover everything that receives
+// shadows (the floor): outside it ShadowNodeMaterial reads as fully shadowed.
+export function createKeyLight(shadowMapSize, extent = 0.3) {
   const light = new DirectionalLight('#ffffff', 2.2);
   light.position.set(0.15, 1.2, 0.35);
   light.castShadow = shadowMapSize > 0;
   if (light.castShadow) {
     light.shadow.mapSize.set(shadowMapSize, shadowMapSize);
-    Object.assign(light.shadow.camera, { left: -0.3, right: 0.3, top: 0.3, bottom: -0.3, near: 0.1, far: 3 });
+    Object.assign(light.shadow.camera, { left: -extent, right: extent, top: extent, bottom: -extent, near: 0.1, far: 3 });
+    light.shadow.camera.updateProjectionMatrix();
     light.shadow.bias = -0.0005;
     light.shadow.radius = 3;
   }
@@ -71,7 +73,8 @@ export function createKeyLight(shadowMapSize) {
 const FLOOR_SHADOW_OPACITY = 0.35;
 
 export function createFloor(radius) {
-  const material = new ShadowNodeMaterial({ transparent: true, opacity: FLOOR_SHADOW_OPACITY });
+  // No depth write: a shadow catcher must not occlude or feed screen-space AO (it caused a dark ring at its edge).
+  const material = new ShadowNodeMaterial({ transparent: true, opacity: FLOOR_SHADOW_OPACITY, depthWrite: false });
   const floor = new Mesh(new CircleGeometry(radius, 64), material);
   floor.rotation.x = -Math.PI / 2;
   floor.receiveShadow = true;

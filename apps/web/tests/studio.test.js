@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { lightformerLayout, createKeyLight, createFloor } from '../src/engine/render/studio.js';
+import { lightformerLayout, createKeyLight, createFloor, createContactShadow } from '../src/engine/render/studio.js';
 
 test('layout has the four named lightformers with positive intensity', () => {
   const layout = lightformerLayout();
@@ -25,10 +25,20 @@ test('key light shadow follows tier', () => {
   assert.equal(key.shadow.mapSize.x, 2048);
 });
 
+test('key light shadow frustum covers the requested extent', () => {
+  const key = createKeyLight(1024, 0.42);
+  assert.deepEqual([key.shadow.camera.left, key.shadow.camera.right, key.shadow.camera.bottom, key.shadow.camera.top], [-0.42, 0.42, -0.42, 0.42]);
+});
+
 test('floor only receives shadows', () => {
   const floor = createFloor(0.6);
   assert.equal(floor.receiveShadow, true);
   assert.equal(floor.castShadow, false);
   assert.equal(floor.material.isShadowNodeMaterial, true);
   assert.ok(floor.material.opacity <= 0.45);
+});
+
+test('shadow catchers stay out of the depth buffer so GTAO ignores them', () => {
+  assert.equal(createFloor(0.6).material.depthWrite, false);
+  assert.equal(createContactShadow(0.4, 0.4).material.depthWrite, false);
 });

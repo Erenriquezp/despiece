@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Taller Moto · Look-dev</title>
+<link rel="stylesheet" href="./src/styles/lookdev.css">
+</head>
+<body>
+<main class="stage">
+  <div id="scene" class="scene"></div>
+  <aside class="panel glass" aria-label="Controles de look-dev">
+    <h1>Look-dev</h1>
+    <p class="hint">Compara el aspecto actual con la maqueta premium. Arrastra para girar la moto.</p>
+    <div class="segmented" role="group" aria-label="Comparar aspecto">
+      <button id="before" type="button" aria-pressed="false" disabled>Antes</button>
+      <button id="after" type="button" aria-pressed="true" disabled>Después</button>
+    </div>
+    <label class="field">Calidad
+      <select id="tier" disabled>
+        <option value="high">Alta</option>
+        <option value="medium">Media</option>
+        <option value="low">Baja</option>
+      </select>
+    </label>
+    <dl class="stats">
+      <dt>Motor gráfico</dt><dd id="backend">—</dd>
+      <dt>Fotograma p50 / p75</dt><dd id="timing">—</dd>
+      <dt>Triángulos</dt><dd id="triangles">—</dd>
+    </dl>
+    <button id="measure" class="secondary" type="button" disabled>Medir de nuevo</button>
+    <p id="status" class="status" role="status">Preparando el estudio…</p>
+  </aside>
+</main>
+<script type="module" src="/src/pages/lookdev.js"></script>
+</body>
+</html>

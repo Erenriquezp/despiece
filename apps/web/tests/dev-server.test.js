@@ -18,16 +18,17 @@ test('restricted development serves all entry module graphs and denies private f
   try {
     await server.listen();
     const origin = `http://127.0.0.1:${server.httpServer.address().port}`;
-    const queue = ['/src/pages/wheel.js', '/src/pages/transmission.js', '/src/pages/suspension.js', '/src/pages/evaluation.js', '/src/pages/workshop.js', '/src/pages/bike.js'];
+    const queue = ['/src/pages/wheel.js', '/src/pages/transmission.js', '/src/pages/suspension.js', '/src/pages/evaluation.js', '/src/pages/workshop.js', '/src/pages/bike.js', '/src/pages/lookdev.js'];
     const visited = new Set();
-    for (const page of ['index.html', 'transmision.html', 'suspension.html', 'evaluacion.html', 'taller.html', 'moto.html']) {
+    for (const page of ['index.html', 'transmision.html', 'suspension.html', 'evaluacion.html', 'taller.html', 'moto.html', 'lookdev.html']) {
       const response = await fetch(`${origin}/${page}`);
       assert.equal(response.status, 200, page);
       const html = await response.text();
       assert.match(html, /<script type="module"/);
       const head = html.match(/<head>([\s\S]*?)<\/head>/)?.[1];
       assert.ok(head, page);
-      assert.match(head, /<link rel="stylesheet" href="(?:\.\/|\/)src\/styles\/main\.css">/, `CSS must load before JS: ${page}`);
+      const stylesheet = page === 'lookdev.html' ? 'lookdev' : 'main';
+      assert.match(head, new RegExp(`<link rel="stylesheet" href="(?:\\./|/)src/styles/${stylesheet}\\.css">`), `CSS must load before JS: ${page}`);
     }
     const stylesheet = await fetch(origin + '/src/styles/main.css', { headers: { Accept: 'text/css' } });
     assert.equal(stylesheet.status, 200);
@@ -57,7 +58,7 @@ test('restricted development serves all entry module graphs and denies private f
         assert.equal(url.origin, origin);
         queue.push(url.pathname + url.search);
       }
-      assert.ok(visited.size < 150, 'Unexpected module graph expansion');
+      assert.ok(visited.size < 400, 'Unexpected module graph expansion');
     }
     assert.ok([...visited].some(route => route.includes('three.core.js')));
     assert.ok([...visited].some(route => route.includes('GLTFLoader.js')));
