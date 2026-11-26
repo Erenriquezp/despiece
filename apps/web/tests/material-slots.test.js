@@ -16,7 +16,7 @@ test('every plastic slot is dielectric', () => {
 
 test('rubber has no clearcoat', () => {
   assert.ok(!MATERIAL_SLOTS.rubber.clearcoat);
-  assert.equal(MATERIAL_SLOTS.rubber.sheen, 0.2);
+  assert.equal(MATERIAL_SLOTS.rubber.sheen, 0.35);
 });
 
 test('slots match the spec table', () => {

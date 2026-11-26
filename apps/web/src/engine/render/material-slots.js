@@ -10,8 +10,10 @@ export const MATERIAL_SLOTS = Object.freeze({
   // Tuned in the look-dev spike: the spec's #3D4349 made the 'gris medio' frame read as black.
   absDarkGrey: Object.freeze({ ...PLASTIC, color: '#6E747C', roughness: 0.45 }),
   absBlue: Object.freeze({ ...PLASTIC, color: '#1F3F8F', roughness: 0.38 }),
-  absBlack: Object.freeze({ ...PLASTIC, color: '#1A1C1F', roughness: 0.4 }),
-  rubber: Object.freeze({ metalness: 0, roughnessJitter: 0.06, noiseScale: 300, color: '#141517', roughness: 0.86, sheen: 0.2 }),
+  // Owner review 2026-11-25 (variant C): near-black #1A1C1F merged rims, swingarm and tyres into one
+  // mass; graphite with a slightly glossier finish lets the softbox and the rim light read on it.
+  absBlack: Object.freeze({ ...PLASTIC, color: '#2E3339', roughness: 0.34 }),
+  rubber: Object.freeze({ metalness: 0, roughnessJitter: 0.06, noiseScale: 300, color: '#141517', roughness: 0.86, sheen: 0.35 }),
   steel: Object.freeze({ ...METAL, color: '#8C939B', metalness: 1, roughness: 0.32, anisotropy: 0.3 }),
   chain: Object.freeze({ ...METAL, color: '#2A2D31', metalness: 0.9, roughness: 0.45 }),
 });

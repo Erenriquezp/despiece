@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { lightformerLayout, createKeyLight, createFloor, createContactShadow, invalidateShadows } from '../src/engine/render/studio.js';
+import { lightformerLayout, createKeyLight, createFloor, createContactShadow, createRimLight, invalidateShadows } from '../src/engine/render/studio.js';
 
 test('layout has the four named lightformers with positive intensity', () => {
   const layout = lightformerLayout();
@@ -58,4 +58,13 @@ test('shadow catchers stay out of the depth buffer so GTAO ignores them', () => 
 test('studio environment intensity is tuned above the neutral default', async () => {
   const { STUDIO_ENVIRONMENT_INTENSITY } = await import('../src/engine/render/studio.js');
   assert.equal(STUDIO_ENVIRONMENT_INTENSITY, 1.4);
+});
+
+test('rim light comes from behind the model, casts no shadow and aims at the target', () => {
+  const target = { x: 0.1, y: 0.05, z: 0 };
+  const rim = createRimLight(target);
+  assert.equal(rim.castShadow, false);
+  assert.deepEqual(rim.target.position.toArray(), [0.1, 0.05, 0]);
+  assert.ok(rim.position.z < target.z, 'behind the bike (camera looks from +z)');
+  assert.ok(rim.position.y > target.y, 'above the bike');
 });

@@ -82,6 +82,18 @@ export function invalidateShadows(light) {
   if (light.castShadow) light.shadow.needsUpdate = true;
 }
 
+// Cool rim light from behind-left (owner review 2026-11-25, variant C): catches the silhouettes of
+// dark parts against each other. No shadows, so it costs one light term per fragment.
+export const RIM_LIGHT = Object.freeze({ color: '#cfe0ff', intensity: 1.6, offset: Object.freeze([-0.45, 0.3, -0.55]) });
+
+export function createRimLight(target) {
+  const light = new DirectionalLight(RIM_LIGHT.color, RIM_LIGHT.intensity);
+  light.castShadow = false;
+  light.target.position.copy(target);
+  light.position.copy(target).add({ x: RIM_LIGHT.offset[0], y: RIM_LIGHT.offset[1], z: RIM_LIGHT.offset[2] });
+  return light;
+}
+
 const FLOOR_SHADOW_OPACITY = 0.35;
 
 export function createFloor(radius) {

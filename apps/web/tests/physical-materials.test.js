@@ -11,7 +11,7 @@ test('factory copies slot values', () => {
   assert.equal(material.color.getHexString(), 'b5121b');
   assert.equal(material.clearcoat, 0.35);
   assert.equal(material.clearcoatRoughness, 0.15);
-  assert.equal(createPhysicalMaterial('rubber', { vertexAO: false }).sheen, 0.2);
+  assert.equal(createPhysicalMaterial('rubber', { vertexAO: false }).sheen, 0.35);
 });
 
 test('roughness is procedural', () => {

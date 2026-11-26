@@ -11,7 +11,9 @@ import { createRenderer } from '../engine/render/renderer.js';
 import { createPostPipeline } from '../engine/render/post-pipeline.js';
 import { applySlots } from '../engine/render/physical-materials.js';
 import { slotForSourceMaterial } from '../engine/render/material-slots.js';
-import { STUDIO_ENVIRONMENT_INTENSITY, createBackdropNode, createContactShadow, createFloor, createKeyLight, createStudioEnvironment } from '../engine/render/studio.js';
+import {
+  STUDIO_ENVIRONMENT_INTENSITY, createBackdropNode, createContactShadow, createFloor, createKeyLight, createRimLight, createStudioEnvironment,
+} from '../engine/render/studio.js';
 import { createTierController, effectivePixelRatio, initialTier, percentile, tierSettings } from '../engine/render/quality-tiers.js';
 import { formatProfile, runLookdevProfile } from './lookdev-profile.js';
 import afterUrl from '../../assets/runtime/moto_completa_ao.glb?url';
@@ -78,8 +80,9 @@ function createAfterScene(model, bounds, renderer, settings) {
   const floorRadius = size.x;
   const floor = createFloor(floorRadius);
   floor.position.y = bounds.min.y;
-  scene.add(model, contact, floor);
-  const rig = { scene, floor, key: null };
+  const rim = createRimLight(bounds.getCenter(new Vector3()));
+  scene.add(model, contact, floor, rim, rim.target);
+  const rig = { scene, floor, rim, key: null };
   rig.setShadows = shadowMapSize => {
     if (rig.key) { scene.remove(rig.key, rig.key.target); rig.key.dispose(); }
     rig.key = createKeyLight(shadowMapSize, floorRadius * 1.1);
