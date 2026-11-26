@@ -17,21 +17,11 @@ From working prototype to portfolio flagship. Each phase ends with something dem
 
 State on 2026-11-25: Phase 1 items 1, 3, 4, 5 and 6 done (TypeScript `checkJs` on the core, Vitest, Playwright smoke, `packages/assembly-core` with `StoragePort`, Three.js chunk); render performance pass measured and partly applied. Run `npm ci && npm run dev`; profile with `http://127.0.0.1:5173/lookdev.html?profile` (subset: `?profile=<ids>`; first post chain: `&ao=off|half|full&aa=traa|smaa|fxaa`).
 
-**1. Render performance — decisions pending (owner).** Desktop reference, High at 2560 × 1267 px (DPR 1.25), GPU throughput per frame (frames back to back until the queue drains; each chain measured as the first chain of a page load):
+**1. Render performance — tier decision applied (2026-11-25).** Owner chose from side-by-side renders: High now uses GTAO at half resolution (indistinguishable from full; desktop reference 48 → 43 ms) and the automatic downgrade from High goes to a new **Balanced** tier — the High chain at CSS-pixel resolution (~28.5 ms there) — before Medium. Balanced only changes the pixel ratio, so the switch keeps the post chain (no rebuild). Verified on the desktop reference: High → Balanced downgrade, no validation errors.
 
-| Variant | ms / frame |
-| --- | --- |
-| High as shipped (GTAO full + TRAA) | ~46.5 |
-| GTAO half resolution + TRAA | ~43 |
-| No GTAO + TRAA | ~36 |
-| GTAO full + SMAA | ~36 |
-| No GTAO + SMAA | ~30 |
-| High at DPR 1 (2048 × 1014) | ~32 |
-| GTAO full + SMAA at DPR 1 | ~27.5 |
+Measurements behind the decision (GPU throughput per frame at 2560 × 1267, each chain first in its page load): GTAO full + TRAA 46.5–48; GTAO half + TRAA 43; no GTAO + TRAA 36; GTAO full + SMAA 36–38.5; DPR 1 + GTAO half + TRAA 29; DPR 1 + GTAO half + SMAA 23. SMAA was rejected for High (stair-stepping and sparkle on thin parts and tyre tread). Not worth it: GTAO with normals rebuilt from depth (~120 ms GTAO pass); RG16F velocity (widens the three bug below). Procedural micro-surface ~2–4 ms; clearcoat/sheen ~1 ms; static shadows saved 3–6 ms.
 
-Applied: static key-light shadow map (−3 to −6 ms vs re-rendering it every frame), threshold margins (22/36 ms). Not worth it: GTAO with normals rebuilt from depth (the GTAO pass jumps to ~120 ms); RG16F velocity (scene pass ~21 → ~15.5 ms by timestamps, but no throughput gain and it widens the three bug below). The procedural micro-surface costs ~2–4 ms; clearcoat/sheen ~1 ms.
-
-No variant reaches 16.7 ms on this GPU at this resolution: the cost is fill rate (physical materials on 3.2 Mpx) plus TRAA (~10 ms) and GTAO (~10 ms). Side-by-side renders with the final look (2026-11-25, same camera, canvas pixels at display size; sheets kept in the private workspace), ms/frame: A as shipped 48.1 · B DPR 1 33.6 · C SMAA 38.5 · D GTAO half 43.0 · E DPR 1 + GTAO half 29.0 · F DPR 1 + GTAO half + SMAA 23.3. D is indistinguishable from A; B and E are slightly softer; SMAA (C, F) shows stair-stepping and sparkle on thin parts and tyre tread. Owner to pick; `lookdev.html?tier=high&dpr=1&ao=half` reproduces E. Then the phone measurement (Medium) the spike still owes, and the owner's own numbers from `?profile` (this environment cannot time rAF).
+Still open: the desktop target (p75 ≤ 16.7 ms) is out of reach on this integrated-class GPU at 2.5K; keep 60 fps as the goal for discrete GPUs and ~30 fps (Balanced) here. Owed: the owner's own numbers from `lookdev.html` in their browser, and the phone measurement (Medium).
 
 **2. Look refinement — done (2026-11-25).** Owner chose variant C: graphite `absBlack` `#2E3339` (roughness 0.34), tyre sheen 0.35 and a cool shadowless rim light (`createRimLight`). Still open: re-check vertex-AO strength on dark slots once the hero asset lands.
 
