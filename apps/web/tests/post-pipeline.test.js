@@ -4,13 +4,14 @@ import { postChainFor } from '../src/engine/render/post-pipeline.js';
 import { tierSettings } from '../src/engine/render/quality-tiers.js';
 
 test('chain per tier matches the spec', () => {
-  assert.deepEqual(postChainFor(tierSettings('high')), ['scene-mrt', 'gtao-full', 'traa', 'output']);
+  assert.deepEqual(postChainFor(tierSettings('high')), ['scene-mrt', 'gtao-half', 'traa', 'output']);
+  assert.deepEqual(postChainFor(tierSettings('balanced')), postChainFor(tierSettings('high')));
   assert.deepEqual(postChainFor(tierSettings('medium')), ['scene-mrt', 'gtao-half', 'smaa', 'output']);
   assert.deepEqual(postChainFor(tierSettings('low')), ['scene', 'fxaa', 'output']);
 });
 
 test('dof never in the spike chain', () => {
-  for (const tier of ['high', 'medium', 'low']) {
+  for (const tier of ['high', 'balanced', 'medium', 'low']) {
     assert.ok(!postChainFor(tierSettings(tier)).some(step => step.includes('dof')), tier);
   }
 });
@@ -27,6 +28,17 @@ test('retired post nodes are disposed only after the next render', async () => {
   pipeline.render();
   assert.equal(renders, 1);
   assert.equal(pipeline.retiredCount, 0, 'old chain released after the first render of the new one');
+});
+
+test('switching to a tier with the same chain keeps the built chain', async () => {
+  const { Scene, PerspectiveCamera } = await import('three/webgpu');
+  const { createPostPipeline } = await import('../src/engine/render/post-pipeline.js');
+  const fakePost = { render() {}, dispose() {}, needsUpdate: false };
+  const pipeline = createPostPipeline({}, new Scene(), new PerspectiveCamera(), tierSettings('high'), { createPost: () => fakePost });
+  const aoPass = pipeline.aoPass;
+  pipeline.setSettings(tierSettings('balanced'));
+  assert.equal(pipeline.retiredCount, 0);
+  assert.equal(pipeline.aoPass, aoPass);
 });
 
 test('GTAO reach scales with the model size', async () => {

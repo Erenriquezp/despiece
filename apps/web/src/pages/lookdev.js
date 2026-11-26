@@ -120,7 +120,7 @@ async function main() {
   container.append(canvas);
   get('backend').textContent = backend === 'webgpu' ? 'WebGPU' : 'WebGL2';
 
-  const forcedTier = ['high', 'medium', 'low'].includes(params.get('tier')) ? params.get('tier') : null;
+  const forcedTier = ['high', 'balanced', 'medium', 'low'].includes(params.get('tier')) ? params.get('tier') : null;
   const startTier = forcedTier ?? initialTier({
     backend,
     coarsePointer: matchMedia('(pointer: coarse)').matches,

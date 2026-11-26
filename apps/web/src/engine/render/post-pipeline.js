@@ -84,8 +84,12 @@ export function createPostPipeline(renderer, scene, camera, settings, { createPo
       return retired.length;
     },
     setSettings(next) {
+      const nextChain = postChainFor(next);
+      // Same chain (e.g. High -> balanced only changes the pixel ratio): keep it. A rebuild costs
+      // compile time and leaks a few textures in three r181 (see docs/roadmap.md).
+      if (built && nextChain.join() === chain.join()) return;
       if (built) retired.push(...built.disposables);
-      chain = postChainFor(next);
+      chain = nextChain;
       built = buildOutputNode(scene, camera, chain, aoParameters);
       post.outputNode = built.node;
       post.outputColorTransform = !built.colorTransformInChain;

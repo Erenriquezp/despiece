@@ -129,11 +129,12 @@ Render on demand stays: the loop runs only while the camera moves, an animation 
 
 | Tier | DPR cap | AO | AA | Shadows | DOF |
 | --- | --- | --- | --- | --- | --- |
-| High | 2 | GTAO full | TRAA | 2048 soft | showroom |
+| High | 2 | GTAO half | TRAA | 2048 soft | showroom |
+| Balanced | 1 | GTAO half | TRAA | 2048 soft | showroom |
 | Medium | 1.5 | GTAO half | SMAA | 1024 | off |
 | Low | 1 | vertex AO only | FXAA | contact only | off |
 
-Start tier from the backend (WebGPU vs WebGL2) and device hints; then sample frame time over the first 90 frames and step down once if p75 > 22 ms (High) or > 36 ms (Medium) — margins above the 20 ms and 33.3 ms vsync intervals of 50 Hz and 30 Hz displays. Store the chosen tier for the session; expose an override in settings.
+Start tier from the backend (WebGPU vs WebGL2) and device hints; then sample frame time over the first 90 frames and step down once (High → Balanced → Medium → Low) if p75 > 22 ms (High) or > 36 ms (Balanced, Medium) — margins above the 20 ms and 33.3 ms vsync intervals of 50 Hz and 30 Hz displays. Store the chosen tier for the session; expose an override in settings. Balanced is never a starting tier: it is the High chain at CSS-pixel resolution, so the downgrade from High only changes the pixel ratio (no chain rebuild). Owner decision 2026-11-25 from side-by-side renders: GTAO half is indistinguishable from full on High (desktop reference 48 → 43 ms; Balanced ~29 ms).
 
 ### 5.4 Interaction with the experience shell
 

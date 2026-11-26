@@ -72,10 +72,10 @@ export function lookdevExperiments({ renderer, pipeline, rig, model, settings, p
       apply: () => { pipeline.setSettings({ ...settings, ao: 'off' }); return () => pipeline.setSettings(settings); },
     },
     {
-      id: 'ao-half', label: 'GTAO a media resolución',
+      id: 'ao-full', label: 'GTAO a resolución completa (High anterior)',
       apply: () => {
-        if (settings.ao !== 'full') return () => {};
-        pipeline.setSettings({ ...settings, ao: 'half' });
+        if (settings.ao !== 'half' || settings.aa !== 'traa') return () => {};
+        pipeline.setSettings({ ...settings, ao: 'full' });
         return () => pipeline.setSettings(settings);
       },
     },

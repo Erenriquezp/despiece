@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { DOWNGRADE_THRESHOLD_MS, tierSettings, initialTier, effectivePixelRatio, percentile, createTierController } from '../src/engine/render/quality-tiers.js';
 
 test('tierSettings returns the spec table', () => {
-  assert.deepEqual({ ...tierSettings('high') }, { dprCap: 2, ao: 'full', aa: 'traa', shadowMapSize: 2048, dof: 'showroom' });
+  assert.deepEqual({ ...tierSettings('high') }, { dprCap: 2, ao: 'half', aa: 'traa', shadowMapSize: 2048, dof: 'showroom' });
+  assert.deepEqual({ ...tierSettings('balanced') }, { dprCap: 1, ao: 'half', aa: 'traa', shadowMapSize: 2048, dof: 'showroom' });
   assert.deepEqual({ ...tierSettings('medium') }, { dprCap: 1.5, ao: 'half', aa: 'smaa', shadowMapSize: 1024, dof: 'off' });
   assert.deepEqual({ ...tierSettings('low') }, { dprCap: 1, ao: 'off', aa: 'fxaa', shadowMapSize: 0, dof: 'off' });
   assert.ok(Object.isFrozen(tierSettings('high')));
@@ -29,11 +30,25 @@ test('percentile uses nearest rank', () => {
   assert.equal(percentile([7], 50), 7);
 });
 
-test('controller downgrades high to medium on slow p75', () => {
+test('controller downgrades high to balanced on slow p75', () => {
   const controller = createTierController('high');
   let tier;
   for (let i = 0; i < 90; i++) tier = controller.sample(25);
-  assert.equal(tier, 'medium');
+  assert.equal(tier, 'balanced');
+  assert.equal(controller.tier, 'balanced');
+});
+
+test('balanced keeps the High chain and only lowers the pixel ratio', () => {
+  const { dprCap, ...high } = tierSettings('high');
+  const { dprCap: balancedCap, ...balanced } = tierSettings('balanced');
+  assert.deepEqual(balanced, high);
+  assert.ok(balancedCap < dprCap);
+  assert.equal(effectivePixelRatio(1.25, 'balanced'), 1);
+});
+
+test('controller downgrades balanced to medium when even balanced is slow', () => {
+  const controller = createTierController('balanced');
+  for (let i = 0; i < 90; i++) controller.sample(40);
   assert.equal(controller.tier, 'medium');
 });
 
@@ -46,14 +61,14 @@ test('controller keeps tier on fast frames', () => {
 test('controller downgrades at most once', () => {
   const controller = createTierController('high');
   for (let i = 0; i < 180; i++) controller.sample(50);
-  assert.equal(controller.tier, 'medium');
+  assert.equal(controller.tier, 'balanced');
 });
 
 test('controller reports its downgrade once through onChange', () => {
   const changes = [];
   const controller = createTierController('high', { onChange: tier => changes.push(tier) });
   for (let i = 0; i < 180; i++) controller.sample(50);
-  assert.deepEqual(changes, ['medium']);
+  assert.deepEqual(changes, ['balanced']);
 });
 
 test('a stopped controller never changes the tier (manual choice wins)', () => {

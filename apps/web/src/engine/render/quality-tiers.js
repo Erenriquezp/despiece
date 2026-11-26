@@ -1,6 +1,10 @@
 // Quality tiers — docs/design/visual-and-render-design.md §5.3.
+// Owner decision 2026-11-25 from side-by-side renders: GTAO at half resolution looks identical to full
+// on High (-5 ms on the desktop reference), and the automatic downgrade from High keeps the High chain
+// at CSS-pixel resolution ("balanced", ~29 ms there) before giving up TRAA and full shadows.
 const SETTINGS = {
-  high: Object.freeze({ dprCap: 2, ao: 'full', aa: 'traa', shadowMapSize: 2048, dof: 'showroom' }),
+  high: Object.freeze({ dprCap: 2, ao: 'half', aa: 'traa', shadowMapSize: 2048, dof: 'showroom' }),
+  balanced: Object.freeze({ dprCap: 1, ao: 'half', aa: 'traa', shadowMapSize: 2048, dof: 'showroom' }),
   medium: Object.freeze({ dprCap: 1.5, ao: 'half', aa: 'smaa', shadowMapSize: 1024, dof: 'off' }),
   low: Object.freeze({ dprCap: 1, ao: 'off', aa: 'fxaa', shadowMapSize: 0, dof: 'off' }),
 };
@@ -8,8 +12,8 @@ const SETTINGS = {
 // p75 frame time (ms) above which a tier steps down once. Margins keep 30 Hz (33.3 ms) and
 // 50 Hz (20 ms) displays, whose vsync-quantised frame times sit on the old 33/20 limits, from
 // downgrading a tier that is keeping up.
-export const DOWNGRADE_THRESHOLD_MS = Object.freeze({ high: 22, medium: 36 });
-const LOWER = { high: 'medium', medium: 'low' };
+export const DOWNGRADE_THRESHOLD_MS = Object.freeze({ high: 22, balanced: 36, medium: 36 });
+const LOWER = { high: 'balanced', balanced: 'medium', medium: 'low' };
 
 export function tierSettings(tier) {
   const settings = SETTINGS[tier];
