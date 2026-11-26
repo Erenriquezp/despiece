@@ -13,12 +13,15 @@ import { applySlots } from '../engine/render/physical-materials.js';
 import { slotForSourceMaterial } from '../engine/render/material-slots.js';
 import { STUDIO_ENVIRONMENT_INTENSITY, createBackdropNode, createContactShadow, createFloor, createKeyLight, createStudioEnvironment } from '../engine/render/studio.js';
 import { createTierController, effectivePixelRatio, initialTier, percentile, tierSettings } from '../engine/render/quality-tiers.js';
+import { formatProfile, runLookdevProfile } from './lookdev-profile.js';
 import afterUrl from '../../assets/runtime/moto_completa_ao.glb?url';
 import beforeUrl from '../../assets/runtime/moto_completa.glb?url';
 
 const get = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 const MEASURE_FRAMES = 120;
+// ?profile enables GPU timestamp queries and the one-variable profiling run.
+const PROFILE = params.has('profile');
 const status = (text, error = false) => {
   get('status').textContent = text;
   get('status').classList.toggle('error', error);
@@ -96,7 +99,7 @@ function frameCamera(camera, orbit, bounds) {
 async function main() {
   const container = get('scene');
   const forceWebGL = params.get('backend') === 'webgl';
-  const { renderer, backend } = await createRenderer({ canvas: undefined, forceWebGL });
+  const { renderer, backend } = await createRenderer({ canvas: undefined, forceWebGL, trackTimestamp: PROFILE });
   const canvas = renderer.domElement;
   canvas.tabIndex = 0;
   canvas.setAttribute('aria-label', 'Moto completa en el estudio de look-dev');
@@ -110,7 +113,7 @@ async function main() {
     hardwareConcurrency: navigator.hardwareConcurrency,
   });
   // Automatic downgrade re-measures so the reported numbers belong to a single tier.
-  const controller = forcedTier ? null : createTierController(startTier, {
+  const controller = forcedTier || PROFILE ? null : createTierController(startTier, {
     onChange: next => { applyTier(next, 'Calidad ajustada automáticamente'); startMeasure(); },
   });
   let tier = startTier;
@@ -139,15 +142,20 @@ async function main() {
   let frameTimes = [];
   let last = 0;
   let running = false;
+  let profiling = false;
   const request = (frames = 1) => {
+    if (profiling) return;
     pending = Math.max(pending, frames + (mode === 'after' ? pipeline.convergenceFrames : 0));
     if (!running) { running = true; last = 0; requestAnimationFrame(tick); }
   };
   function tick(now) {
     if (last) {
       const delta = now - last;
-      if (measuring > 0) { frameTimes.push(delta); measuring--; if (measuring === 0) finishMeasure(); }
-      controller?.sample(delta);
+      // Only the "Después" render path is measured; "Antes" is a different, cheaper renderer.
+      if (mode === 'after') {
+        if (measuring > 0) { frameTimes.push(delta); measuring--; if (measuring === 0) finishMeasure(); }
+        controller?.sample(delta);
+      }
     }
     last = now;
     const moving = orbit.update();
@@ -194,10 +202,20 @@ async function main() {
     request();
   };
   new ResizeObserver(resize).observe(container);
+  // Moving the window to a screen with another pixel ratio (or zooming) changes DPR without a resize.
+  const watchPixelRatio = () => {
+    matchMedia(`(resolution: ${devicePixelRatio}dppx)`).addEventListener('change', () => { resize(); watchPixelRatio(); }, { once: true });
+  };
+  watchPixelRatio();
   orbit.addEventListener('change', () => request());
 
   const setMode = next => {
     mode = next;
+    if (next === 'before' && measuring > 0) {
+      measuring = 0;
+      orbit.autoRotate = false;
+      get('timing').textContent = 'medición cancelada';
+    }
     get('before').setAttribute('aria-pressed', String(next === 'before'));
     get('after').setAttribute('aria-pressed', String(next === 'after'));
     request();
@@ -211,8 +229,48 @@ async function main() {
   get('measure').addEventListener('click', startMeasure);
   for (const id of ['before', 'after', 'tier', 'measure']) get(id).disabled = false;
 
+  async function profile() {
+    if (profiling || mode !== 'after') return;
+    profiling = true;
+    pending = 0;
+    await new Promise(resolve => { const wait = () => (running ? requestAnimationFrame(wait) : resolve()); wait(); });
+    get('profile').disabled = true;
+    const settings = tierSettings(tier);
+    const pixelRatio = effectivePixelRatio(devicePixelRatio, tier);
+    const size = `${canvas.width} × ${canvas.height} px (DPR ${pixelRatio})`;
+    try {
+      const results = await runLookdevProfile(
+        { renderer, pipeline, rig, model: after.scene, settings, pixelRatio },
+        { onProgress: text => status(text), only: (params.get('profile') || '').split(',').filter(Boolean) },
+      );
+      const report = { tier, backend, size, results };
+      window.__lookdev.lastProfile = report;
+      get('profile-output').textContent = formatProfile(report);
+      get('profile-output').hidden = false;
+      console.info(JSON.stringify(report));
+      status('Perfil de GPU terminado');
+    } catch (error) {
+      console.error(error);
+      status(`No se pudo perfilar: ${error.message}`, true);
+    } finally {
+      profiling = false;
+      get('profile').disabled = false;
+      request();
+    }
+  }
+  if (PROFILE) {
+    get('profile').hidden = false;
+    get('profile').disabled = false;
+    get('profile').addEventListener('click', profile);
+  }
+
   get('tier').value = tier;
   resize();
+  if (PROFILE) {
+    if (backend !== 'webgpu') status('El perfil de GPU necesita WebGPU', true);
+    else await profile();
+    return;
+  }
   status(forcedTier ? `Calidad fijada por la URL: ${tier}` : 'Listo. Midiendo el rendimiento inicial…');
   startMeasure();
 }

@@ -36,6 +36,14 @@ button:focus-visible, select:focus-visible { outline: 2px solid var(--signal); o
 .status { margin: 0; min-height: 1.2em; font-size: .85rem; color: var(--ink-soft); }
 .status.error { color: var(--signal); }
 
+.profile {
+  position: absolute; top: 24px; right: 24px; max-width: min(620px, calc(100% - 372px)); max-height: calc(100% - 48px);
+  overflow: auto; margin: 0; padding: 16px 18px; border-radius: var(--radius-panel);
+  font-family: var(--font-count); font-size: .78rem; line-height: 1.5; white-space: pre; color: var(--ink);
+}
+.profile[hidden] { display: none; }
+
 @media (max-width: 560px) {
   .panel { top: auto; bottom: 16px; left: 16px; width: calc(100% - 32px); }
+  .profile { top: 16px; right: 16px; left: 16px; max-width: none; max-height: 45%; }
 }
