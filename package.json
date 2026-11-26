@@ -16,6 +16,10 @@
     "build": "npm run build --workspace @taller-moto/web",
     "preview": "npm run preview --workspace @taller-moto/web",
     "test": "npm run test --workspaces --if-present",
+    "typecheck": "tsc -p tsconfig.json",
     "assets:lookdev": "npm run lookdev --workspace @taller-moto/asset-pipeline"
+  },
+  "devDependencies": {
+    "typescript": "6.0.3"
   }
 }

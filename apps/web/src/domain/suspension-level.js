@@ -5,10 +5,18 @@ export const springs = [
 
 const key = 'taller-moto:suspension:montaje:v1';
 export const suspensionComplete = (1 << springs.length) - 1;
-export const validSuspension = value => Number.isInteger(value) && value >= 0 && value <= suspensionComplete;
+/** @type {(value: unknown) => value is number} */
+export const validSuspension = value => typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= suspensionComplete;
+/** @type {(mount: number, side: number) => boolean} */
 export const hasSpring = (mount, side) => Boolean(mount & (1 << side));
+/** @type {(mount: number) => number} */
 export const springCount = mount => springs.filter((_, side) => hasSpring(mount, side)).length;
 
+/**
+ * @param {number} mount
+ * @param {number | null} selected
+ * @param {number} anchor
+ */
 export function installSpring(mount, selected, anchor) {
   return selected === anchor && springs[anchor] ? mount | (1 << anchor) : mount;
 }
@@ -23,6 +31,7 @@ export function loadSuspension() {
   return 0;
 }
 
+/** @param {number} mount */
 export function saveSuspension(mount) {
   try {
     localStorage.setItem(key, String(mount));

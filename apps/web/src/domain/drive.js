@@ -5,6 +5,7 @@ export const driveGeometry = {
 
 export const outputRatio = driveGeometry.pinion.radius / driveGeometry.crown.radius;
 
+/** @param {number} turn */
 export function driveAngles(turn) {
   return { pinion: -turn, crown: -turn * outputRatio };
 }

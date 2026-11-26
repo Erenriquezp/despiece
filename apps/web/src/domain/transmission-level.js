@@ -4,6 +4,10 @@ export const transmissionSteps = [
   { id: 'cadena', name: 'Cadena', title: 'Coloca la cadena', detail: 'La cadena rodea ambos engranajes y transmite el movimiento a la rueda.', offset: [0, .88, .30] },
 ];
 
+/**
+ * @param {number} step
+ * @param {string | null} selected
+ */
 export function checkPlacement(step, selected) {
   const current = transmissionSteps[step];
   if (!current || !selected) return step;

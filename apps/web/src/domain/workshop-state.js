@@ -13,6 +13,7 @@ const levels = [
   { id: 'suspension', suffix: ':suspension', href: './suspension.html', name: 'Suspensión', total: springs.length },
 ];
 
+/** @param {string} id */
 export function rememberLevel(id) {
   if (!levels.some(level => level.id === id)) return;
   try {
@@ -47,7 +48,7 @@ export function workshopState() {
     return { ...level, record, challenge, step, completed, guidedStep, challengeStep };
   });
   const resume = entries.find(level => level.id === recent)
-    ?? entries.find(level => level.step > 0 && level.step < level.total)
+    ?? entries.find(level => level.step !== null && level.step > 0 && level.step < level.total)
     ?? entries.find(level => !level.completed)
     ?? entries[0];
   return { levels: entries, resume, finished: entries.filter(level => level.completed).length };

@@ -38,12 +38,17 @@ export const questions = [
   },
 ];
 
+/**
+ * @param {(typeof questions)[number]} question
+ * @param {string | null | undefined} selection
+ */
 export function correctAnswer(question, selection) {
   return question.answer === selection || (question.alsoAccept !== undefined && question.alsoAccept === selection);
 }
 
 const key = 'taller-moto:evaluacion:mejor:v1';
-export const validEvaluationScore = value => Number.isInteger(value) && value >= 0 && value <= questions.length;
+/** @type {(value: unknown) => value is number} */
+export const validEvaluationScore = value => typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= questions.length;
 
 export function evaluationBest() {
   try {
@@ -55,6 +60,7 @@ export function evaluationBest() {
   return 0;
 }
 
+/** @param {number} score */
 export function saveEvaluationBest(score) {
   try {
     if (validEvaluationScore(score) && score > evaluationBest()) localStorage.setItem(key, String(score));

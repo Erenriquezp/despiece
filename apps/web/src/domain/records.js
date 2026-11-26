@@ -1,8 +1,10 @@
 const recordKey = 'taller-moto:rueda-delantera:record:v1';
 
+/** @typedef {{attempts: number, assists: number}} RunRecord */
+
 export function readRecord(suffix = '') {
   try {
-    const result = JSON.parse(localStorage.getItem(recordKey + suffix));
+    const result = /** @type {unknown} */ (JSON.parse(localStorage.getItem(recordKey + suffix) ?? 'null'));
     if (validRecord(result)) return result;
   } catch {
     // The session can continue when browser storage is unavailable or invalid.
@@ -10,11 +12,20 @@ export function readRecord(suffix = '') {
   return null;
 }
 
-export function validRecord(result) {
-  return Boolean(result && Number.isSafeInteger(result.attempts) && result.attempts > 0
-    && Number.isSafeInteger(result.assists) && result.assists >= 0);
+/**
+ * @param {unknown} value
+ * @returns {value is RunRecord}
+ */
+export function validRecord(value) {
+  const result = /** @type {Partial<RunRecord> | null | undefined} */ (value);
+  return Boolean(result && Number.isSafeInteger(result.attempts) && result.attempts !== undefined && result.attempts > 0
+    && Number.isSafeInteger(result.assists) && result.assists !== undefined && result.assists >= 0);
 }
 
+/**
+ * @param {RunRecord} result
+ * @param {RunRecord | null} record
+ */
 export function beatsRecord(result, record) {
   if (!record || result.assists !== record.assists) {
     return !record || result.assists < record.assists;
@@ -22,6 +33,7 @@ export function beatsRecord(result, record) {
   return result.attempts < record.attempts;
 }
 
+/** @param {RunRecord | null} result */
 export function saveRecord(result, suffix = '') {
   try {
     localStorage.setItem(recordKey + suffix, JSON.stringify(result));

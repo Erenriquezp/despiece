@@ -8,12 +8,31 @@ import {
   validTransmissionChallenge, validTransmissionStep,
 } from './transmission-progress.js';
 
-const wheelLevels = [['montaje', ''], ['desmontaje', ':desmontaje']];
+/** @typedef {import('./wheel-progress.js').WheelProgress} WheelProgress */
+/** @typedef {import('./records.js').RunRecord} RunRecord */
+/** @typedef {import('./transmission-progress.js').TransmissionChallenge} TransmissionChallenge */
+/** @typedef {import('./transmission-progress.js').TransmissionMode} TransmissionMode */
+/** @typedef {{record: RunRecord | null, completed: boolean}} MissionResult */
+/** @typedef {MissionResult & {progress: WheelProgress | null}} WheelEntry */
+/** @typedef {MissionResult & {guided: number, challenge: TransmissionChallenge, mode: TransmissionMode}} TransmissionEntry */
+/**
+ * @typedef {{
+ *   format: 'taller-moto',
+ *   version: 1,
+ *   montaje: WheelEntry,
+ *   desmontaje: WheelEntry,
+ *   transmision: TransmissionEntry,
+ *   suspension: {mounted: number, completed: boolean},
+ *   evaluation: number,
+ * }} Backup
+ */
+
+const wheelLevels = /** @type {const} */ ([['montaje', ''], ['desmontaje', ':desmontaje']]);
 const transmission = ':transmision';
 export const backupMaxBytes = 64 * 1024;
 
 export function createBackup() {
-  const state = { format: 'taller-moto', version: 1 };
+  const state = /** @type {Backup} */ ({ format: 'taller-moto', version: 1 });
   for (const [id, suffix] of wheelLevels) {
     state[id] = {
       progress: loadProgress(suffix),
@@ -33,34 +52,37 @@ export function createBackup() {
   return state;
 }
 
+/** @param {string} text */
 export function parseBackup(text) {
   let data;
   try {
-    data = JSON.parse(text);
+    data = /** @type {Partial<Record<keyof Backup, unknown>> | null} */ (JSON.parse(text));
   } catch {
     throw new Error('El archivo no contiene un respaldo JSON válido.');
   }
   if (data?.format !== 'taller-moto' || data.version !== 1) {
     throw new Error('El archivo no es un respaldo compatible de Taller Moto.');
   }
-  const result = { format: data.format, version: data.version };
+  const result = /** @type {Backup} */ ({ format: data.format, version: data.version });
   for (const [id] of wheelLevels) {
-    const entry = data[id];
+    const entry = /** @type {{progress?: unknown} | null | undefined} */ (data[id]);
     if (!validEntry(entry) || (entry.progress !== null && !validProgress(entry.progress))) {
       throw new Error('El respaldo contiene una partida de rueda inválida.');
     }
     result[id] = { progress: entry.progress && wheelProgress(entry.progress), ...entryResult(entry) };
   }
-  const entry = data.transmision;
+  const entry = /** @type {{guided?: unknown, challenge?: unknown, mode?: unknown} | null | undefined} */ (data.transmision);
   if (!validEntry(entry) || !validTransmissionStep(entry.guided) || !validTransmissionChallenge(entry.challenge)
-    || !['guided', 'challenge'].includes(entry.mode)) {
+    || (entry.mode !== 'guided' && entry.mode !== 'challenge')) {
     throw new Error('El respaldo contiene una partida de transmisión inválida.');
   }
   const { step, attempts, assists, hint } = entry.challenge;
   result.transmision = {
     guided: entry.guided, challenge: { step, attempts, assists, hint }, mode: entry.mode, ...entryResult(entry),
   };
-  const suspension = data.suspension === undefined ? { mounted: 0, completed: false } : data.suspension;
+  const suspension = data.suspension === undefined
+    ? { mounted: 0, completed: false }
+    : /** @type {{mounted?: unknown, completed?: unknown} | null} */ (data.suspension);
   if (!suspension || !validSuspension(suspension.mounted) || typeof suspension.completed !== 'boolean') {
     throw new Error('El respaldo contiene una partida de suspensión inválida.');
   }
@@ -71,18 +93,29 @@ export function parseBackup(text) {
   return result;
 }
 
-function validEntry(entry) {
-  return entry && typeof entry.completed === 'boolean' && (entry.record === null || validRecord(entry.record));
+/**
+ * @param {unknown} value
+ * @returns {value is MissionResult}
+ */
+function validEntry(value) {
+  const entry = /** @type {{record?: unknown, completed?: unknown} | null | undefined} */ (value);
+  return Boolean(entry && typeof entry.completed === 'boolean' && (entry.record === null || validRecord(entry.record)));
 }
 
+/** @param {MissionResult} entry */
 function entryResult({ record, completed }) {
   return { record: record ? { attempts: record.attempts, assists: record.assists } : null, completed };
 }
 
+/** @param {WheelProgress} progress */
 function wheelProgress({ step, amount, challenge, hints, attempts, assisted }) {
   return { step, amount, challenge, hints, attempts, assisted };
 }
 
+/**
+ * @param {MissionResult} local
+ * @param {MissionResult} imported
+ */
 function mergeResults(local, imported) {
   const better = imported.record && beatsRecord(imported.record, local.record);
   return {
@@ -91,11 +124,16 @@ function mergeResults(local, imported) {
   };
 }
 
+/**
+ * @param {Backup} local
+ * @param {Backup} imported
+ */
 export function mergeBackup(local, imported) {
-  const merged = { format: local.format, version: local.version };
+  const merged = /** @type {Backup} */ ({ format: local.format, version: local.version });
   for (const [id] of wheelLevels) {
     const current = local[id];
     const incoming = imported[id];
+    /** @param {WheelProgress | null} progress */
     const travelled = progress => progress ? progress.step + progress.amount : -1;
     const progress = travelled(incoming.progress) > travelled(current.progress) ? incoming.progress : current.progress;
     merged[id] = { progress, ...mergeResults(current, incoming) };
@@ -119,6 +157,7 @@ export function mergeBackup(local, imported) {
   return merged;
 }
 
+/** @param {Backup} imported */
 export function applyBackup(imported) {
   const current = createBackup();
   const merged = mergeBackup(current, imported);
@@ -138,6 +177,7 @@ export function applyBackup(imported) {
   if (merged.suspension.mounted !== current.suspension.mounted) saveSuspension(merged.suspension.mounted);
   if (merged.suspension.completed && !current.suspension.completed) markCompleted(':suspension');
   if (merged.evaluation > current.evaluation) saveEvaluationBest(merged.evaluation);
+  /** @param {Backup} state */
   const normalize = state => JSON.stringify(parseBackup(JSON.stringify(state)));
   if (normalize(createBackup()) !== normalize(merged)) {
     throw new Error('El navegador no guardó todos los cambios. Puedes volver a intentar la importación.');

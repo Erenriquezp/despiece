@@ -1,4 +1,5 @@
-﻿export const stages = [
+﻿/** @type {{id: keyof typeof removalSteps, title: string, detail: string, offset: number[]}[]} */
+export const stages = [
   { id: 'rin', title: 'Encaja el rin', detail: 'Desliza el rin hasta el centro del neumático.', offset: [-1.05, .13, .05] },
   { id: 'eje', title: 'Inserta el eje', detail: 'Lleva el eje al centro de la rueda.', offset: [-.45, -.50, .55] },
   { id: 'separador_izquierdo', title: 'Coloca el primer separador', detail: 'Desliza el separador hasta su lado del eje.', offset: [-.35, .35, .45] },
@@ -25,6 +26,10 @@ export const removalStages = stages.slice().reverse().map(({ id, offset }) => {
 });
 
 // The same pose function drives both directions, including the wheel as a group.
+/**
+ * @param {string} id
+ * @param {number} assemblyProgress
+ */
 export function partOffset(id, assemblyProgress) {
   const wheelTravel = Math.max(0, Math.min(1, assemblyProgress - 4));
   const wheelShift = wheelParts.includes(id) ? -.95 * (1 - wheelTravel) : 0;
