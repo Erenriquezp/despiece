@@ -19,6 +19,30 @@ Selected web suites:
 
 These suites exercise domain logic, asset loading and application contracts outside a browser.
 
+## Browser smoke tests (`npm run test:e2e`)
+
+From the repository root, install Chromium and run the smoke suite.
+
+```bash
+npx playwright install chromium
+npm run test:e2e
+```
+
+Use an installed Microsoft Edge when browser downloads are unavailable.
+
+```bash
+PLAYWRIGHT_CHANNEL=msedge npm run test:e2e
+```
+
+In Windows PowerShell, use the `.cmd` launcher.
+
+```powershell
+$env:PLAYWRIGHT_CHANNEL = 'msedge'
+npm.cmd run test:e2e
+```
+
+Playwright builds the app and starts Vite preview on `127.0.0.1:4173`. The suite opens every entry in `apps/web/vite.config.js` at desktop and 390 px widths. It waits for the 3D controls and canvas to be ready on viewer pages, checks that the workshop images load, and fails on console errors or uncaught page errors. Linux CI installs Chromium with system dependencies in a separate job and uploads `playwright-report/` on failure.
+
 ## Manual matrix
 
 Use a separate browser profile so personal saves are untouched. Run `npm run dev` and record browser, device, date, result and console errors. Check every page on desktop and at 390 px width; repeat on a real touch device before claiming mobile support.

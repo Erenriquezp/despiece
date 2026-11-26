@@ -4,8 +4,11 @@ dist/
 build-verification-*/
 .vite/
 coverage/
+
+# Playwright output
 playwright-report/
 test-results/
+playwright/.cache/
 
 # Environment and local configuration
 .env
