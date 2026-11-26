@@ -32,6 +32,9 @@ const CHAIN_OVERRIDES = Object.fromEntries([
   ['aa', ['traa', 'smaa', 'fxaa']],
 ].filter(([key, values]) => values.includes(params.get(key))).map(([key]) => [key, params.get(key)]));
 const settingsFor = tier => ({ ...tierSettings(tier), ...CHAIN_OVERRIDES });
+// ?dpr=<0.5–2> caps the render pixel ratio below the tier's cap, to compare render scales.
+const DPR_OVERRIDE = Number(params.get('dpr'));
+const pixelRatioFor = tier => Math.min(effectivePixelRatio(devicePixelRatio, tier), DPR_OVERRIDE >= 0.5 && DPR_OVERRIDE <= 2 ? DPR_OVERRIDE : Infinity);
 const status = (text, error = false) => {
   get('status').textContent = text;
   get('status').classList.toggle('error', error);
@@ -201,7 +204,7 @@ async function main() {
     tier = next;
     get('tier').value = next;
     const settings = settingsFor(next);
-    renderer.setPixelRatio(effectivePixelRatio(devicePixelRatio, next));
+    renderer.setPixelRatio(pixelRatioFor(next));
     pipeline.setSettings(settings);
     rig.setShadows(settings.shadowMapSize);
     if (message) status(message);
@@ -212,7 +215,7 @@ async function main() {
     // A resize mid-profile would overwrite the pixel ratio an experiment set; apply it afterwards.
     if (profiling) { resizeDeferred = true; return; }
     const { clientWidth: width, clientHeight: height } = container;
-    renderer.setPixelRatio(effectivePixelRatio(devicePixelRatio, tier));
+    renderer.setPixelRatio(pixelRatioFor(tier));
     renderer.setSize(width, height, false);
     camera.aspect = width / Math.max(height, 1);
     camera.updateProjectionMatrix();
@@ -260,7 +263,7 @@ async function main() {
       // Let the on-demand loop finish its current frame so profiled renders are the only ones.
       await new Promise(resolve => { const wait = () => (running ? requestAnimationFrame(wait) : resolve()); wait(); });
       const settings = settingsFor(tier);
-      const pixelRatio = effectivePixelRatio(devicePixelRatio, tier);
+      const pixelRatio = pixelRatioFor(tier);
       const size = `${canvas.width} × ${canvas.height} px (DPR ${pixelRatio})`;
       const results = await runLookdevProfile(
         { renderer, pipeline, rig, model: after.scene, settings, pixelRatio },
