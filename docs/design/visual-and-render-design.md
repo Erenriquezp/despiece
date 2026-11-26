@@ -133,7 +133,7 @@ Render on demand stays: the loop runs only while the camera moves, an animation 
 | Medium | 1.5 | GTAO half | SMAA | 1024 | off |
 | Low | 1 | vertex AO only | FXAA | contact only | off |
 
-Start tier from the backend (WebGPU vs WebGL2) and device hints; then sample frame time over the first 90 frames and step down once if p75 > 20 ms (High) or > 33 ms (Medium). Store the chosen tier for the session; expose an override in settings.
+Start tier from the backend (WebGPU vs WebGL2) and device hints; then sample frame time over the first 90 frames and step down once if p75 > 22 ms (High) or > 36 ms (Medium) — margins above the 20 ms and 33.3 ms vsync intervals of 50 Hz and 30 Hz displays. Store the chosen tier for the session; expose an override in settings.
 
 ### 5.4 Interaction with the experience shell
 
