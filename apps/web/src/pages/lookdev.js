@@ -22,6 +22,14 @@ const params = new URLSearchParams(location.search);
 const MEASURE_FRAMES = 120;
 // ?profile enables GPU timestamp queries and the one-variable profiling run.
 const PROFILE = params.has('profile');
+// ?ao=off|half|full and ?aa=traa|smaa|fxaa override the tier's post chain from the first frame.
+// three r181 can reuse a cached pipeline across chains with different MRT layouts (validation error,
+// black frame), so chains are compared reliably only as the first chain of a page load.
+const CHAIN_OVERRIDES = Object.fromEntries([
+  ['ao', ['off', 'half', 'full']],
+  ['aa', ['traa', 'smaa', 'fxaa']],
+].filter(([key, values]) => values.includes(params.get(key))).map(([key]) => [key, params.get(key)]));
+const settingsFor = tier => ({ ...tierSettings(tier), ...CHAIN_OVERRIDES });
 const status = (text, error = false) => {
   get('status').textContent = text;
   get('status').classList.toggle('error', error);
@@ -129,9 +137,9 @@ async function main() {
   frameCamera(camera, orbit, bounds);
 
   const beforeScene = createBeforeScene(before.scene, bounds, renderer);
-  const rig = createAfterScene(after.scene, bounds, renderer, tierSettings(tier));
+  const rig = createAfterScene(after.scene, bounds, renderer, settingsFor(tier));
   const modelSize = bounds.getSize(new Vector3()).length();
-  const pipeline = createPostPipeline(renderer, rig.scene, camera, tierSettings(tier), { modelSize });
+  const pipeline = createPostPipeline(renderer, rig.scene, camera, settingsFor(tier), { modelSize });
   let mode = 'after';
   // Debug handle for tuning in the console (dev-only page).
   window.__lookdev = { renderer, camera, orbit, rig, pipeline, request: (frames = 1) => request(frames) };
@@ -143,6 +151,7 @@ async function main() {
   let last = 0;
   let running = false;
   let profiling = false;
+  let resizeDeferred = false;
   const request = (frames = 1) => {
     if (profiling) return;
     pending = Math.max(pending, frames + (mode === 'after' ? pipeline.convergenceFrames : 0));
@@ -163,11 +172,14 @@ async function main() {
     renderer.toneMappingExposure = mode === 'after' ? 1 : 1.05;
     if (mode === 'after') pipeline.render(); else renderer.render(beforeScene, camera);
     get('triangles').textContent = renderer.info.render.triangles.toLocaleString('es');
+    // With ?profile every pass writes timestamp queries; drain them so the 2048-slot pool never overflows.
+    if (PROFILE) renderer.resolveTimestampsAsync('render').then(() => renderer.backend.timestampQueryPool.render?.timestamps.clear());
     pending = Math.max(pending - 1, measuring, moving ? 1 : 0);
     if (pending > 0) requestAnimationFrame(tick); else running = false;
   }
 
   function startMeasure() {
+    if (mode !== 'after' || profiling) return;
     frameTimes = [];
     measuring = MEASURE_FRAMES;
     orbit.autoRotate = true;
@@ -185,7 +197,7 @@ async function main() {
   function applyTier(next, message) {
     tier = next;
     get('tier').value = next;
-    const settings = tierSettings(next);
+    const settings = settingsFor(next);
     renderer.setPixelRatio(effectivePixelRatio(devicePixelRatio, next));
     pipeline.setSettings(settings);
     rig.setShadows(settings.shadowMapSize);
@@ -194,6 +206,8 @@ async function main() {
   }
 
   const resize = () => {
+    // A resize mid-profile would overwrite the pixel ratio an experiment set; apply it afterwards.
+    if (profiling) { resizeDeferred = true; return; }
     const { clientWidth: width, clientHeight: height } = container;
     renderer.setPixelRatio(effectivePixelRatio(devicePixelRatio, tier));
     renderer.setSize(width, height, false);
@@ -216,6 +230,9 @@ async function main() {
       orbit.autoRotate = false;
       get('timing').textContent = 'medición cancelada';
     }
+    // Frame intervals that span a mode switch belong to neither renderer.
+    last = 0;
+    get('measure').disabled = next !== 'after';
     get('before').setAttribute('aria-pressed', String(next === 'before'));
     get('after').setAttribute('aria-pressed', String(next === 'after'));
     request();
@@ -229,21 +246,25 @@ async function main() {
   get('measure').addEventListener('click', startMeasure);
   for (const id of ['before', 'after', 'tier', 'measure']) get(id).disabled = false;
 
+  const profileControls = ['before', 'after', 'tier', 'measure', 'profile'];
   async function profile() {
     if (profiling || mode !== 'after') return;
     profiling = true;
-    pending = 0;
-    await new Promise(resolve => { const wait = () => (running ? requestAnimationFrame(wait) : resolve()); wait(); });
-    get('profile').disabled = true;
-    const settings = tierSettings(tier);
-    const pixelRatio = effectivePixelRatio(devicePixelRatio, tier);
-    const size = `${canvas.width} × ${canvas.height} px (DPR ${pixelRatio})`;
+    profileControls.forEach(id => { get(id).disabled = true; });
     try {
+      if (measuring > 0) { measuring = 0; orbit.autoRotate = false; get('timing').textContent = 'medición cancelada'; }
+      pending = 0;
+      // Let the on-demand loop finish its current frame so profiled renders are the only ones.
+      await new Promise(resolve => { const wait = () => (running ? requestAnimationFrame(wait) : resolve()); wait(); });
+      const settings = settingsFor(tier);
+      const pixelRatio = effectivePixelRatio(devicePixelRatio, tier);
+      const size = `${canvas.width} × ${canvas.height} px (DPR ${pixelRatio})`;
       const results = await runLookdevProfile(
         { renderer, pipeline, rig, model: after.scene, settings, pixelRatio },
         { onProgress: text => status(text), only: (params.get('profile') || '').split(',').filter(Boolean) },
       );
-      const report = { tier, backend, size, results };
+      const chain = Object.entries(CHAIN_OVERRIDES).map(([key, value]) => `${key}=${value}`).join(' ');
+      const report = { tier: chain ? `${tier} (${chain})` : tier, backend, size, results };
       window.__lookdev.lastProfile = report;
       get('profile-output').textContent = formatProfile(report);
       get('profile-output').hidden = false;
@@ -254,7 +275,8 @@ async function main() {
       status(`No se pudo perfilar: ${error.message}`, true);
     } finally {
       profiling = false;
-      get('profile').disabled = false;
+      profileControls.forEach(id => { get(id).disabled = false; });
+      if (resizeDeferred) { resizeDeferred = false; resize(); }
       request();
     }
   }

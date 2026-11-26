@@ -2,6 +2,7 @@
 // Each experiment changes exactly one variable against the tier baseline and restores it afterwards.
 import { PCFShadowMap, PCFSoftShadowMap } from 'three/webgpu';
 import { profileFrames } from '../engine/render/gpu-profiler.js';
+import { invalidateShadows } from '../engine/render/studio.js';
 
 function slotMaterials(model) {
   const materials = new Set();
@@ -51,9 +52,11 @@ export function lookdevExperiments({ renderer, pipeline, rig, model, settings, p
     {
       id: 'shadow-pcf', label: 'PCFShadowMap en lugar de PCFSoft',
       apply: () => {
+        // A filter change reallocates the shadow target; the static map must render again.
         renderer.shadowMap.type = PCFShadowMap;
         const restore = setOnMaterials(materials, {});
-        return () => { renderer.shadowMap.type = PCFSoftShadowMap; restore(); };
+        invalidateShadows(rig.key);
+        return () => { renderer.shadowMap.type = PCFSoftShadowMap; restore(); invalidateShadows(rig.key); };
       },
     },
     {
@@ -67,6 +70,14 @@ export function lookdevExperiments({ renderer, pipeline, rig, model, settings, p
     {
       id: 'no-ao', label: 'Sin GTAO',
       apply: () => { pipeline.setSettings({ ...settings, ao: 'off' }); return () => pipeline.setSettings(settings); },
+    },
+    {
+      id: 'ao-half', label: 'GTAO a media resolución',
+      apply: () => {
+        if (settings.ao !== 'full') return () => {};
+        pipeline.setSettings({ ...settings, ao: 'half' });
+        return () => pipeline.setSettings(settings);
+      },
     },
     {
       id: 'aa-traa', label: 'TRAA en lugar del AA del nivel',
@@ -104,6 +115,10 @@ export function formatProfile({ tier, backend, size, results }) {
     const delta = base === undefined ? 0 : summary.throughputMs - base;
     const signed = `${delta >= 0 ? '+' : '-'}${Math.abs(delta).toFixed(2)}`.padStart(7);
     lines.push(`${fmt(summary.throughputMs)}  ${signed}  ${fmt(summary.medianMs)}  ${label}`);
+  }
+  const control = results.find(result => result.id === 'baseline-end')?.summary?.throughputMs;
+  if (base !== undefined && control !== undefined && Math.abs(control - base) > base * 0.1) {
+    lines.push('', `Aviso: la base final (${control.toFixed(1)} ms) difiere más de un 10 % de la inicial: algún experimento contaminó los siguientes. Repite los sospechosos con ?profile=<ids>.`);
   }
   const baseline = results.find(result => result.id === 'baseline');
   if (baseline?.summary) {
