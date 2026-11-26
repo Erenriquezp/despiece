@@ -1,6 +1,6 @@
 // Build apps/web/assets/runtime/moto_completa_ao.glb from the private Blender source.
 // Inputs:  TALLER_SOURCE_ASSETS (default: <repo>/../source-assets), BLENDER_BIN.
-import { execFileSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -9,6 +9,7 @@ import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { dedup, meshopt, prune } from '@gltf-transform/functions';
 import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer';
+import { blenderBakeArgs } from './blender-args.mjs';
 import { upsertManifest } from './manifest.mjs';
 
 async function compressMeshopt(input, output) {
@@ -36,19 +37,29 @@ for (const [label, file] of [['Blender source', source], ['Blender binary', blen
 const work = mkdtempSync(path.join(tmpdir(), 'taller-lookdev-'));
 try {
   const baked = path.join(work, 'baked.glb');
-  const log = execFileSync(blender, ['--background', '--factory-startup', source, '--python', bakeScript, '--', '--out', baked], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
-  const report = log.split('\n').find(line => line.startsWith('{"objects"'));
-  if (!report || !existsSync(baked)) throw new Error(`Blender bake failed:\n${log.slice(-4000)}`);
-  console.log('blender:', report);
-
-  await compressMeshopt(baked, path.join(appRoot, outputFile));
-
-  const entry = await upsertManifest({
-    manifestPath: path.join(appRoot, 'assets', 'runtime', 'manifest.json'),
-    file: outputFile,
-    origin: 'private workspace: source-assets/blender/moto_completa.blend (vertex AO bake via tools/asset-pipeline)',
+  const { stdout: log, stderr, error, status, signal } = spawnSync(blender, blenderBakeArgs(source, bakeScript, baked), {
+    encoding: 'utf8',
+    maxBuffer: 64 * 1024 * 1024,
   });
-  console.log('written:', outputFile, entry);
+  if (error || status !== 0) {
+    const reason = error?.message ?? (signal ? `signal ${signal}` : `exit code ${status}`);
+    const details = [log, stderr].filter(Boolean).join('\n').trim().slice(-4000);
+    console.error(`Blender bake failed (${reason})${details ? `:\n${details}` : '.'}`);
+    process.exitCode = status || 1;
+  } else {
+    const report = log.split('\n').find(line => line.startsWith('{"objects"'));
+    if (!report || !existsSync(baked)) throw new Error(`Blender bake failed:\n${log.slice(-4000)}`);
+    console.log('blender:', report);
+
+    await compressMeshopt(baked, path.join(appRoot, outputFile));
+
+    const entry = await upsertManifest({
+      manifestPath: path.join(appRoot, 'assets', 'runtime', 'manifest.json'),
+      file: outputFile,
+      origin: 'private workspace: source-assets/blender/moto_completa.blend (vertex AO bake via tools/asset-pipeline)',
+    });
+    console.log('written:', outputFile, entry);
+  }
 } finally {
   rmSync(work, { recursive: true, force: true });
 }

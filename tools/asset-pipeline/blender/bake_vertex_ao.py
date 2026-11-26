@@ -1,7 +1,7 @@
 """Bake ambient occlusion into vertex colours and export a GLB.
 
 Run headless; never saves the source .blend:
-    blender --background --factory-startup <source.blend> --python bake_vertex_ao.py -- --out <file.glb>
+    blender --background --factory-startup <source.blend> --python-exit-code 1 --python bake_vertex_ao.py -- --out <file.glb>
 
 Design reference: docs/design/visual-and-render-design.md §4.2 and §6.
 """
@@ -39,7 +39,8 @@ def bbox_diagonal(obj):
 def apply_modifiers(obj):
     bpy.context.view_layer.objects.active = obj
     for modifier in list(obj.modifiers):
-        bpy.ops.object.modifier_apply(modifier=modifier.name)
+        if "FINISHED" not in bpy.ops.object.modifier_apply(modifier=modifier.name):
+            raise RuntimeError(f"Could not apply modifier {modifier.name} to {obj.name}")
 
 
 def prepare_geometry(obj):
@@ -69,25 +70,35 @@ def configure_bake(scene):
 def main():
     args = parse_args()
     scene = bpy.context.scene
-    meshes = [obj for obj in scene.objects if obj.type == "MESH"]
+    view_layer = bpy.context.view_layer
+    meshes = [
+        obj for obj in view_layer.objects
+        if obj.type == "MESH" and obj.visible_get(view_layer=view_layer) and not obj.hide_render
+    ]
+    if not meshes:
+        raise RuntimeError("No visible meshes to bake")
+
     bpy.ops.object.select_all(action="DESELECT")
     for obj in meshes:
         obj.select_set(True)
         prepare_geometry(obj)
     configure_bake(scene)
-    bpy.context.view_layer.objects.active = meshes[0]
-    bpy.ops.object.bake(type="AO", target="VERTEX_COLORS")
+    view_layer.objects.active = meshes[0]
+    if "FINISHED" not in bpy.ops.object.bake(type="AO", target="VERTEX_COLORS"):
+        raise RuntimeError("Vertex AO bake did not finish")
 
     triangles = sum(sum(len(p.vertices) - 2 for p in obj.data.polygons) for obj in meshes)
-    bpy.ops.export_scene.gltf(
+    export = bpy.ops.export_scene.gltf(
         filepath=args.out,
         export_format="GLB",
         export_vertex_color="ACTIVE",
         export_texcoords=False,
         export_apply=True,
         export_materials="EXPORT",
-        use_selection=False,
+        use_selection=True,
     )
+    if "FINISHED" not in export:
+        raise RuntimeError("GLB export did not finish")
     print(json.dumps({"objects": len(meshes), "triangles": triangles}))
 
 

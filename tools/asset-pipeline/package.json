@@ -5,7 +5,8 @@
   "type": "module",
   "description": "Reproducible Blender + glTF-Transform steps that turn private authoring sources into runtime assets.",
   "scripts": {
-    "lookdev": "node scripts/build-lookdev.mjs"
+    "lookdev": "node scripts/build-lookdev.mjs",
+    "test": "node --test"
   },
   "devDependencies": {
     "@gltf-transform/core": "^4.5.1",
