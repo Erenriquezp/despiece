@@ -74,6 +74,17 @@ export function describeRenderTarget(target) {
   return `${name} ${target.width}×${target.height}${target.textures?.length > 1 ? ` mrt${target.textures.length}` : ''}`;
 }
 
+// three advances its frame (and runs once-per-frame node updates such as the scene pass, GTAO,
+// TRAA and shadow maps) only in its own animation loop. Synchronous renders inside one task would
+// share a frame id and redraw cached results, so every profiled render advances the frame first,
+// mirroring Animation.update() in three r181 (internal API; dev tooling only).
+export function advanceFrame(renderer) {
+  if (renderer.info.autoReset === true) renderer.info.reset();
+  const { nodeFrame } = renderer._nodes;
+  nodeFrame.update();
+  renderer.info.frame = nodeFrame.frameId;
+}
+
 // Per-pass timestamps can overlap on GPUs that pipeline passes, so the authoritative number is
 // throughput: frames rendered back to back in one task (one canvas texture, no vsync or
 // presentation wait), timed until the queue drains. Includes CPU encoding, as real frames do.
@@ -83,7 +94,10 @@ export async function measureThroughput(renderer, renderFrame, { frames = 20, ba
   for (let batch = 0; batch < batches; batch++) {
     await device.queue.onSubmittedWorkDone();
     const start = now();
-    for (let i = 0; i < frames; i++) renderFrame(i);
+    for (let i = 0; i < frames; i++) {
+      advanceFrame(renderer);
+      renderFrame(i);
+    }
     await device.queue.onSubmittedWorkDone();
     perFrame.push((now() - start) / frames);
     await renderer.resolveTimestampsAsync('render');
@@ -108,23 +122,36 @@ export async function profileFrames(renderer, renderFrame, { warmup = 10, frames
     if (key) labels.set(key, describeRenderTarget(renderContext.renderTarget));
     return beginRender.call(this, renderContext);
   };
+  // A WebGPU validation error means some passes were not drawn (e.g. an incompatible cached
+  // pipeline), so the timings describe a broken frame: report it instead of a number.
+  backend.device.pushErrorScope('validation');
+  let scopeOpen = true;
   try {
     for (let i = 0; i < warmup; i++) {
+      advanceFrame(renderer);
       renderFrame(i);
       await renderer.resolveTimestampsAsync('render');
     }
     pool.timestamps.clear();
+    /** @type {{ passes: { pass: string, ms: number }[] }[]} */
     const samples = [];
-    for (let i = 0; i < frames; i++) {
-      renderFrame(warmup + i);
+    // A resolve that returns no fresh entries would read as a free frame: retry instead.
+    for (let attempt = 0; samples.length < frames && attempt < frames * 2; attempt++) {
+      advanceFrame(renderer);
+      renderFrame(warmup + samples.length);
       await renderer.resolveTimestampsAsync('render');
-      samples.push({ passes: passesOfLastFrame(pool.timestamps) });
+      const passes = passesOfLastFrame(pool.timestamps);
       pool.timestamps.clear();
+      if (passes.length) samples.push({ passes });
     }
     const summary = summarizeFrames(samples, labels);
     summary.throughputMs = await measureThroughput(renderer, renderFrame);
+    scopeOpen = false;
+    const validation = await backend.device.popErrorScope();
+    if (validation) throw new Error(`WebGPU validation error, frame not rendered correctly: ${validation.message.split('\n')[0]}`);
     return summary;
   } finally {
+    if (scopeOpen) await backend.device.popErrorScope();
     if (ownBeginRender) backend.beginRender = beginRender; else delete backend.beginRender;
   }
 }

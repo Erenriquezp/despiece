@@ -1,8 +1,51 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  describeRenderTarget, measureThroughput, passKeyOf, passesOfLastFrame, profileFrames, summarizeFrames,
+  advanceFrame, describeRenderTarget, measureThroughput, passKeyOf, passesOfLastFrame, profileFrames, summarizeFrames,
 } from '../src/engine/render/gpu-profiler.js';
+
+function fakeDevice(validationError = null) {
+  return {
+    queue: { onSubmittedWorkDone: async () => {} },
+    pushErrorScope() {},
+    popErrorScope: async () => validationError,
+  };
+}
+
+function fakeFrameState() {
+  const nodeFrame = { frameId: 0, update() { this.frameId++; } };
+  return { _nodes: { nodeFrame }, info: { autoReset: true, frame: 0, resets: 0, reset() { this.resets++; } } };
+}
+
+test('advanceFrame mirrors the three animation loop', () => {
+  const renderer = fakeFrameState();
+  advanceFrame(renderer);
+  advanceFrame(renderer);
+  assert.equal(renderer._nodes.nodeFrame.frameId, 2);
+  assert.equal(renderer.info.frame, 2);
+  assert.equal(renderer.info.resets, 2);
+});
+
+test('profileFrames skips resolves that return no fresh passes', async () => {
+  const pool = { timestamps: new Map() };
+  let resolves = 0;
+  const backend = {
+    isWebGPUBackend: true, trackTimestamp: true, timestampQueryPool: { render: pool },
+    device: fakeDevice(),
+    beginRender() {}, get: () => ({}),
+  };
+  const renderer = {
+    backend,
+    ...fakeFrameState(),
+    async resolveTimestampsAsync() {
+      resolves++;
+      if (resolves % 2 === 0) pool.timestamps.set(`r:1:1:f${resolves}`, 4);
+    },
+  };
+  const summary = await profileFrames(renderer, () => {}, { warmup: 0, frames: 3 });
+  assert.equal(summary.frames, 3);
+  assert.equal(summary.medianMs, 4);
+});
 
 test('passKeyOf separates passes that share a render context', () => {
   assert.equal(passKeyOf('r:3:33:f12'), '3:33');
@@ -62,10 +105,11 @@ test('profileFrames samples one frame at a time, labels passes and restores the 
       return data.get(context);
     }
   }
-  const device = { queue: { onSubmittedWorkDone: async () => {} } };
+  const device = fakeDevice();
   const backend = Object.assign(new Backend(), { isWebGPUBackend: true, trackTimestamp: true, device, timestampQueryPool: { render: pool } });
   const renderer = {
     backend,
+    ...fakeFrameState(),
     async resolveTimestampsAsync() {
       pool.timestamps.set(`r:1:1:f${frame}`, 2);
       pool.timestamps.set(`r:2:2:f${frame}`, 3);
@@ -89,6 +133,7 @@ test('profileFrames samples one frame at a time, labels passes and restores the 
   assert.equal(summary.canvasMedianMs, 3);
   assert.deepEqual(summary.passes.map(pass => [pass.label, pass.count]), [['shadow 8×8', 3], ['canvas', 3]]);
   assert.equal(Object.hasOwn(backend, 'beginRender'), false);
+  assert.equal(renderer._nodes.nodeFrame.frameId, frame, 'every profiled render runs in a new three frame');
 });
 
 test('measureThroughput reports the median per-frame time of back-to-back batches', async () => {
@@ -97,6 +142,7 @@ test('measureThroughput reports the median per-frame time of back-to-back batche
   let batch = -1;
   const renderer = {
     backend: { device: { queue: { onSubmittedWorkDone: async () => {} } } },
+    ...fakeFrameState(),
     async resolveTimestampsAsync() {},
   };
   const renderFrame = index => {
@@ -105,4 +151,19 @@ test('measureThroughput reports the median per-frame time of back-to-back batche
   };
   const ms = await measureThroughput(renderer, renderFrame, { frames: 10, batches: 3, now: () => clock });
   assert.equal(ms, 3);
+});
+
+test('profileFrames reports a WebGPU validation error instead of timings', async () => {
+  const pool = { timestamps: new Map() };
+  const backend = {
+    isWebGPUBackend: true, trackTimestamp: true, timestampQueryPool: { render: pool },
+    device: fakeDevice({ message: 'Attachment state is not compatible\nmore detail' }),
+    beginRender() {}, get: () => ({}),
+  };
+  const renderer = {
+    backend,
+    ...fakeFrameState(),
+    async resolveTimestampsAsync() { pool.timestamps.set('r:1:1:f1', 1); },
+  };
+  await assert.rejects(profileFrames(renderer, () => {}, { warmup: 0, frames: 1 }), /validation error.*Attachment state is not compatible$/);
 });
