@@ -6,7 +6,7 @@ Rules for anyone — human or AI agent — changing this repository. Product con
 
 - This repository is **public-ready**. Never copy anything from the surrounding private workspace (`../source-assets`, `../private`, `../archive`) into it, except game-ready derivatives produced by the asset pipeline and registered in `apps/web/assets/runtime/manifest.json`.
 - Never commit authoring files (`.blend`, `.c4d`, `.3dm`, `.fbx`, `.obj`), the kit manual, personal data (names, emails, institutional paths), secrets or `.env` files.
-- The app must never import files outside `apps/web/`. Tests enforce it — do not weaken those tests.
+- The app may import its own files and workspace packages under `packages/` by package name. Never import repository files from other directories or any files outside the repository by path. Tests enforce these boundaries.
 
 ## Commands (run from the repository root)
 
@@ -21,7 +21,7 @@ Windows PowerShell: use `npm.cmd`. If esbuild is blocked in a restricted environ
 
 ## Architecture rules
 
-- Respect the layer rule: `pages → features → engine/domain`; `domain/` imports no `three`, touches no `document`/`window`; `engine/` imports only `three`. Enforced by `apps/web/tests/architecture.test.js`.
+- Respect the layer rule `pages → features → engine/domain/assembly-core`. The web domain and assembly core use no Three.js or DOM. The core receives storage through `StoragePort`, and engine modules depend only on each other and Three.js. Enforced by `apps/web/tests/architecture.test.js`.
 - New page entries must be registered in `apps/web/vite.config.js`.
 - GLB node names are a contract with level definitions. Renaming a node = update the level, the tests and the manifest in the same change.
 - Saved-progress formats are a contract with players. Changing one requires a migration and a test that loads the previous format.
@@ -31,7 +31,7 @@ Windows PowerShell: use `npm.cmd`. If esbuild is blocked in a restricted environ
 
 - ES modules, two-space indentation, single quotes, semicolons, named exports, camelCase. Files: lowercase kebab-case.
 - **Code, identifiers, comments, commits and docs in English. Player-facing text in Spanish.**
-- Keep modules small and single-purpose; prefer pure functions in `domain/`.
+- Keep modules small and single-purpose. Prefer pure functions in `packages/assembly-core/` and `domain/`.
 - Dispose Three.js geometries, materials, textures and listeners you create.
 
 ## Definition of done

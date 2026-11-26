@@ -31,7 +31,7 @@ Requires Node.js 20.19+ or 22.12+ and a WebGL2 browser.
 ```bash
 npm ci
 npm run dev        # http://127.0.0.1:5173
-npm test           # 13 automated tests
+npm test           # automated workspace tests
 npm run build      # static site in apps/web/dist/
 ```
 
@@ -44,9 +44,10 @@ apps/web/            Vite + Three.js application
   src/pages/         one controller per page
   src/features/      drive bench, diagnosis, quiz, evaluation viewer
   src/engine/        loading, camera, render-on-demand
-  src/domain/        rules, progress, records, backups (no DOM, no Three.js)
+  src/domain/        bike viewer data
   assets/runtime/    GLB models + images + integrity manifest
   tests/             automated suites
+packages/assembly-core/  game rules, progress, records and backups
 docs/                vision, architecture, ADRs, roadmap, pipeline, testing
 ```
 

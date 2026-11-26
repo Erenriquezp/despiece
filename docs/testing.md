@@ -5,15 +5,17 @@
 From the repository root, `npm test` runs both runners and fails if either runner fails. It requires no browser installation.
 
 - Node's built-in runner discovers the existing `*.test.js` suites in the web and asset-pipeline workspaces. To run only the web suites, use `npm run test:node --workspace @taller-moto/web`.
-- Vitest discovers `*.spec.js` suites under `apps/web/tests/vitest/`. To run them directly, use `npm run test:vitest --workspace @taller-moto/web`. Persistence cases use a fresh in-memory `localStorage` shim for each test.
+- Vitest runs the assembly rules and persistence suites under `packages/assembly-core/tests/`. To run them directly, use `npm test --workspace @taller-moto/assembly-core`. Persistence cases inject fresh in-memory `StoragePort` adapters.
+- Run `npm run typecheck` from the root to check assembly core, the browser storage adapter and the remaining web domain code in strict mode.
+
+The core compatibility suite seeds literal v1 storage keys and values for all save families and compares the exported JSON against a v1 fixture. It also checks import into a fresh store, the original wheel field order after import, and the defaults for older v1 backups.
 
 Selected web suites:
 
 | Suite | What it guarantees |
 | --- | --- |
-| `vitest/stability.spec.js` | Wheel sequence reaches its resting pose and reverses for removal; transmission accepts only the current part; springs install in either order; saves reject corrupt data; backups round-trip and keep the better result |
 | `runtime-assets.test.js` | Every GLB decodes through the production loader (Meshopt included); files match the manifest; sources never reference files outside the app |
-| `dev-server.test.js` | Restricted dev server serves all six entries and their full module graph; CSS loads in `<head>`; files outside the app root return 403 |
+| `dev-server.test.js` | Restricted dev server serves the entries and their module graphs, including assembly core. CSS loads in `<head>` and the repository root file probe returns 403 |
 | `transmission-session.test.js` | Runs the real transmission controller in an isolated VM with DOM/renderer doubles: switching mode closes diagnosis and preserves both saves |
 | `architecture.test.js` | Layer dependency rules ([architecture](architecture.md#layers-and-dependency-rule)) |
 
