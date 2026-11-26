@@ -14,6 +14,9 @@ Rules for anyone — human or AI agent — changing this repository. Product con
 npm ci              # install exactly the locked dependencies
 npm run dev         # dev server at http://127.0.0.1:5173
 npm test            # all workspace tests
+npm run lint        # ESLint
+npm run format      # Prettier (format:check in CI)
+npm run typecheck   # strict checkJs over the game core
 npm run build       # production build into apps/web/dist/
 ```
 
@@ -29,14 +32,14 @@ Windows PowerShell: use `npm.cmd`. If esbuild is blocked in a restricted environ
 
 ## Code style
 
-- ES modules, two-space indentation, single quotes, semicolons, named exports, camelCase. Files: lowercase kebab-case.
+- ES modules, two-space indentation, single quotes, semicolons, named exports, camelCase. Files: lowercase kebab-case. Prettier enforces the formatting (`prettier.config.js`); Markdown and HTML are formatted by hand.
 - **Code, identifiers, comments, commits and docs in English. Player-facing text in Spanish.**
 - Keep modules small and single-purpose. Prefer pure functions in `packages/assembly-core/` and `domain/`.
 - Dispose Three.js geometries, materials, textures and listeners you create.
 
 ## Definition of done
 
-1. `npm test` and `npm run build` pass.
+1. `npm run lint`, `npm run format:check`, `npm run typecheck`, `npm test` and `npm run build` pass.
 2. Affected pages checked in a browser on desktop and at 390 px, with no console errors (see [docs/testing.md](docs/testing.md)).
 3. Persistence changes: reload recovery and backup export/import verified.
 4. Docs updated when behaviour, contracts or decisions change.

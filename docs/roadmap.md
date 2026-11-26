@@ -6,7 +6,7 @@ From working prototype to portfolio flagship. Each phase ends with something dem
 | --- | --- | --- | --- |
 | **0 — Foundation** ✅ | Professional repo around the existing prototype | Public/private workspace split, monorepo, layered `src/`, CI, docs, ADRs | Tests + build green in CI; no private file reachable from the repo |
 | **1a — Look-dev spike** ✅ direction approved; perf decisions and look refinement open | The approved look proven in the browser | WebGPU page rendering the current bike with the new material slots, procedural micro-surface, studio lightformers, GTAO, Neutral tone mapping on the dimmed cyclorama ([design](design/visual-and-render-design.md#7-validation-look-dev-spike-first)) | Owner approves side-by-side; ≥ 60 fps desktop, ≥ 30 fps Medium tier on a mid-range phone; tuned constants recorded |
-| **1 — Engineering baseline** | Code a senior reviewer trusts | TypeScript (strict, incremental), ESLint + Prettier, Vitest, Playwright smoke per page, `packages/assembly-core` with storage port, save-format migrations, bundle split (Three.js in its own chunk) | Domain 100 % typed and unit-tested; e2e smoke green; lint gate in CI |
+| **1 — Engineering baseline** ✅ (CI e2e run pending) | Code a senior reviewer trusts | TypeScript (strict, incremental), ESLint + Prettier, Vitest, Playwright smoke per page, `packages/assembly-core` with storage port, save-format migrations, bundle split (Three.js in its own chunk) | Domain 100 % typed and unit-tested; e2e smoke green; lint gate in CI |
 | **2 — Hero asset pipeline** | The whole bike as movable, pickable parts | `tools/asset-pipeline/` (Blender + glTF-Transform), part catalog with systems, `hero.glb`, budget report in CI, spike on a mid-range phone | Budgets met (≤ 10 MB, ≤ 600 k tris, ≤ 60 draw calls); ADR 0005 accepted |
 | **3 — Experience shell** | Acts 1–2 live: opening + explore | Single-renderer SPA shell, router, scroll-driven explode, system tinting and focus, loading choreography, quality tiers, old URLs redirected | First motion ≤ 2 s desktop; hero interactive ≤ 5 s on 4G phone; 60/30 fps |
 | **4 — Missions & showroom** | Acts 3–4 complete | Existing missions migrated into acts with a shared mission framework, new *Ensamblaje final* mission, showroom with turntable and "Arrancar", photo mode, audio + haptics, reduced-motion path | Every mission completable by mouse, touch and keyboard; a11y audit passed |
@@ -25,7 +25,7 @@ Still open: the desktop target (p75 ≤ 16.7 ms) is out of reach on this integra
 
 **2. Look refinement — done (2026-11-25).** Owner chose variant C: graphite `absBlack` `#2E3339` (roughness 0.34), tyre sheen 0.35 and a cool shadowless rim light (`createRimLight`). Still open: re-check vertex-AO strength on dark slots once the hero asset lands.
 
-**3. Phase 1 remainder:** ESLint (flat config) + Prettier, one formatting commit, lint gate in CI — run it when no other branch is open, it touches every file. First green Chromium run of the Playwright CI job still to confirm.
+**3. Phase 1 — done (2026-11-25).** ESLint (flat config) + Prettier added, codebase formatted in one commit (listed in `.git-blame-ignore-revs`), lint and format gates in CI. Still to confirm: the first green run of the Chromium Playwright CI job (needs a push).
 
 **4. Then Phase 2** (full hero pipeline, ADR 0005).
 
@@ -38,7 +38,7 @@ Still open: the desktop target (p75 ≤ 16.7 ms) is out of reach on this integra
 ## Phase 1 backlog
 
 1. ✅ `tsconfig.json` (strict, `allowJs`, `checkJs`) over the core package and remaining `domain/`.
-2. ESLint (flat config) + Prettier; one formatting commit; lint in CI.
+2. ✅ ESLint (flat config) + Prettier; one formatting commit; lint and format gates in CI.
 3. ✅ Vitest; stability and backup tests ported; `node:test` suites kept for the rest.
 4. ✅ Playwright smoke against the built preview (6 pages × desktop and 390 px); CI job added.
 5. ✅ `packages/assembly-core` with `StoragePort` (localStorage adapter in web, in-memory in tests); literal fixtures pin the save format.

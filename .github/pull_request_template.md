@@ -8,6 +8,7 @@
 
 ## Verification
 
+- [ ] `npm run lint` and `npm run format:check` pass
 - [ ] `npm test` passes
 - [ ] `npm run build` passes
 - [ ] Affected pages checked in a browser (desktop + 390 px), no console errors

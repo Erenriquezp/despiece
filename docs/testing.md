@@ -6,6 +6,7 @@ From the repository root, `npm test` runs both runners and fails if either runne
 
 - Node's built-in runner discovers the existing `*.test.js` suites in the web and asset-pipeline workspaces. To run only the web suites, use `npm run test:node --workspace @taller-moto/web`.
 - Vitest runs the assembly rules and persistence suites under `packages/assembly-core/tests/`. To run them directly, use `npm test --workspace @taller-moto/assembly-core`. Persistence cases inject fresh in-memory `StoragePort` adapters.
+- Run `npm run lint` (ESLint) and `npm run format:check` (Prettier) from the root; CI runs both before the tests.
 - Run `npm run typecheck` from the root to check assembly core, the browser storage adapter and the remaining web domain code in strict mode.
 
 The core compatibility suite seeds literal v1 storage keys and values for all save families and compares the exported JSON against a v1 fixture. It also checks import into a fresh store, the original wheel field order after import, and the defaults for older v1 backups.
