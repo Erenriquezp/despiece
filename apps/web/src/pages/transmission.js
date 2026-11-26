@@ -6,13 +6,13 @@ import modelUrl from '../../assets/runtime/transmision.glb?url';
 import linkUrl from '../../assets/runtime/eslabon.glb?url';
 import { moveCamera } from '../engine/camera.js';
 import { renderOnDemand } from '../engine/render-on-demand.js';
-import { isCompleted, markCompleted } from '../domain/wheel-progress.js';
-import { readRecord, beatsRecord, saveRecord } from '../domain/records.js';
-import { checkPlacement, transmissionSteps as steps } from '../domain/transmission-level.js';
+import {
+  isCompleted, markCompleted, readRecord, beatsRecord, saveRecord, checkPlacement, transmissionSteps as steps,
+  restoreStep, storeStep, restoreChallenge, preferredChallenge, storeChallenge, rememberMode, rememberLevel,
+} from '@taller-moto/assembly-core';
 import { setupDrive } from '../features/transmission/drive-bench.js';
 import { setupDiagnosis } from '../features/transmission/diagnosis.js';
-import { restoreStep, storeStep, restoreChallenge, preferredChallenge, storeChallenge, rememberMode } from '../domain/transmission-progress.js';
-import { rememberLevel } from '../domain/workshop-state.js';
+import { browserStorage } from '../storage.js';
 
 const ui = Object.fromEntries(
   ['scene', 'camera', 'reset', 'mode', 'hint', 'score', 'record', 'progress', 'count', 'step-title', 'description', 'steps', 'choices', 'advance', 'status']
@@ -20,13 +20,13 @@ const ui = Object.fromEntries(
 );
 const recordSuffix = ':transmision';
 const doneMarker = document.getElementById('transmission-done');
-doneMarker.hidden = !isCompleted(':transmision');
+doneMarker.hidden = !isCompleted(browserStorage, ':transmision');
 
 try {
   const loader = createModelLoader();
   const [transmission, link] = await Promise.all([loader.loadAsync(modelUrl), loader.loadAsync(linkUrl)]);
   start(transmission.scene, link.scene.getObjectByName('eslabon'));
-  rememberLevel('transmision');
+  rememberLevel(browserStorage, 'transmision');
 } catch (error) {
   console.error(error);
   ui['step-title'].textContent = 'No se pudo abrir el visor';
@@ -52,11 +52,11 @@ function start(model, link) {
     ui.choices.append(button);
     return { ...data, mesh, target, loose, row, marker, button };
   });
-  let challenge = preferredChallenge();
+  let challenge = preferredChallenge(browserStorage);
   let { step, attempts, assists, hint } = challenge
-    ? restoreChallenge()
-    : { step: restoreStep(), attempts: 0, assists: 0, hint: false };
-  let record = readRecord(recordSuffix);
+    ? restoreChallenge(browserStorage)
+    : { step: restoreStep(browserStorage), attempts: 0, assists: 0, hint: false };
+  let record = readRecord(browserStorage, recordSuffix);
   if (step === steps.length) showCompletion();
   let selected = null;
   let pointerStart = null;
@@ -214,16 +214,16 @@ function start(model, link) {
   }
 
   function showCompletion() {
-    markCompleted(':transmision');
+    markCompleted(browserStorage, ':transmision');
     doneMarker.hidden = false;
   }
 
   function persist() {
     if (!challenge) {
-      storeStep(step);
+      storeStep(browserStorage, step);
       return;
     }
-    storeChallenge({ step, attempts, assists, hint });
+    storeChallenge(browserStorage, { step, attempts, assists, hint });
   }
 
   function restorePose() {
@@ -267,7 +267,7 @@ function start(model, link) {
     let message = step === parts.length ? 'Montaje completo.' : 'Pieza colocada.';
     if (challenge && step === parts.length && beatsRecord({ attempts, assists }, record)) {
       record = { attempts, assists };
-      saveRecord(record, recordSuffix);
+      saveRecord(browserStorage, record, recordSuffix);
       message = '¡Nuevo récord personal!';
     }
     update(message);
@@ -284,8 +284,8 @@ function start(model, link) {
     closeDiagnosis();
     drive.reset();
     challenge = ui.mode.value === 'challenge';
-    rememberMode(ui.mode.value);
-    const saved = challenge ? restoreChallenge() : { step: restoreStep(), attempts: 0, assists: 0, hint: false };
+    rememberMode(browserStorage, ui.mode.value);
+    const saved = challenge ? restoreChallenge(browserStorage) : { step: restoreStep(browserStorage), attempts: 0, assists: 0, hint: false };
     ({ step, attempts, assists, hint } = saved);
     selected = null;
     restorePose();

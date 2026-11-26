@@ -1,4 +1,4 @@
-import { transmissionSteps } from '../../domain/transmission-level.js';
+import { transmissionSteps } from '@taller-moto/assembly-core';
 
 const cases = [
   { missing: 'cadena', symptom: 'El piñón y la corona están instalados, pero el giro no llega de uno al otro.', reason: 'La cadena enlaza los dos engranajes y transmite el movimiento.' },

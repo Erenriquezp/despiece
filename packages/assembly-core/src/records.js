@@ -1,10 +1,12 @@
+/** @typedef {import('./storage-port.js').StoragePort} StoragePort */
 const recordKey = 'taller-moto:rueda-delantera:record:v1';
 
 /** @typedef {{attempts: number, assists: number}} RunRecord */
 
-export function readRecord(suffix = '') {
+/** @param {StoragePort} storage */
+export function readRecord(storage, suffix = '') {
   try {
-    const result = /** @type {unknown} */ (JSON.parse(localStorage.getItem(recordKey + suffix) ?? 'null'));
+    const result = /** @type {unknown} */ (JSON.parse(storage.getItem(recordKey + suffix) ?? 'null'));
     if (validRecord(result)) return result;
   } catch {
     // The session can continue when browser storage is unavailable or invalid.
@@ -33,10 +35,13 @@ export function beatsRecord(result, record) {
   return result.attempts < record.attempts;
 }
 
-/** @param {RunRecord | null} result */
-export function saveRecord(result, suffix = '') {
+/**
+ * @param {StoragePort} storage
+ * @param {RunRecord | null} result
+ */
+export function saveRecord(storage, result, suffix = '') {
   try {
-    localStorage.setItem(recordKey + suffix, JSON.stringify(result));
+    storage.setItem(recordKey + suffix, JSON.stringify(result));
   } catch {
     // The caller still keeps the record in memory for this session.
   }

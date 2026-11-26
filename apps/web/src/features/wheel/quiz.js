@@ -1,4 +1,4 @@
-import { partNames } from '../../domain/wheel-level.js';
+import { partNames } from '@taller-moto/assembly-core';
 
 const types = ['neumatico', 'rin', 'eje', 'horquilla', 'seguro', 'separador'];
 const names = { ...partNames, separador: 'Separador' };

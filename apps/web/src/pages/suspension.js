@@ -6,9 +6,10 @@ import modelUrl from '../../assets/runtime/suspension.glb?url';
 import { moveCamera } from '../engine/camera.js';
 import { renderOnDemand } from '../engine/render-on-demand.js';
 import { compressionMatrix, springFrame } from '../features/suspension/spring-motion.js';
-import { hasSpring, installSpring, loadSuspension, saveSuspension, springCount, springs, suspensionComplete } from '../domain/suspension-level.js';
-import { markCompleted } from '../domain/wheel-progress.js';
-import { rememberLevel } from '../domain/workshop-state.js';
+import {
+  hasSpring, installSpring, loadSuspension, saveSuspension, springCount, springs, suspensionComplete, markCompleted, rememberLevel,
+} from '@taller-moto/assembly-core';
+import { browserStorage } from '../storage.js';
 
 const ui = Object.fromEntries([
   'scene', 'reset', 'camera', 'count', 'progress', 'step-title', 'description', 'status', 'install', 'spring-choices',
@@ -19,7 +20,7 @@ const ui = Object.fromEntries([
 try {
   const { scene } = await createModelLoader().loadAsync(modelUrl);
   start(scene);
-  rememberLevel('suspension');
+  rememberLevel(browserStorage, 'suspension');
 } catch (error) {
   console.error(error);
   ui['step-title'].textContent = 'No se pudo abrir el visor';
@@ -61,7 +62,7 @@ function start(model) {
   const ghostMaterial = new THREE.MeshBasicMaterial({
     color: viewerPalette.guide, opacity: .24, transparent: true, depthWrite: false, side: THREE.DoubleSide,
   });
-  let mounted = loadSuspension();
+  let mounted = loadSuspension(browserStorage);
   let selected = -1;
   let cycling = false;
   let startTime = null;
@@ -172,9 +173,9 @@ function start(model) {
     }
     mounted = next;
     selected = -1;
-    saveSuspension(mounted);
+    saveSuspension(browserStorage, mounted);
     if (mounted === suspensionComplete) {
-      markCompleted(':suspension');
+      markCompleted(browserStorage, ':suspension');
       update('Los dos resortes están instalados.');
       amount.focus();
     } else {
@@ -203,7 +204,7 @@ function start(model) {
     setCycle(false);
     amount.value = '0';
     ui['compression-value'].value = '0 %';
-    saveSuspension(mounted);
+    saveSuspension(browserStorage, mounted);
     center();
     update('Nivel reiniciado.');
   });
@@ -247,7 +248,7 @@ function start(model) {
   new ResizeObserver(resize).observe(ui.scene);
   resize();
   center();
-  if (mounted === suspensionComplete) markCompleted(':suspension');
+  if (mounted === suspensionComplete) markCompleted(browserStorage, ':suspension');
   update(mounted ? 'Partida recuperada.' : '');
   ui.camera.disabled = false;
   ui.reset.disabled = false;

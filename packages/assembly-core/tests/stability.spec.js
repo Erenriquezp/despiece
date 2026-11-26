@@ -1,17 +1,9 @@
-import { beforeEach, expect, test, vi } from 'vitest';
-import { stages, removalStages, partOffset, snapThreshold } from '../../src/domain/wheel-level.js';
-import { checkPlacement, transmissionSteps } from '../../src/domain/transmission-level.js';
-import { installSpring, suspensionComplete, springCount } from '../../src/domain/suspension-level.js';
-import { validProgress, loadProgress, saveProgress } from '../../src/domain/wheel-progress.js';
-import { createBackup, parseBackup, mergeBackup, applyBackup } from '../../src/domain/backup.js';
-
-beforeEach(() => {
-  const values = new Map();
-  vi.stubGlobal('localStorage', {
-    getItem: key => values.get(key) ?? null,
-    setItem: (key, value) => values.set(key, String(value)),
-  });
-});
+import { expect, test } from 'vitest';
+import {
+  stages, removalStages, partOffset, snapThreshold, checkPlacement, transmissionSteps,
+  installSpring, suspensionComplete, springCount, validProgress, loadProgress, saveProgress,
+  createBackup, parseBackup, mergeBackup, applyBackup, createMemoryStorage,
+} from '@taller-moto/assembly-core';
 
 const progress = (step = 0, amount = 0) => ({
   step, amount, attempts: step, assisted: 0, challenge: false, hints: true,
@@ -44,20 +36,22 @@ test('springs accept either order, reject the wrong anchor and do not count twic
 });
 
 test('wheel saves reject invalid boundaries and corrupted storage', () => {
+  const storage = createMemoryStorage();
   expect(validProgress(progress(stages.length))).toBe(true);
   for (const invalid of [progress(-1), progress(0, snapThreshold), progress(0, NaN), progress(stages.length, .1), { ...progress(2), attempts: 1 }]) {
     expect(validProgress(invalid)).toBe(false);
   }
-  saveProgress(progress(2, .3));
-  expect(loadProgress()).toStrictEqual(progress(2, .3));
-  globalThis.localStorage.getItem = () => '{broken';
-  expect(loadProgress()).toBeNull();
-  globalThis.localStorage.getItem = () => { throw new Error('Storage blocked'); };
-  expect(loadProgress()).toBeNull();
+  saveProgress(storage, progress(2, .3));
+  expect(loadProgress(storage)).toStrictEqual(progress(2, .3));
+  storage.setItem('taller-moto:rueda-delantera:progress:v1', '{broken');
+  expect(loadProgress(storage)).toBeNull();
+  const blocked = { ...storage, getItem() { throw new Error('Storage blocked'); } };
+  expect(loadProgress(blocked)).toBeNull();
 });
 
 test('backup round trip restores progress without losing better local results', () => {
-  const local = createBackup();
+  const storage = createMemoryStorage();
+  const local = createBackup(storage);
   local.montaje.progress = progress(3);
   local.montaje.record = { attempts: 7, assists: 0 };
   local.suspension.mounted = 1;
@@ -68,12 +62,13 @@ test('backup round trip restores progress without losing better local results', 
   const merged = mergeBackup(local, incoming);
   expect(merged.montaje).toStrictEqual(local.montaje);
   expect(merged.suspension).toStrictEqual({ mounted: 3, completed: true });
-  applyBackup(parseBackup(JSON.stringify(merged)));
-  expect(createBackup()).toStrictEqual(merged);
+  applyBackup(storage, parseBackup(JSON.stringify(merged)));
+  expect(createBackup(storage)).toStrictEqual(merged);
 });
 
 test('backup parser rejects unsupported versions and invalid assembly state', () => {
-  const backup = createBackup();
+  const storage = createMemoryStorage();
+  const backup = createBackup(storage);
   expect(() => parseBackup('{')).toThrow();
   expect(() => parseBackup(JSON.stringify({ ...backup, version: 2 }))).toThrow();
   backup.transmision.guided = 99;

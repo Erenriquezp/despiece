@@ -8,15 +8,14 @@
     "dev:restricted": "vite --host 127.0.0.1 --configLoader native --config vite.restricted.config.js",
     "build": "vite build",
     "preview": "vite preview --host 127.0.0.1",
-    "test": "npm run test:node && npm run test:vitest",
-    "test:node": "node --test",
-    "test:vitest": "vitest run"
+    "test": "npm run test:node",
+    "test:node": "node --test"
   },
   "dependencies": {
+    "@taller-moto/assembly-core": "0.1.0",
     "three": "0.181.2"
   },
   "devDependencies": {
-    "vite": "^7.3.8",
-    "vitest": "^4.1.12"
+    "vite": "^7.3.8"
   }
 }

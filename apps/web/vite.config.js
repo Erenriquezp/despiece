@@ -3,8 +3,14 @@ import { fileURLToPath } from 'node:url';
 
 export default defineConfig({
   base: './',
-  resolve: { preserveSymlinks: true },
-  server: { fs: { allow: [fileURLToPath(new URL('.', import.meta.url))] } },
+  server: {
+    fs: {
+      allow: [
+        fileURLToPath(new URL('.', import.meta.url)),
+        fileURLToPath(new URL('../../packages/', import.meta.url)),
+      ],
+    },
+  },
   build: {
     // The separately cached Three.js chunk is about 640 kB minified.
     chunkSizeWarningLimit: 650,

@@ -1,3 +1,4 @@
+/** @typedef {import('./storage-port.js').StoragePort} StoragePort */
 export const springs = [
   { id: 'resorte_izquierdo', support: 'pata_izquierda', label: 'Izquierdo', offset: [-.65, .18, .22] },
   { id: 'resorte_derecho', support: 'pata_derecha', label: 'Derecho', offset: [.72, .26, .28] },
@@ -21,9 +22,10 @@ export function installSpring(mount, selected, anchor) {
   return selected === anchor && springs[anchor] ? mount | (1 << anchor) : mount;
 }
 
-export function loadSuspension() {
+/** @param {StoragePort} storage */
+export function loadSuspension(storage) {
   try {
-    const value = Number(localStorage.getItem(key));
+    const value = Number(storage.getItem(key));
     if (validSuspension(value)) return value;
   } catch {
     // Storage is optional.
@@ -31,10 +33,13 @@ export function loadSuspension() {
   return 0;
 }
 
-/** @param {number} mount */
-export function saveSuspension(mount) {
+/**
+ * @param {StoragePort} storage
+ * @param {number} mount
+ */
+export function saveSuspension(storage, mount) {
   try {
-    localStorage.setItem(key, String(mount));
+    storage.setItem(key, String(mount));
   } catch {
     // Keep playing in memory when storage is unavailable.
   }

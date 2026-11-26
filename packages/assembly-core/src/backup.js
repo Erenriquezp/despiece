@@ -8,6 +8,7 @@ import {
   validTransmissionChallenge, validTransmissionStep,
 } from './transmission-progress.js';
 
+/** @typedef {import('./storage-port.js').StoragePort} StoragePort */
 /** @typedef {import('./wheel-progress.js').WheelProgress} WheelProgress */
 /** @typedef {import('./records.js').RunRecord} RunRecord */
 /** @typedef {import('./transmission-progress.js').TransmissionChallenge} TransmissionChallenge */
@@ -31,24 +32,25 @@ const wheelLevels = /** @type {const} */ ([['montaje', ''], ['desmontaje', ':des
 const transmission = ':transmision';
 export const backupMaxBytes = 64 * 1024;
 
-export function createBackup() {
+/** @param {StoragePort} storage */
+export function createBackup(storage) {
   const state = /** @type {Backup} */ ({ format: 'taller-moto', version: 1 });
   for (const [id, suffix] of wheelLevels) {
     state[id] = {
-      progress: loadProgress(suffix),
-      record: readRecord(suffix),
-      completed: isCompleted(suffix),
+      progress: loadProgress(storage, suffix),
+      record: readRecord(storage, suffix),
+      completed: isCompleted(storage, suffix),
     };
   }
   state.transmision = {
-    guided: restoreStep(),
-    challenge: restoreChallenge(),
-    mode: preferredChallenge() ? 'challenge' : 'guided',
-    record: readRecord(transmission),
-    completed: isCompleted(transmission),
+    guided: restoreStep(storage),
+    challenge: restoreChallenge(storage),
+    mode: preferredChallenge(storage) ? 'challenge' : 'guided',
+    record: readRecord(storage, transmission),
+    completed: isCompleted(storage, transmission),
   };
-  state.suspension = { mounted: loadSuspension(), completed: isCompleted(':suspension') };
-  state.evaluation = evaluationBest();
+  state.suspension = { mounted: loadSuspension(storage), completed: isCompleted(storage, ':suspension') };
+  state.evaluation = evaluationBest(storage);
   return state;
 }
 
@@ -157,29 +159,32 @@ export function mergeBackup(local, imported) {
   return merged;
 }
 
-/** @param {Backup} imported */
-export function applyBackup(imported) {
-  const current = createBackup();
+/**
+ * @param {StoragePort} storage
+ * @param {Backup} imported
+ */
+export function applyBackup(storage, imported) {
+  const current = createBackup(storage);
   const merged = mergeBackup(current, imported);
   for (const [id, suffix] of wheelLevels) {
     const entry = merged[id];
-    if (entry.progress !== current[id].progress) saveProgress(entry.progress, suffix);
-    if (entry.record !== current[id].record) saveRecord(entry.record, suffix);
-    if (entry.completed && !current[id].completed) markCompleted(suffix);
+    if (entry.progress !== current[id].progress) saveProgress(storage, entry.progress, suffix);
+    if (entry.record !== current[id].record) saveRecord(storage, entry.record, suffix);
+    if (entry.completed && !current[id].completed) markCompleted(storage, suffix);
   }
   const entry = merged.transmision;
   const before = current.transmision;
-  if (entry.guided !== before.guided) storeStep(entry.guided);
-  if (entry.challenge !== before.challenge) storeChallenge(entry.challenge);
-  if (entry.mode !== before.mode) rememberMode(entry.mode);
-  if (entry.record !== before.record) saveRecord(entry.record, transmission);
-  if (entry.completed && !before.completed) markCompleted(transmission);
-  if (merged.suspension.mounted !== current.suspension.mounted) saveSuspension(merged.suspension.mounted);
-  if (merged.suspension.completed && !current.suspension.completed) markCompleted(':suspension');
-  if (merged.evaluation > current.evaluation) saveEvaluationBest(merged.evaluation);
+  if (entry.guided !== before.guided) storeStep(storage, entry.guided);
+  if (entry.challenge !== before.challenge) storeChallenge(storage, entry.challenge);
+  if (entry.mode !== before.mode) rememberMode(storage, entry.mode);
+  if (entry.record !== before.record) saveRecord(storage, entry.record, transmission);
+  if (entry.completed && !before.completed) markCompleted(storage, transmission);
+  if (merged.suspension.mounted !== current.suspension.mounted) saveSuspension(storage, merged.suspension.mounted);
+  if (merged.suspension.completed && !current.suspension.completed) markCompleted(storage, ':suspension');
+  if (merged.evaluation > current.evaluation) saveEvaluationBest(storage, merged.evaluation);
   /** @param {Backup} state */
   const normalize = state => JSON.stringify(parseBackup(JSON.stringify(state)));
-  if (normalize(createBackup()) !== normalize(merged)) {
+  if (normalize(createBackup(storage)) !== normalize(merged)) {
     throw new Error('El navegador no guardó todos los cambios. Puedes volver a intentar la importación.');
   }
 }

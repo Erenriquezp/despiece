@@ -63,6 +63,7 @@ test('restricted development serves all entry module graphs and denies private f
     assert.ok([...visited].some(route => route.includes('three.core.js')));
     assert.ok([...visited].some(route => route.includes('GLTFLoader.js')));
     assert.ok([...visited].some(route => route.includes('meshopt_decoder.module.js')));
+    assert.ok([...visited].some(route => route.endsWith('/packages/assembly-core/src/index.js')));
     const model = await fetch(origin + '/assets/runtime/moto_completa.glb');
     assert.equal(model.status, 200);
     assert.equal(Buffer.from(await model.arrayBuffer()).toString('ascii', 0, 4), 'glTF');

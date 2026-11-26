@@ -1,3 +1,4 @@
+/** @typedef {import('./storage-port.js').StoragePort} StoragePort */
 export const questions = [
   {
     system: 'wheel', title: 'Identifica el soporte', type: 'mesh', answer: 'horquilla',
@@ -50,9 +51,10 @@ const key = 'taller-moto:evaluacion:mejor:v1';
 /** @type {(value: unknown) => value is number} */
 export const validEvaluationScore = value => typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= questions.length;
 
-export function evaluationBest() {
+/** @param {StoragePort} storage */
+export function evaluationBest(storage) {
   try {
-    const value = Number(localStorage.getItem(key));
+    const value = Number(storage.getItem(key));
     if (validEvaluationScore(value)) return value;
   } catch {
     // The evaluation is playable without storage.
@@ -60,10 +62,13 @@ export function evaluationBest() {
   return 0;
 }
 
-/** @param {number} score */
-export function saveEvaluationBest(score) {
+/**
+ * @param {StoragePort} storage
+ * @param {number} score
+ */
+export function saveEvaluationBest(storage, score) {
   try {
-    if (validEvaluationScore(score) && score > evaluationBest()) localStorage.setItem(key, String(score));
+    if (validEvaluationScore(score) && score > evaluationBest(storage)) storage.setItem(key, String(score));
   } catch {
     // The result remains available on the current screen.
   }

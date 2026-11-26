@@ -2,21 +2,21 @@ import wheel from '../../assets/runtime/rueda_delantera.png?url';
 import drive from '../../assets/runtime/transmision.png?url';
 import suspension from '../../assets/runtime/suspension.png?url';
 import studio from '../../assets/runtime/moto_estudio.webp?url';
-import { springCount } from '../domain/suspension-level.js';
-import { evaluationBest, questions } from '../domain/evaluation-data.js';
-import { workshopState } from '../domain/workshop-state.js';
-import { applyBackup, backupMaxBytes, createBackup, mergeBackup, parseBackup } from '../domain/backup.js';
+import {
+  springCount, evaluationBest, questions, workshopState, applyBackup, backupMaxBytes, createBackup, mergeBackup, parseBackup,
+} from '@taller-moto/assembly-core';
+import { browserStorage } from '../storage.js';
 
 const images = { wheel, drive, suspension };
 document.getElementById('studio-photo').src = studio;
 for (const img of document.querySelectorAll('img[data-image]')) img.src = images[img.dataset.image];
 
 function render() {
-  const best = evaluationBest();
+  const best = evaluationBest(browserStorage);
   const evaluation = document.getElementById('best-evaluation');
   evaluation.hidden = best === 0;
   evaluation.textContent = `Mejor resultado: ${best}/${questions.length}`;
-  const { levels, resume, finished } = workshopState();
+  const { levels, resume, finished } = workshopState(browserStorage);
   document.getElementById('workshop-progress').textContent = `${finished} de ${levels.length} niveles completados`;
   const resumeLink = document.getElementById('resume');
   const resumeContext = document.getElementById('resume-context');
@@ -55,7 +55,7 @@ const preview = document.getElementById('backup-preview');
 let imported = null;
 
 document.getElementById('export-backup').addEventListener('click', () => {
-  const blob = new Blob([JSON.stringify(createBackup(), null, 2)], { type: 'application/json' });
+  const blob = new Blob([JSON.stringify(createBackup(browserStorage), null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
@@ -76,9 +76,9 @@ picker.addEventListener('change', async () => {
   try {
     if (file.size > backupMaxBytes) throw new Error('El archivo es demasiado grande para un respaldo de Taller Moto.');
     imported = parseBackup(await file.text());
-    const merged = mergeBackup(createBackup(), imported);
+    const merged = mergeBackup(createBackup(browserStorage), imported);
     preview.replaceChildren();
-    for (const level of workshopState().levels) {
+    for (const level of workshopState(browserStorage).levels) {
       const entry = merged[level.id];
       const result = document.createElement('li');
       let progress = `${entry.progress?.step ?? 0}/${level.total} pasos`;
@@ -103,7 +103,7 @@ picker.addEventListener('change', async () => {
 dialog.addEventListener('close', () => {
   if (dialog.returnValue === 'apply' && imported) {
     try {
-      applyBackup(imported);
+      applyBackup(browserStorage, imported);
       status.textContent = 'Respaldo aplicado.';
     } catch (error) {
       status.textContent = error.message;

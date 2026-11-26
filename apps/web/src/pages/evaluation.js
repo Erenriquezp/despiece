@@ -1,4 +1,5 @@
-import { correctAnswer, evaluationBest, questions, saveEvaluationBest } from '../domain/evaluation-data.js';
+import { correctAnswer, evaluationBest, questions, saveEvaluationBest } from '@taller-moto/assembly-core';
+import { browserStorage } from '../storage.js';
 import { createEvaluationView } from '../features/evaluation/evaluation-view.js';
 
 const ui = Object.fromEntries([
@@ -7,7 +8,7 @@ const ui = Object.fromEntries([
 ].map(id => [id, document.getElementById(id)]));
 let index = 0;
 let results = [];
-let best = evaluationBest();
+let best = evaluationBest(browserStorage);
 let showingResult = false;
 let viewer;
 try {
@@ -82,7 +83,7 @@ function showResult() {
   showingResult = true;
   const score = results.filter(result => result.correct).length;
   best = Math.max(best, score);
-  saveEvaluationBest(score);
+  saveEvaluationBest(browserStorage, score);
   ui['question-title'].textContent = `${score} de ${questions.length} aciertos`;
   ui['question-prompt'].textContent = `Mejor resultado: ${best}/${questions.length}.`;
   ui['evaluation-feedback'].textContent = '';

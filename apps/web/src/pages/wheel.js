@@ -3,12 +3,13 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { createModelLoader } from '../engine/model-loader.js';
 import modelUrl from '../../assets/runtime/rueda_delantera.glb?url';
-import { explodedOffsets, partNames, partFunctions, stages as assemblyStages, removalStages, partOffset, wheelParts, snapThreshold } from '../domain/wheel-level.js';
-import { readRecord, beatsRecord, saveRecord } from '../domain/records.js';
-import { isCompleted, loadProgress, markCompleted, saveProgress } from '../domain/wheel-progress.js';
+import {
+  explodedOffsets, partNames, partFunctions, stages as assemblyStages, removalStages, partOffset, wheelParts, snapThreshold,
+  readRecord, beatsRecord, saveRecord, isCompleted, loadProgress, markCompleted, saveProgress, rememberLevel,
+} from '@taller-moto/assembly-core';
 import { framePart, moveCamera, overviewMinDistance, setCameraView } from '../engine/camera.js';
 import { setupQuiz } from '../features/wheel/quiz.js';
-import { rememberLevel } from '../domain/workshop-state.js';
+import { browserStorage } from '../storage.js';
 import { renderOnDemand } from '../engine/render-on-demand.js';
 
 const removal = new URLSearchParams(location.search).get('nivel') === 'desmontaje';
@@ -21,9 +22,9 @@ const levelLinks = new Map([
 levelLinks.get(storageSuffix).setAttribute('aria-current', 'page');
 const completedLevels = new Set();
 for (const [suffix, link] of levelLinks) {
-  if (isCompleted(suffix) || readRecord(suffix)) {
+  if (isCompleted(browserStorage, suffix) || readRecord(browserStorage, suffix)) {
     completedLevels.add(suffix);
-    markCompleted(suffix);
+    markCompleted(browserStorage, suffix);
     link.querySelector('.level-done').hidden = false;
   }
 }
@@ -32,7 +33,7 @@ if (removal) {
   continueLink.href = './transmision.html';
   continueLink.textContent = 'Continuar a transmisión →';
 }
-document.getElementById('transmission-done').hidden = !isCompleted(':transmision');
+document.getElementById('transmission-done').hidden = !isCompleted(browserStorage, ':transmision');
 if (removal) {
   document.getElementById('operation').textContent = 'DESMONTAJE';
   document.getElementById('level-caption').textContent = 'NIVEL 02 · TREN DELANTERO';
@@ -68,7 +69,7 @@ const rows = stages.map(({ title }, index) => {
 try {
   const gltf = await createModelLoader().loadAsync(modelUrl);
   start(gltf.scene);
-  rememberLevel(removal ? 'desmontaje' : 'montaje');
+  rememberLevel(browserStorage, removal ? 'desmontaje' : 'montaje');
 } catch (error) {
   console.error(error);
   ui['step-title'].textContent = 'El visor no pudo iniciar';
@@ -123,7 +124,7 @@ function start(model) {
     color: viewerPalette.guide, dashSize: .045, gapSize: .035, depthTest: false,
   });
 
-  const saved = loadProgress(storageSuffix);
+  const saved = loadProgress(browserStorage, storageSuffix);
   let step = saved?.step ?? 0;
   let amount = saved?.amount ?? 0;
   let hints = saved?.hints ?? true;
@@ -133,7 +134,7 @@ function start(model) {
   let lastSpinFrame = null;
   let attempts = saved?.attempts ?? 0;
   let assisted = saved?.assisted ?? 0;
-  let record = readRecord(storageSuffix);
+  let record = readRecord(browserStorage, storageSuffix);
   let drag = null;
   let selection = null;
   let hoverPosition = null;
@@ -282,7 +283,7 @@ function start(model) {
       isolatePart.disabled = true;
       frameButton.disabled = true;
     }
-    saveProgress({ step, amount: drag?.initial ?? amount, hints, challenge, attempts, assisted }, storageSuffix);
+    saveProgress(browserStorage, { step, amount: drag?.initial ?? amount, hints, challenge, attempts, assisted }, storageSuffix);
     const current = stages[step];
     continueLink.hidden = Boolean(current);
     ui.progress.value = step;
@@ -343,14 +344,14 @@ function start(model) {
       let message = removal ? 'Pieza retirada.' : 'Encaje correcto.';
       if (next === stages.length && !completedLevels.has(storageSuffix)) {
         completedLevels.add(storageSuffix);
-        markCompleted(storageSuffix);
+        markCompleted(browserStorage, storageSuffix);
         levelLinks.get(storageSuffix).querySelector('.level-done').hidden = false;
       }
       if (challenge && next === stages.length) {
         const result = { attempts, assists: assisted };
         if (beatsRecord(result, record)) {
           record = result;
-          saveRecord(record, storageSuffix);
+          saveRecord(browserStorage, record, storageSuffix);
           message = '¡Nuevo récord personal!';
         } else {
           message = 'Reto completado.';

@@ -111,6 +111,7 @@ async function runScenario(fromMode, repaired) {
   await entry.link(async (specifier, parent) => {
     if (mocks.has(specifier)) return mocks.get(specifier);
     if (specifier.endsWith('.glb?url')) return synthetic({ default: specifier });
+    if (specifier === '@taller-moto/assembly-core') return load(new URL(import.meta.resolve(specifier)));
     return load(new URL(specifier, parent.identifier));
   });
   await entry.evaluate();

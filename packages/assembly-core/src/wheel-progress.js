@@ -1,30 +1,34 @@
 import { snapThreshold, stages } from './wheel-level.js';
 
+/** @typedef {import('./storage-port.js').StoragePort} StoragePort */
 const key = 'taller-moto:rueda-delantera:progress:v1';
 const completionKey = 'taller-moto:rueda-delantera:completed:v1';
 
 /** @typedef {{step: number, amount: number, challenge: boolean, hints: boolean, attempts: number, assisted: number}} WheelProgress */
 
-export function isCompleted(suffix = '') {
+/** @param {StoragePort} storage */
+export function isCompleted(storage, suffix = '') {
   try {
-    if (localStorage.getItem(completionKey + suffix) === '1') return true;
+    if (storage.getItem(completionKey + suffix) === '1') return true;
   } catch {
     return false;
   }
-  return loadProgress(suffix)?.step === stages.length;
+  return loadProgress(storage, suffix)?.step === stages.length;
 }
 
-export function markCompleted(suffix = '') {
+/** @param {StoragePort} storage */
+export function markCompleted(storage, suffix = '') {
   try {
-    localStorage.setItem(completionKey + suffix, '1');
+    storage.setItem(completionKey + suffix, '1');
   } catch {
     // Completion can still be shown in the current session.
   }
 }
 
-export function loadProgress(suffix = '') {
+/** @param {StoragePort} storage */
+export function loadProgress(storage, suffix = '') {
   try {
-    const saved = /** @type {unknown} */ (JSON.parse(localStorage.getItem(key + suffix) ?? 'null'));
+    const saved = /** @type {unknown} */ (JSON.parse(storage.getItem(key + suffix) ?? 'null'));
     if (validProgress(saved)) return saved;
   } catch {
     // An invalid save or unavailable storage leaves the game at its defaults.
@@ -47,10 +51,13 @@ export function validProgress(value) {
     && Number.isSafeInteger(saved.assisted) && saved.assisted !== undefined && saved.assisted >= 0);
 }
 
-/** @param {WheelProgress | null} progress */
-export function saveProgress(progress, suffix = '') {
+/**
+ * @param {StoragePort} storage
+ * @param {WheelProgress | null} progress
+ */
+export function saveProgress(storage, progress, suffix = '') {
   try {
-    localStorage.setItem(key + suffix, JSON.stringify(progress));
+    storage.setItem(key + suffix, JSON.stringify(progress));
   } catch {
     // The game stays playable when storage is unavailable.
   }

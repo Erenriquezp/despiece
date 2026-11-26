@@ -1,0 +1,54 @@
+{
+  "format": "taller-moto",
+  "version": 1,
+  "montaje": {
+    "progress": {
+      "step": 2,
+      "amount": 0.3,
+      "hints": false,
+      "challenge": true,
+      "attempts": 3,
+      "assisted": 1
+    },
+    "record": {
+      "attempts": 7,
+      "assists": 0
+    },
+    "completed": true
+  },
+  "desmontaje": {
+    "progress": {
+      "step": 6,
+      "amount": 0,
+      "hints": true,
+      "challenge": false,
+      "attempts": 6,
+      "assisted": 0
+    },
+    "record": {
+      "attempts": 8,
+      "assists": 1
+    },
+    "completed": true
+  },
+  "transmision": {
+    "guided": 3,
+    "challenge": {
+      "step": 1,
+      "attempts": 2,
+      "assists": 1,
+      "hint": true
+    },
+    "mode": "challenge",
+    "record": {
+      "attempts": 4,
+      "assists": 0
+    },
+    "completed": true
+  },
+  "suspension": {
+    "mounted": 2,
+    "completed": true
+  },
+  "evaluation": 5
+}

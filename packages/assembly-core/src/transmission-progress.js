@@ -1,5 +1,6 @@
 import { transmissionSteps as steps } from './transmission-level.js';
 
+/** @typedef {import('./storage-port.js').StoragePort} StoragePort */
 const progressKey = 'taller-moto:transmision:step:v1';
 const challengeKey = 'taller-moto:transmision:reto:v1';
 const modeKey = 'taller-moto:transmision:modo:v1';
@@ -7,9 +8,10 @@ const modeKey = 'taller-moto:transmision:modo:v1';
 /** @typedef {{step: number, attempts: number, assists: number, hint: boolean}} TransmissionChallenge */
 /** @typedef {'guided' | 'challenge'} TransmissionMode */
 
-export function restoreStep() {
+/** @param {StoragePort} storage */
+export function restoreStep(storage) {
   try {
-    const value = Number(localStorage.getItem(progressKey));
+    const value = Number(storage.getItem(progressKey));
     if (validTransmissionStep(value)) return value;
   } catch {
     // Storage is optional.
@@ -17,18 +19,22 @@ export function restoreStep() {
   return 0;
 }
 
-/** @param {number} step */
-export function storeStep(step) {
+/**
+ * @param {StoragePort} storage
+ * @param {number} step
+ */
+export function storeStep(storage, step) {
   try {
-    localStorage.setItem(progressKey, String(step));
+    storage.setItem(progressKey, String(step));
   } catch {
     // The level stays playable without storage.
   }
 }
 
-export function restoreChallenge() {
+/** @param {StoragePort} storage */
+export function restoreChallenge(storage) {
   try {
-    const state = /** @type {unknown} */ (JSON.parse(localStorage.getItem(challengeKey) ?? 'null'));
+    const state = /** @type {unknown} */ (JSON.parse(storage.getItem(challengeKey) ?? 'null'));
     if (validTransmissionChallenge(state)) return state;
   } catch {
     // Start a fresh challenge if the saved data cannot be read.
@@ -56,27 +62,34 @@ export function validTransmissionChallenge(value) {
     && typeof state.hint === 'boolean');
 }
 
-export function preferredChallenge() {
+/** @param {StoragePort} storage */
+export function preferredChallenge(storage) {
   try {
-    return localStorage.getItem(modeKey) === 'challenge';
+    return storage.getItem(modeKey) === 'challenge';
   } catch {
     return false;
   }
 }
 
-/** @param {TransmissionChallenge} state */
-export function storeChallenge(state) {
+/**
+ * @param {StoragePort} storage
+ * @param {TransmissionChallenge} state
+ */
+export function storeChallenge(storage, state) {
   try {
-    localStorage.setItem(challengeKey, JSON.stringify(state));
+    storage.setItem(challengeKey, JSON.stringify(state));
   } catch {
     // The current session remains usable.
   }
 }
 
-/** @param {TransmissionMode} mode */
-export function rememberMode(mode) {
+/**
+ * @param {StoragePort} storage
+ * @param {TransmissionMode} mode
+ */
+export function rememberMode(storage, mode) {
   try {
-    localStorage.setItem(modeKey, mode);
+    storage.setItem(modeKey, mode);
   } catch {
     // Keep the selected mode in memory.
   }

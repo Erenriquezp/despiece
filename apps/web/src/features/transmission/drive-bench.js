@@ -1,7 +1,7 @@
 import { viewerPalette } from '../../engine/viewer-palette.js';
 import { DynamicDrawUsage, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, Quaternion, SphereGeometry, Vector3 } from 'three';
 import { createLinkLoop, loopFraction } from './chain.js';
-import { driveAngles, driveGeometry, outputRatio } from '../../domain/drive.js';
+import { driveAngles, driveGeometry, outputRatio } from '@taller-moto/assembly-core';
 
 export function setupDrive(model, parts, link, invalidate = () => {}) {
   if (!link?.isMesh) throw new Error('Falta el eslabón de la transmisión.');
