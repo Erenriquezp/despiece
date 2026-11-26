@@ -5,7 +5,7 @@ From working prototype to portfolio flagship. Each phase ends with something dem
 | Phase | Outcome | Key deliverables | Done when |
 | --- | --- | --- | --- |
 | **0 — Foundation** ✅ | Professional repo around the existing prototype | Public/private workspace split, monorepo, layered `src/`, CI, docs, ADRs | Tests + build green in CI; no private file reachable from the repo |
-| **1a — Look-dev spike** ✅ direction approved; perf pass and look refinement open | The approved look proven in the browser | WebGPU page rendering the current bike with the new material slots, procedural micro-surface, studio lightformers, GTAO, Neutral tone mapping on the dimmed cyclorama ([design](design/visual-and-render-design.md#7-validation-look-dev-spike-first)) | Owner approves side-by-side; ≥ 60 fps desktop, ≥ 30 fps Medium tier on a mid-range phone; tuned constants recorded |
+| **1a — Look-dev spike** ✅ direction approved; perf decisions and look refinement open | The approved look proven in the browser | WebGPU page rendering the current bike with the new material slots, procedural micro-surface, studio lightformers, GTAO, Neutral tone mapping on the dimmed cyclorama ([design](design/visual-and-render-design.md#7-validation-look-dev-spike-first)) | Owner approves side-by-side; ≥ 60 fps desktop, ≥ 30 fps Medium tier on a mid-range phone; tuned constants recorded |
 | **1 — Engineering baseline** | Code a senior reviewer trusts | TypeScript (strict, incremental), ESLint + Prettier, Vitest, Playwright smoke per page, `packages/assembly-core` with storage port, save-format migrations, bundle split (Three.js in its own chunk) | Domain 100 % typed and unit-tested; e2e smoke green; lint gate in CI |
 | **2 — Hero asset pipeline** | The whole bike as movable, pickable parts | `tools/asset-pipeline/` (Blender + glTF-Transform), part catalog with systems, `hero.glb`, budget report in CI, spike on a mid-range phone | Budgets met (≤ 10 MB, ≤ 600 k tris, ≤ 60 draw calls); ADR 0005 accepted |
 | **3 — Experience shell** | Acts 1–2 live: opening + explore | Single-renderer SPA shell, router, scroll-driven explode, system tinting and focus, loading choreography, quality tiers, old URLs redirected | First motion ≤ 2 s desktop; hero interactive ≤ 5 s on 4G phone; 60/30 fps |
@@ -15,33 +15,48 @@ From working prototype to portfolio flagship. Each phase ends with something dem
 
 ## Next session — start here
 
-State on 2026-11-23: Phase 0 done; Phase 1a (look-dev spike) merged into `main` and approved as a direction, with two open follow-ups. Run `npm ci && npm run dev`, open `http://127.0.0.1:5173/lookdev.html` (`?tier=high|medium|low`, `?backend=webgl`).
+State on 2026-11-25: Phase 1 items 1, 3, 4, 5 and 6 done (TypeScript `checkJs` on the core, Vitest, Playwright smoke, `packages/assembly-core` with `StoragePort`, Three.js chunk); render performance pass measured and partly applied. Run `npm ci && npm run dev`; profile with `http://127.0.0.1:5173/lookdev.html?profile` (subset: `?profile=<ids>`; first post chain: `&ao=off|half|full&aa=traa|smaa|fxaa`).
 
-**1. Render performance pass (blocking for Phase 3).** Owner measured High p50 33.8 / p75 50.1 ms and Medium 49.8 ms on the desktop reference — targets are p75 ≤ 16.7 ms (desktop High) and ≤ 33 ms (phone Medium). Medium not being faster than High points away from GTAO/TRAA and towards per-frame fixed costs. Measure first (per-pass GPU timing via `renderer.info` / WebGPU timestamp queries, one variable at a time), then likely candidates, in order:
-   - Shadow map re-rendered every frame for a static scene (doubles the 304 k triangles): render shadows only when the light, tier or model changes (`shadowMap.autoUpdate = false` + `needsUpdate`).
-   - Physical material cost on ~300 k triangles: clearcoat/sheen only where the slot needs them; check that materials are shared per slot (8 + variants, not per mesh).
-   - Render size: viewport 2048 × 1070 at DPR 1.25 → 2560 × 1338 px on High; validate the DPR cap and consider a lower render scale for GTAO.
-   - `PCFSoftShadowMap` and 2048² maps on High; PMREM/env sampling.
-   - Then the phone measurement (Medium) the spike still owes.
+**1. Render performance — decisions pending (owner).** Desktop reference, High at 2560 × 1267 px (DPR 1.25), GPU throughput per frame (frames back to back until the queue drains; each chain measured as the first chain of a page load):
 
-**2. Look refinement.** Owner feedback: black parts do not separate from each other; small details need work. Start with: lift `absBlack` towards the source "grafito" (≈ `#333A42`) or add a cool rim/strip light so silhouettes of dark parts catch an edge; give black plastic a slightly lower roughness so the softbox reads on it; check tyre sheen; re-check the vertex-AO strength on dark slots (AO on near-black albedo crushes to black). Compare against `docs/design/lookdev/after.png`.
+| Variant | ms / frame |
+| --- | --- |
+| High as shipped (GTAO full + TRAA) | ~46.5 |
+| GTAO half resolution + TRAA | ~43 |
+| No GTAO + TRAA | ~36 |
+| GTAO full + SMAA | ~36 |
+| No GTAO + SMAA | ~30 |
+| High at DPR 1 (2048 × 1014) | ~32 |
+| GTAO full + SMAA at DPR 1 | ~27.5 |
 
-**3. Deferred minors from the spike review:** sample frame times only in "Después" mode; add margin to the downgrade thresholds (33/20 ms sit exactly on 30/50 Hz displays — e.g. 36/22 ms); make the Blender bake skip hidden meshes and fail loudly (`--python-exit-code 1`); react to DPR changes without a resize.
+Applied: static key-light shadow map (−3 to −6 ms vs re-rendering it every frame), threshold margins (22/36 ms). Not worth it: GTAO with normals rebuilt from depth (the GTAO pass jumps to ~120 ms); RG16F velocity (scene pass ~21 → ~15.5 ms by timestamps, but no throughput gain and it widens the three bug below). The procedural micro-surface costs ~2–4 ms; clearcoat/sheen ~1 ms.
 
-**4. Then Phase 1** (backlog below) and Phase 2 (full hero pipeline, ADR 0005).
+No variant reaches 16.7 ms on this GPU at this resolution: the cost is fill rate (physical materials on 3.2 Mpx) plus TRAA (~10 ms) and GTAO (~10 ms). Options to decide from side-by-side renders: (a) render-scale cap 1.0 on High, (b) SMAA instead of TRAA on High, (c) GTAO at half resolution, (d) restate the desktop target for integrated GPUs (e.g. p75 ≤ 33 ms) and keep 60 fps for discrete GPUs. Then the phone measurement (Medium) the spike still owes, and the owner's own numbers from `?profile` (this environment cannot time rAF).
+
+**2. Look refinement — choose a variant (owner).** Renders compared on 2026-11-25 (same camera, High): A current; B `absBlack` `#2E3339` roughness 0.34 + tyre sheen 0.35; C = B + cool rim light (`#cfe0ff`, 1.6, from behind-left). C separates dark parts best. Implement the chosen one in `material-slots.js` / `studio.js` and re-check vertex-AO strength on dark slots.
+
+**3. Phase 1 remainder:** ESLint (flat config) + Prettier, one formatting commit, lint gate in CI — run it when no other branch is open, it touches every file. First green Chromium run of the Playwright CI job still to confirm.
+
+**4. Then Phase 2** (full hero pipeline, ADR 0005).
+
+## Render engine notes (three r181)
+
+- Render contexts are cached by MRT count and the first target's format only. Two post chains with the same count but different formats share incompatible pipelines: WebGPU validation error, black frame. The tier chains differ in count (High 3, Medium 2, Low none) and switch cleanly; keep it that way. The look-dev profiler reports such frames as errors.
+- Each post-chain rebuild leaks four textures that the nodes' `dispose()` does not free (GTAO noise, a 1 × 1 depth, an unnamed texture and a full-resolution depth, about 13 MB at 2.5K). Harmless for one automatic downgrade; reuse chains if tiers start switching often.
+- three advances its frame only in its animation loop; renders issued outside it share a frame id and skip once-per-frame passes. Benchmarks must call `advanceFrame` (see `engine/render/gpu-profiler.js`).
 
 ## Phase 1 backlog
 
-1. Add `tsconfig.json` (strict, `allowJs`, `checkJs`), fix reported issues in `domain/`.
+1. ✅ `tsconfig.json` (strict, `allowJs`, `checkJs`) over the core package and remaining `domain/`.
 2. ESLint (flat config) + Prettier; one formatting commit; lint in CI.
-3. Introduce Vitest; port `stability.test.js` and backup tests; keep `node:test` suites until ported.
-4. Playwright: open each page, wait for the model, assert no console errors; run in CI with the built preview.
-5. Extract `packages/assembly-core`: levels, progress, records, backup, with a `StoragePort` (localStorage adapter in web, in-memory in tests).
-6. `manualChunks` for `three` so the 639 kB shared chunk is cached independently of app code.
+3. ✅ Vitest; stability and backup tests ported; `node:test` suites kept for the rest.
+4. ✅ Playwright smoke against the built preview (6 pages × desktop and 390 px); CI job added.
+5. ✅ `packages/assembly-core` with `StoragePort` (localStorage adapter in web, in-memory in tests); literal fixtures pin the save format.
+6. ✅ `manualChunks` for `three`.
 
 ## Known issues carried from the prototype
 
-- Three.js is bundled into one 639 kB shared chunk (build warning).
+- Three.js is its own 640 kB chunk (cached independently; warning limit set to 650 kB).
 - Backup import writes several keys without atomicity.
 - The current front-wheel mission treats both fork legs as a fixed base; the kit manual adds the second leg after the wheel (step 71).
 - Transmission rotation centres are hard-coded numbers.
