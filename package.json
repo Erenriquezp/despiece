@@ -19,10 +19,18 @@
     "test": "npm run test --workspaces --if-present",
     "test:e2e": "playwright test",
     "typecheck": "tsc -p tsconfig.json",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
     "assets:lookdev": "npm run lookdev --workspace @taller-moto/asset-pipeline"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.65.1",
+    "eslint": "^10.15.0",
+    "eslint-config-prettier": "^10.1.8",
+    "globals": "^17.14.0",
+    "prettier": "3.10.1",
     "typescript": "6.0.3"
   }
 }

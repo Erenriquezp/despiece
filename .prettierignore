@@ -1,0 +1,15 @@
+# Generated and third-party output
+node_modules/
+dist/
+coverage/
+playwright-report/
+test-results/
+build-verification-*/
+package-lock.json
+
+# Binary and runtime assets (manifest is written by the asset pipeline)
+apps/web/assets/
+
+# Prose and markup are formatted by hand: Markdown tables and the page templates read better as written
+*.md
+*.html
