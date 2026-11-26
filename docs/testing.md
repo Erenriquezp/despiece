@@ -2,17 +2,22 @@
 
 ## Automated (`npm test`)
 
-Node's built-in runner, no extra dependencies. 13 tests in `apps/web/tests/`:
+From the repository root, `npm test` runs both runners and fails if either runner fails. It requires no browser installation.
+
+- Node's built-in runner discovers the existing `*.test.js` suites in the web and asset-pipeline workspaces. To run only the web suites, use `npm run test:node --workspace @taller-moto/web`.
+- Vitest discovers `*.spec.js` suites under `apps/web/tests/vitest/`. To run them directly, use `npm run test:vitest --workspace @taller-moto/web`. Persistence cases use a fresh in-memory `localStorage` shim for each test.
+
+Selected web suites:
 
 | Suite | What it guarantees |
 | --- | --- |
-| `stability.test.js` | Wheel sequence reaches its resting pose and reverses for removal; transmission accepts only the current part; springs install in either order; saves reject corrupt data; backups round-trip and keep the better result |
+| `vitest/stability.spec.js` | Wheel sequence reaches its resting pose and reverses for removal; transmission accepts only the current part; springs install in either order; saves reject corrupt data; backups round-trip and keep the better result |
 | `runtime-assets.test.js` | Every GLB decodes through the production loader (Meshopt included); files match the manifest; sources never reference files outside the app |
 | `dev-server.test.js` | Restricted dev server serves all six entries and their full module graph; CSS loads in `<head>`; files outside the app root return 403 |
 | `transmission-session.test.js` | Runs the real transmission controller in an isolated VM with DOM/renderer doubles: switching mode closes diagnosis and preserves both saves |
 | `architecture.test.js` | Layer dependency rules ([architecture](architecture.md#layers-and-dependency-rule)) |
 
-These do not cover WebGL rendering, real input, accessibility or performance. Phase 1 adds Vitest (unit) and Playwright (browser smoke, console-error gate).
+These suites exercise domain logic, asset loading and application contracts outside a browser.
 
 ## Manual matrix
 
