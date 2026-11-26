@@ -5,8 +5,10 @@ const SETTINGS = {
   low: Object.freeze({ dprCap: 1, ao: 'off', aa: 'fxaa', shadowMapSize: 0, dof: 'off' }),
 };
 
-// p75 frame time (ms) above which a tier steps down once.
-const DOWNGRADE_THRESHOLD_MS = { high: 20, medium: 33 };
+// p75 frame time (ms) above which a tier steps down once. Margins keep 30 Hz (33.3 ms) and
+// 50 Hz (20 ms) displays, whose vsync-quantised frame times sit on the old 33/20 limits, from
+// downgrading a tier that is keeping up.
+export const DOWNGRADE_THRESHOLD_MS = Object.freeze({ high: 22, medium: 36 });
 const LOWER = { high: 'medium', medium: 'low' };
 
 export function tierSettings(tier) {

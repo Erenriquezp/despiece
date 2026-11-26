@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { tierSettings, initialTier, effectivePixelRatio, percentile, createTierController } from '../src/engine/render/quality-tiers.js';
+import { DOWNGRADE_THRESHOLD_MS, tierSettings, initialTier, effectivePixelRatio, percentile, createTierController } from '../src/engine/render/quality-tiers.js';
 
 test('tierSettings returns the spec table', () => {
   assert.deepEqual({ ...tierSettings('high') }, { dprCap: 2, ao: 'full', aa: 'traa', shadowMapSize: 2048, dof: 'showroom' });
@@ -63,4 +63,14 @@ test('a stopped controller never changes the tier (manual choice wins)', () => {
   for (let i = 0; i < 180; i++) controller.sample(50);
   assert.equal(controller.tier, 'high');
   assert.deepEqual(changes, []);
+});
+
+test('vsync-quantised frame times on 50 Hz and 30 Hz displays do not trigger a downgrade', () => {
+  const high = createTierController('high');
+  for (let i = 0; i < 90; i++) high.sample(20);
+  assert.equal(high.tier, 'high');
+  const medium = createTierController('medium');
+  for (let i = 0; i < 90; i++) medium.sample(1000 / 30);
+  assert.equal(medium.tier, 'medium');
+  assert.ok(DOWNGRADE_THRESHOLD_MS.high > 20 && DOWNGRADE_THRESHOLD_MS.medium > 1000 / 30);
 });

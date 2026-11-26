@@ -59,6 +59,8 @@ export function createBackdropNode() {
 
 // Key light aligned with the top softbox. The shadow frustum must cover everything that receives
 // shadows (the floor): outside it ShadowNodeMaterial reads as fully shadowed.
+// The shadow map is static: it renders once and then only after invalidateShadows(light). Re-rendering
+// it every frame cost a full extra scene pass (CPU per object + GPU) for a scene that does not move.
 export function createKeyLight(shadowMapSize, extent = 0.3) {
   const light = new DirectionalLight('#ffffff', 2.2);
   light.position.set(0.15, 1.2, 0.35);
@@ -69,8 +71,15 @@ export function createKeyLight(shadowMapSize, extent = 0.3) {
     light.shadow.camera.updateProjectionMatrix();
     light.shadow.bias = -0.0005;
     light.shadow.radius = 3;
+    light.shadow.autoUpdate = false;
+    light.shadow.needsUpdate = true;
   }
   return light;
+}
+
+// Call whenever a shadow caster moves, appears or disappears (assembly steps, exploded views).
+export function invalidateShadows(light) {
+  if (light.castShadow) light.shadow.needsUpdate = true;
 }
 
 const FLOOR_SHADOW_OPACITY = 0.35;

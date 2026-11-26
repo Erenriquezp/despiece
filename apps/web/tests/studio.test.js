@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { lightformerLayout, createKeyLight, createFloor, createContactShadow } from '../src/engine/render/studio.js';
+import { lightformerLayout, createKeyLight, createFloor, createContactShadow, invalidateShadows } from '../src/engine/render/studio.js';
 
 test('layout has the four named lightformers with positive intensity', () => {
   const layout = lightformerLayout();
@@ -23,6 +23,18 @@ test('key light shadow follows tier', () => {
   const key = createKeyLight(2048);
   assert.equal(key.castShadow, true);
   assert.equal(key.shadow.mapSize.x, 2048);
+});
+
+test('key light shadow map is static and renders again only when invalidated', () => {
+  const key = createKeyLight(1024);
+  assert.equal(key.shadow.autoUpdate, false);
+  assert.equal(key.shadow.needsUpdate, true, 'first frame renders the shadow map');
+  key.shadow.needsUpdate = false;
+  invalidateShadows(key);
+  assert.equal(key.shadow.needsUpdate, true);
+  const unlit = createKeyLight(0);
+  invalidateShadows(unlit);
+  assert.notEqual(unlit.shadow.needsUpdate, true, 'lights without shadows are left alone');
 });
 
 test('key light shadow frustum covers the requested extent', () => {
