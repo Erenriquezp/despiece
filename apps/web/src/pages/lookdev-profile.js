@@ -15,14 +15,23 @@ function slotMaterials(model) {
 
 function meshes(model) {
   const list = [];
-  model.traverse(object => { if (object.isMesh) list.push(object); });
+  model.traverse(object => {
+    if (object.isMesh) list.push(object);
+  });
   return list;
 }
 
 function setOnMaterials(materials, values) {
   const previous = materials.map(material => Object.fromEntries(Object.keys(values).map(key => [key, material[key]])));
-  for (const material of materials) { Object.assign(material, values); material.needsUpdate = true; }
-  return () => materials.forEach((material, index) => { Object.assign(material, previous[index]); material.needsUpdate = true; });
+  for (const material of materials) {
+    Object.assign(material, values);
+    material.needsUpdate = true;
+  }
+  return () =>
+    materials.forEach((material, index) => {
+      Object.assign(material, previous[index]);
+      material.needsUpdate = true;
+    });
 }
 
 export function lookdevExperiments({ renderer, pipeline, rig, model, settings, pixelRatio }) {
@@ -31,48 +40,73 @@ export function lookdevExperiments({ renderer, pipeline, rig, model, settings, p
   return [
     { id: 'baseline', label: 'Base del nivel', apply: () => () => {} },
     {
-      id: 'shadow-dynamic', label: 'Sombra re-renderizada en cada fotograma (comportamiento anterior)',
+      id: 'shadow-dynamic',
+      label: 'Sombra re-renderizada en cada fotograma (comportamiento anterior)',
       apply: () => {
         if (!rig.key.castShadow) return () => {};
         rig.key.shadow.autoUpdate = true;
-        return () => { rig.key.shadow.autoUpdate = false; };
+        return () => {
+          rig.key.shadow.autoUpdate = false;
+        };
       },
     },
     {
-      id: 'no-shadows', label: 'Sin mapa de sombras',
-      apply: () => { rig.setShadows(0); return () => rig.setShadows(settings.shadowMapSize); },
-    },
-    {
-      id: 'no-receive', label: 'La moto no recibe sombras',
+      id: 'no-shadows',
+      label: 'Sin mapa de sombras',
       apply: () => {
-        parts.forEach(mesh => { mesh.receiveShadow = false; });
-        return () => parts.forEach(mesh => { mesh.receiveShadow = true; });
+        rig.setShadows(0);
+        return () => rig.setShadows(settings.shadowMapSize);
       },
     },
     {
-      id: 'shadow-pcf', label: 'PCFShadowMap en lugar de PCFSoft',
+      id: 'no-receive',
+      label: 'La moto no recibe sombras',
+      apply: () => {
+        parts.forEach(mesh => {
+          mesh.receiveShadow = false;
+        });
+        return () =>
+          parts.forEach(mesh => {
+            mesh.receiveShadow = true;
+          });
+      },
+    },
+    {
+      id: 'shadow-pcf',
+      label: 'PCFShadowMap en lugar de PCFSoft',
       apply: () => {
         // A filter change reallocates the shadow target; the static map must render again.
         renderer.shadowMap.type = PCFShadowMap;
         const restore = setOnMaterials(materials, {});
         invalidateShadows(rig.key);
-        return () => { renderer.shadowMap.type = PCFSoftShadowMap; restore(); invalidateShadows(rig.key); };
+        return () => {
+          renderer.shadowMap.type = PCFSoftShadowMap;
+          restore();
+          invalidateShadows(rig.key);
+        };
       },
     },
     {
-      id: 'flat-surface', label: 'Sin micro-superficie procedural (ruido)',
+      id: 'flat-surface',
+      label: 'Sin micro-superficie procedural (ruido)',
       apply: () => setOnMaterials(materials, { roughnessNode: null, normalNode: null }),
     },
     {
-      id: 'no-coat-sheen', label: 'Sin clearcoat ni sheen',
+      id: 'no-coat-sheen',
+      label: 'Sin clearcoat ni sheen',
       apply: () => setOnMaterials(materials, { clearcoat: 0, sheen: 0 }),
     },
     {
-      id: 'no-ao', label: 'Sin GTAO',
-      apply: () => { pipeline.setSettings({ ...settings, ao: 'off' }); return () => pipeline.setSettings(settings); },
+      id: 'no-ao',
+      label: 'Sin GTAO',
+      apply: () => {
+        pipeline.setSettings({ ...settings, ao: 'off' });
+        return () => pipeline.setSettings(settings);
+      },
     },
     {
-      id: 'ao-full', label: 'GTAO a resolución completa (High anterior)',
+      id: 'ao-full',
+      label: 'GTAO a resolución completa (High anterior)',
       apply: () => {
         if (settings.ao !== 'half' || settings.aa !== 'traa') return () => {};
         pipeline.setSettings({ ...settings, ao: 'full' });
@@ -80,7 +114,8 @@ export function lookdevExperiments({ renderer, pipeline, rig, model, settings, p
       },
     },
     {
-      id: 'aa-traa', label: 'TRAA en lugar del AA del nivel',
+      id: 'aa-traa',
+      label: 'TRAA en lugar del AA del nivel',
       apply: () => {
         if (settings.aa === 'traa') return () => {};
         pipeline.setSettings({ ...settings, aa: 'traa' });
@@ -88,12 +123,20 @@ export function lookdevExperiments({ renderer, pipeline, rig, model, settings, p
       },
     },
     {
-      id: 'aa-fxaa', label: 'FXAA en lugar del AA del nivel',
-      apply: () => { pipeline.setSettings({ ...settings, aa: 'fxaa' }); return () => pipeline.setSettings(settings); },
+      id: 'aa-fxaa',
+      label: 'FXAA en lugar del AA del nivel',
+      apply: () => {
+        pipeline.setSettings({ ...settings, aa: 'fxaa' });
+        return () => pipeline.setSettings(settings);
+      },
     },
     {
-      id: 'dpr-1', label: 'Pixel ratio 1',
-      apply: () => { renderer.setPixelRatio(1); return () => renderer.setPixelRatio(pixelRatio); },
+      id: 'dpr-1',
+      label: 'Pixel ratio 1',
+      apply: () => {
+        renderer.setPixelRatio(1);
+        return () => renderer.setPixelRatio(pixelRatio);
+      },
     },
     // Control: a second baseline at the end exposes thermal drift or leftovers from earlier experiments.
     { id: 'baseline-end', label: 'Base del nivel (control final)', apply: () => () => {} },
@@ -111,19 +154,26 @@ export function formatProfile({ tier, backend, size, results }) {
     'ms/fot.  Δ base  Σ pases  experimento',
   ];
   for (const { id, label, summary, error } of results) {
-    if (error) { lines.push(`  error: ${id} — ${error}`); continue; }
+    if (error) {
+      lines.push(`  error: ${id} — ${error}`);
+      continue;
+    }
     const delta = base === undefined ? 0 : summary.throughputMs - base;
     const signed = `${delta >= 0 ? '+' : '-'}${Math.abs(delta).toFixed(2)}`.padStart(7);
     lines.push(`${fmt(summary.throughputMs)}  ${signed}  ${fmt(summary.medianMs)}  ${label}`);
   }
   const control = results.find(result => result.id === 'baseline-end')?.summary?.throughputMs;
   if (base !== undefined && control !== undefined && Math.abs(control - base) > base * 0.1) {
-    lines.push('', `Aviso: la base final (${control.toFixed(1)} ms) difiere más de un 10 % de la inicial: algún experimento contaminó los siguientes. Repite los sospechosos con ?profile=<ids>.`);
+    lines.push(
+      '',
+      `Aviso: la base final (${control.toFixed(1)} ms) difiere más de un 10 % de la inicial: algún experimento contaminó los siguientes. Repite los sospechosos con ?profile=<ids>.`,
+    );
   }
   const baseline = results.find(result => result.id === 'baseline');
   if (baseline?.summary) {
     lines.push('', 'Pases de la base (mediana ms · destino)');
-    for (const pass of baseline.summary.passes) lines.push(`${fmt(pass.medianMs)}  ${pass.pass.padEnd(6)} ${pass.label}`);
+    for (const pass of baseline.summary.passes)
+      lines.push(`${fmt(pass.medianMs)}  ${pass.pass.padEnd(6)} ${pass.label}`);
   }
   return lines.join('\n');
 }
@@ -132,8 +182,9 @@ export function formatProfile({ tier, backend, size, results }) {
 export async function runLookdevProfile(context, { frames = 40, warmup = 12, only = [], onProgress = () => {} } = {}) {
   const { renderer, pipeline } = context;
   const results = [];
-  const experiments = lookdevExperiments(context)
-    .filter(experiment => !only.length || experiment.id.startsWith('baseline') || only.includes(experiment.id));
+  const experiments = lookdevExperiments(context).filter(
+    experiment => !only.length || experiment.id.startsWith('baseline') || only.includes(experiment.id),
+  );
   for (const [index, experiment] of experiments.entries()) {
     onProgress(`Perfilando ${index + 1}/${experiments.length}: ${experiment.label}`);
     const restore = experiment.apply();

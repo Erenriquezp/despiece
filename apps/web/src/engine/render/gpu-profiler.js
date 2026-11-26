@@ -22,7 +22,9 @@ export function passesOfLastFrame(timestamps) {
     lastFrame = Math.max(lastFrame, frame);
     parsed.push({ pass: `${match[1]}:${match[2]}`, call: Number(match[1]), frame, ms });
   }
-  return parsed.filter(entry => entry.frame === lastFrame).sort((a, b) => a.call - b.call)
+  return parsed
+    .filter(entry => entry.frame === lastFrame)
+    .sort((a, b) => a.call - b.call)
     .map(({ pass, ms }) => ({ pass, ms }));
 }
 
@@ -52,7 +54,8 @@ export function summarizeFrames(frames, labels = new Map()) {
     for (const { pass, ms } of frame.passes) {
       if (!byPass.has(pass)) byPass.set(pass, []);
       byPass.get(pass).push(ms);
-      if (isCanvas(pass)) canvasMs += ms; else offscreenMs += ms;
+      if (isCanvas(pass)) canvasMs += ms;
+      else offscreenMs += ms;
     }
     offscreen.push(offscreenMs);
     canvas.push(canvasMs);
@@ -63,7 +66,10 @@ export function summarizeFrames(frames, labels = new Map()) {
     p75Ms: p75(offscreen),
     canvasMedianMs: median(canvas),
     passes: [...byPass].map(([pass, values]) => ({
-      pass, label: labels.get(pass) ?? '?', medianMs: median(values), count: values.length,
+      pass,
+      label: labels.get(pass) ?? '?',
+      medianMs: median(values),
+      count: values.length,
     })),
   };
 }
@@ -88,7 +94,11 @@ export function advanceFrame(renderer) {
 // Per-pass timestamps can overlap on GPUs that pipeline passes, so the authoritative number is
 // throughput: frames rendered back to back in one task (one canvas texture, no vsync or
 // presentation wait), timed until the queue drains. Includes CPU encoding, as real frames do.
-export async function measureThroughput(renderer, renderFrame, { frames = 20, batches = 3, now = () => performance.now() } = {}) {
+export async function measureThroughput(
+  renderer,
+  renderFrame,
+  { frames = 20, batches = 3, now = () => performance.now() } = {},
+) {
   const { device } = renderer.backend;
   const perFrame = [];
   for (let batch = 0; batch < batches; batch++) {
@@ -148,10 +158,12 @@ export async function profileFrames(renderer, renderFrame, { warmup = 10, frames
     summary.throughputMs = await measureThroughput(renderer, renderFrame);
     scopeOpen = false;
     const validation = await backend.device.popErrorScope();
-    if (validation) throw new Error(`WebGPU validation error, frame not rendered correctly: ${validation.message.split('\n')[0]}`);
+    if (validation)
+      throw new Error(`WebGPU validation error, frame not rendered correctly: ${validation.message.split('\n')[0]}`);
     return summary;
   } finally {
     if (scopeOpen) await backend.device.popErrorScope();
-    if (ownBeginRender) backend.beginRender = beginRender; else delete backend.beginRender;
+    if (ownBeginRender) backend.beginRender = beginRender;
+    else delete backend.beginRender;
   }
 }

@@ -1,10 +1,20 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { lightformerLayout, createKeyLight, createFloor, createContactShadow, createRimLight, invalidateShadows } from '../src/engine/render/studio.js';
+import {
+  lightformerLayout,
+  createKeyLight,
+  createFloor,
+  createContactShadow,
+  createRimLight,
+  invalidateShadows,
+} from '../src/engine/render/studio.js';
 
 test('layout has the four named lightformers with positive intensity', () => {
   const layout = lightformerLayout();
-  assert.deepEqual(layout.map(light => light.name), ['top-softbox', 'strip-left', 'strip-right', 'warm-kicker']);
+  assert.deepEqual(
+    layout.map(light => light.name),
+    ['top-softbox', 'strip-left', 'strip-right', 'warm-kicker'],
+  );
   for (const light of layout) {
     assert.ok(light.intensity > 0, light.name);
     assert.ok(light.width > 0 && light.height > 0, light.name);
@@ -39,7 +49,10 @@ test('key light shadow map is static and renders again only when invalidated', (
 
 test('key light shadow frustum covers the requested extent', () => {
   const key = createKeyLight(1024, 0.42);
-  assert.deepEqual([key.shadow.camera.left, key.shadow.camera.right, key.shadow.camera.bottom, key.shadow.camera.top], [-0.42, 0.42, -0.42, 0.42]);
+  assert.deepEqual(
+    [key.shadow.camera.left, key.shadow.camera.right, key.shadow.camera.bottom, key.shadow.camera.top],
+    [-0.42, 0.42, -0.42, 0.42],
+  );
 });
 
 test('floor only receives shadows', () => {

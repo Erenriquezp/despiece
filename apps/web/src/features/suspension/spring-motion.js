@@ -2,7 +2,8 @@ import { Matrix4, Vector3 } from 'three';
 
 export function springFrame(geometry) {
   const positions = geometry.attributes.position;
-  const centroid = new Vector3(), point = new Vector3();
+  const centroid = new Vector3(),
+    point = new Vector3();
   for (let i = 0; i < positions.count; i++) centroid.add(point.fromBufferAttribute(positions, i));
   centroid.divideScalar(positions.count);
 
@@ -25,7 +26,8 @@ export function springFrame(geometry) {
     axis.copy(direction.normalize());
   }
   if (axis.y < 0) axis.negate();
-  let start = Infinity, end = -Infinity;
+  let start = Infinity,
+    end = -Infinity;
   for (let i = 0; i < positions.count; i++) {
     const projection = point.fromBufferAttribute(positions, i).dot(axis);
     start = Math.min(start, projection);
@@ -38,9 +40,21 @@ export function compressionMatrix({ axis, end }, fraction, target = new Matrix4(
   const { x, y, z } = axis;
   const move = fraction * end;
   return target.set(
-    1 - fraction*x*x, -fraction*x*y, -fraction*x*z, move*x,
-    -fraction*y*x, 1 - fraction*y*y, -fraction*y*z, move*y,
-    -fraction*z*x, -fraction*z*y, 1 - fraction*z*z, move*z,
-    0, 0, 0, 1,
+    1 - fraction * x * x,
+    -fraction * x * y,
+    -fraction * x * z,
+    move * x,
+    -fraction * y * x,
+    1 - fraction * y * y,
+    -fraction * y * z,
+    move * y,
+    -fraction * z * x,
+    -fraction * z * y,
+    1 - fraction * z * z,
+    move * z,
+    0,
+    0,
+    0,
+    1,
   );
 }

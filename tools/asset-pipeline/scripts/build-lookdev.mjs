@@ -30,14 +30,23 @@ const bakeScript = fileURLToPath(new URL('../blender/bake_vertex_ao.py', import.
 const appRoot = path.join(repoRoot, 'apps', 'web');
 const outputFile = 'assets/runtime/moto_completa_ao.glb';
 
-for (const [label, file] of [['Blender source', source], ['Blender binary', blender]]) {
+for (const [label, file] of [
+  ['Blender source', source],
+  ['Blender binary', blender],
+]) {
   if (!existsSync(file)) throw new Error(`${label} not found: ${file} (set TALLER_SOURCE_ASSETS / BLENDER_BIN)`);
 }
 
 const work = mkdtempSync(path.join(tmpdir(), 'taller-lookdev-'));
 try {
   const baked = path.join(work, 'baked.glb');
-  const { stdout: log, stderr, error, status, signal } = spawnSync(blender, blenderBakeArgs(source, bakeScript, baked), {
+  const {
+    stdout: log,
+    stderr,
+    error,
+    status,
+    signal,
+  } = spawnSync(blender, blenderBakeArgs(source, bakeScript, baked), {
     encoding: 'utf8',
     maxBuffer: 64 * 1024 * 1024,
   });

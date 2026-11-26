@@ -5,10 +5,7 @@ export default defineConfig({
   base: './',
   server: {
     fs: {
-      allow: [
-        fileURLToPath(new URL('.', import.meta.url)),
-        fileURLToPath(new URL('../../packages/', import.meta.url)),
-      ],
+      allow: [fileURLToPath(new URL('.', import.meta.url)), fileURLToPath(new URL('../../packages/', import.meta.url))],
     },
   },
   build: {

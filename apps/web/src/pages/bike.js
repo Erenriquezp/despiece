@@ -66,7 +66,7 @@ status.textContent = 'Cargando modelo 3D…';
 try {
   const { scene } = await createModelLoader().loadAsync(modelUrl, event => {
     if (event.lengthComputable && event.total > 0) {
-      const percent = Math.round(event.loaded / event.total * 100);
+      const percent = Math.round((event.loaded / event.total) * 100);
       status.textContent = percent < 100 ? `Cargando modelo 3D… ${percent} %` : 'Preparando el visor…';
     }
   });
@@ -82,7 +82,7 @@ function start(model) {
   const container = get('scene');
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x1c2632);
-  scene.fog = new THREE.FogExp2(scene.background, .047);
+  scene.fog = new THREE.FogExp2(scene.background, 0.047);
   model.scale.setScalar(scale);
   model.traverse(object => {
     if (object.isMesh) {
@@ -90,7 +90,7 @@ function start(model) {
       object.receiveShadow = true;
     }
   });
-  scene.add(model, new THREE.HemisphereLight(viewerPalette.sky, viewerPalette.ground, .8));
+  scene.add(model, new THREE.HemisphereLight(viewerPalette.sky, viewerPalette.ground, 0.8));
   const key = new THREE.DirectionalLight(viewerPalette.key, 2.35);
   key.position.set(-3.5, 5, 4);
   key.castShadow = true;
@@ -98,17 +98,17 @@ function start(model) {
   key.shadow.camera.left = key.shadow.camera.bottom = -2.9;
   key.shadow.camera.right = key.shadow.camera.top = 2.9;
   key.shadow.camera.far = 13;
-  key.shadow.normalBias = .018;
-  key.shadow.bias = -.00018;
+  key.shadow.normalBias = 0.018;
+  key.shadow.bias = -0.00018;
   const rim = new THREE.DirectionalLight(0xa9c8ef, 1.15);
   rim.position.set(2.4, 3.4, -4);
   scene.add(key, rim);
   const floor = new THREE.Mesh(
     new THREE.PlaneGeometry(48, 48),
-    new THREE.MeshStandardMaterial({ color: 0x1d2937, roughness: .89 }),
+    new THREE.MeshStandardMaterial({ color: 0x1d2937, roughness: 0.89 }),
   );
   floor.rotation.x = -Math.PI / 2;
-  floor.position.y = new THREE.Box3().setFromObject(model).min.y - .009;
+  floor.position.y = new THREE.Box3().setFromObject(model).min.y - 0.009;
   floor.receiveShadow = true;
   scene.add(floor);
 
@@ -122,8 +122,8 @@ function start(model) {
   renderer.shadowMap.needsUpdate = true;
   const environment = new RoomEnvironment();
   const pmrem = new THREE.PMREMGenerator(renderer);
-  scene.environment = pmrem.fromScene(environment, .04).texture;
-  scene.environmentIntensity = .78;
+  scene.environment = pmrem.fromScene(environment, 0.04).texture;
+  scene.environmentIntensity = 0.78;
   environment.dispose();
   pmrem.dispose();
   const canvas = renderer.domElement;
@@ -131,13 +131,13 @@ function start(model) {
   canvas.setAttribute('aria-label', 'Visor de la moto completa');
   canvas.setAttribute('aria-describedby', 'view-keyboard');
   container.append(canvas);
-  const camera = new THREE.PerspectiveCamera(38, 1, .03, 35);
+  const camera = new THREE.PerspectiveCamera(38, 1, 0.03, 35);
   const orbit = new OrbitControls(camera, canvas);
   orbit.enableDamping = true;
   orbit.enablePan = false;
   orbit.minDistance = 1.35;
   orbit.maxDistance = 13;
-  orbit.maxPolarAngle = Math.PI * .499;
+  orbit.maxPolarAngle = Math.PI * 0.499;
   const direction = new THREE.Vector3();
   const projected = new THREE.Vector3();
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -146,17 +146,20 @@ function start(model) {
   let transition = null;
   function setView(view, system, animate = true) {
     const multiplier = Math.min(2, Math.max(1, 1.22 / camera.aspect));
-    const target = new THREE.Vector3(0, .18, 0);
-    direction.set(view === 'lateral' ? 0 : -1.42, view === 'lateral' ? .02 : 1.25, 5.55);
+    const target = new THREE.Vector3(0, 0.18, 0);
+    direction.set(view === 'lateral' ? 0 : -1.42, view === 'lateral' ? 0.02 : 1.25, 5.55);
     if (view === 'focus') {
       target.fromArray(system.target).multiplyScalar(scale);
-      direction.set(system.id === 'rueda' ? -1.18 : 1.02, .62, 2.62);
+      direction.set(system.id === 'rueda' ? -1.18 : 1.02, 0.62, 2.62);
     }
     const position = target.clone().addScaledVector(direction, multiplier);
     if (animate && !reducedMotion.matches) {
       transition = {
-        start: performance.now(), position, target,
-        fromPosition: camera.position.clone(), fromTarget: orbit.target.clone(),
+        start: performance.now(),
+        position,
+        target,
+        fromPosition: camera.position.clone(),
+        fromTarget: orbit.target.clone(),
       };
     } else {
       transition = null;
@@ -181,7 +184,9 @@ function start(model) {
   let hotspotsVisible = true;
   overview.addEventListener('click', () => setView('overview'));
   lateral.addEventListener('click', () => setView('lateral'));
-  orbit.addEventListener('start', () => { transition = null; });
+  orbit.addEventListener('start', () => {
+    transition = null;
+  });
   canvas.addEventListener('keydown', event => {
     if (event.altKey || event.ctrlKey || event.metaKey) return;
     if (event.key === 'Home') setView('overview');
@@ -219,7 +224,7 @@ function start(model) {
         projected.copy(point).project(camera);
         const { x, y, z } = projected;
         const hotspot = controls[index].hotspot;
-        hotspot.hidden = z < -1 || z > 1 || Math.abs(x) > .91 || Math.abs(y) > .88;
+        hotspot.hidden = z < -1 || z > 1 || Math.abs(x) > 0.91 || Math.abs(y) > 0.88;
         if (!hotspot.hidden) {
           hotspot.style.left = `${(x + 1) * 50}%`;
           hotspot.style.top = `${(1 - y) * 50}%`;

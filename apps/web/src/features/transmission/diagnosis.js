@@ -1,9 +1,22 @@
 import { transmissionSteps } from '@taller-moto/assembly-core';
 
 const cases = [
-  { missing: 'cadena', symptom: 'El piñón y la corona están instalados, pero el giro no llega de uno al otro.', reason: 'La cadena enlaza los dos engranajes y transmite el movimiento.' },
-  { missing: 'corona', symptom: 'La rueda está en su sitio, pero falta el engranaje que recibe el movimiento en el eje trasero.', reason: 'La corona recibe el movimiento de la cadena y lo transmite a la rueda.' },
-  { missing: 'pinon', symptom: 'La rueda y su engranaje están instalados, pero en el extremo motriz falta la pieza que movería la cadena.', reason: 'El piñón es el engranaje de entrada que acciona la cadena.' },
+  {
+    missing: 'cadena',
+    symptom: 'El piñón y la corona están instalados, pero el giro no llega de uno al otro.',
+    reason: 'La cadena enlaza los dos engranajes y transmite el movimiento.',
+  },
+  {
+    missing: 'corona',
+    symptom: 'La rueda está en su sitio, pero falta el engranaje que recibe el movimiento en el eje trasero.',
+    reason: 'La corona recibe el movimiento de la cadena y lo transmite a la rueda.',
+  },
+  {
+    missing: 'pinon',
+    symptom:
+      'La rueda y su engranaje están instalados, pero en el extremo motriz falta la pieza que movería la cadena.',
+    reason: 'El piñón es el engranaje de entrada que acciona la cadena.',
+  },
 ];
 
 export function setupDiagnosis({ onMissing, onRepair, onExit }) {
@@ -98,5 +111,10 @@ export function setupDiagnosis({ onMissing, onRepair, onExit }) {
     title.focus();
   });
   get('diagnosis-exit').addEventListener('click', onExit);
-  return { start, close: () => { panel.hidden = true; } };
+  return {
+    start,
+    close: () => {
+      panel.hidden = true;
+    },
+  };
 }

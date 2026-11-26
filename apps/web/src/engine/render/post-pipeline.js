@@ -1,6 +1,17 @@
 // Tiered post-processing — docs/design/visual-and-render-design.md §5.2.
 import { PostProcessing, UnsignedByteType } from 'three/webgpu';
-import { colorToDirection, directionToColor, mrt, normalView, output, pass, renderOutput, sample, velocity, vec4 } from 'three/tsl';
+import {
+  colorToDirection,
+  directionToColor,
+  mrt,
+  normalView,
+  output,
+  pass,
+  renderOutput,
+  sample,
+  velocity,
+  vec4,
+} from 'three/tsl';
 import { ao } from 'three/addons/tsl/display/GTAONode.js';
 import { traa } from 'three/addons/tsl/display/TRAANode.js';
 import { smaa } from 'three/addons/tsl/display/SMAANode.js';
@@ -45,7 +56,11 @@ function buildOutputNode(scene, camera, chain, aoParameters) {
     if (wantsAo) {
       scenePass.getTexture('normal').type = UnsignedByteType;
       const normalTexture = scenePass.getTextureNode('normal');
-      const aoPass = ao(depth, sample(uvNode => colorToDirection(normalTexture.sample(uvNode))), camera);
+      const aoPass = ao(
+        depth,
+        sample(uvNode => colorToDirection(normalTexture.sample(uvNode))),
+        camera,
+      );
       if (chain.includes('gtao-half')) aoPass.resolutionScale = 0.5;
       aoPass.radius.value = aoParameters.radius;
       aoPass.thickness.value = aoParameters.thickness;
@@ -69,7 +84,13 @@ function buildOutputNode(scene, camera, chain, aoParameters) {
 
 // Switching chains at runtime: the previous chain's nodes are released only after the new chain has
 // rendered once. Disposing them before that left the scene meshes undrawn on WebGPU (tier change bug).
-export function createPostPipeline(renderer, scene, camera, settings, { createPost = r => new PostProcessing(r), modelSize = 1 } = {}) {
+export function createPostPipeline(
+  renderer,
+  scene,
+  camera,
+  settings,
+  { createPost = r => new PostProcessing(r), modelSize = 1 } = {},
+) {
   const aoParameters = aoParametersFor(modelSize);
   const post = createPost(renderer);
   let built;

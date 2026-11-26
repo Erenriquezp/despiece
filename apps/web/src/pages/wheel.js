@@ -4,8 +4,22 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { createModelLoader } from '../engine/model-loader.js';
 import modelUrl from '../../assets/runtime/rueda_delantera.glb?url';
 import {
-  explodedOffsets, partNames, partFunctions, stages as assemblyStages, removalStages, partOffset, wheelParts, snapThreshold,
-  readRecord, beatsRecord, saveRecord, isCompleted, loadProgress, markCompleted, saveProgress, rememberLevel,
+  explodedOffsets,
+  partNames,
+  partFunctions,
+  stages as assemblyStages,
+  removalStages,
+  partOffset,
+  wheelParts,
+  snapThreshold,
+  readRecord,
+  beatsRecord,
+  saveRecord,
+  isCompleted,
+  loadProgress,
+  markCompleted,
+  saveProgress,
+  rememberLevel,
 } from '@taller-moto/assembly-core';
 import { framePart, moveCamera, overviewMinDistance, setCameraView } from '../engine/camera.js';
 import { setupQuiz } from '../features/wheel/quiz.js';
@@ -42,8 +56,28 @@ if (removal) {
 }
 
 const ui = Object.fromEntries(
-  ['scene', 'reset', 'camera', 'reference', 'view-name', 'part-name', 'mode', 'score', 'record', 'count', 'progress', 'stage', 'step-title', 'description', 'steps', 'hint', 'advance', 'undo', 'spin', 'status']
-    .map(id => [id, document.getElementById(id)]),
+  [
+    'scene',
+    'reset',
+    'camera',
+    'reference',
+    'view-name',
+    'part-name',
+    'mode',
+    'score',
+    'record',
+    'count',
+    'progress',
+    'stage',
+    'step-title',
+    'description',
+    'steps',
+    'hint',
+    'advance',
+    'undo',
+    'spin',
+    'status',
+  ].map(id => [id, document.getElementById(id)]),
 );
 const catalog = document.getElementById('catalog');
 const catalogPart = document.getElementById('catalog-part');
@@ -92,7 +126,7 @@ function start(model) {
   model.scale.setScalar(10);
   scene.add(model);
   const grid = new THREE.GridHelper(20, 80, viewerPalette.gridMajor, viewerPalette.gridMinor);
-  grid.position.y = -.59;
+  grid.position.y = -0.59;
   scene.add(grid, new THREE.HemisphereLight(viewerPalette.sky, viewerPalette.ground, 2.2));
   const key = new THREE.DirectionalLight(viewerPalette.key, 3);
   key.position.set(-2, 4, 4);
@@ -105,23 +139,29 @@ function start(model) {
   canvas.setAttribute('aria-describedby', 'view-keyboard');
   canvas.tabIndex = 0;
   ui.scene.append(canvas);
-  const camera = new THREE.PerspectiveCamera(36, 1, .03, 30);
+  const camera = new THREE.PerspectiveCamera(36, 1, 0.03, 30);
   const orbit = new OrbitControls(camera, canvas);
   orbit.enableDamping = true;
   orbit.enablePan = false;
   orbit.minDistance = overviewMinDistance;
   orbit.maxDistance = 9;
-  orbit.maxPolarAngle = Math.PI * .53;
+  orbit.maxPolarAngle = Math.PI * 0.53;
   const invalidate = renderOnDemand(orbit, draw);
 
   const guide = new THREE.Group();
   scene.add(guide);
   const guideMaterial = new THREE.MeshBasicMaterial({
-    color: viewerPalette.guide, transparent: true, opacity: .25, depthWrite: false,
+    color: viewerPalette.guide,
+    transparent: true,
+    opacity: 0.25,
+    depthWrite: false,
     side: THREE.DoubleSide,
   });
   const lineMaterial = new THREE.LineDashedMaterial({
-    color: viewerPalette.guide, dashSize: .045, gapSize: .035, depthTest: false,
+    color: viewerPalette.guide,
+    dashSize: 0.045,
+    gapSize: 0.035,
+    depthTest: false,
   });
 
   const saved = loadProgress(browserStorage, storageSuffix);
@@ -145,8 +185,9 @@ function start(model) {
     return { mesh, rest: mesh.quaternion.clone() };
   });
   const wheelAxis = new THREE.Vector3(0, 0, 1);
-  const explodedVectors = new Map(Object.entries(explodedOffsets)
-    .map(([id, offset]) => [id, new THREE.Vector3(...offset)]));
+  const explodedVectors = new Map(
+    Object.entries(explodedOffsets).map(([id, offset]) => [id, new THREE.Vector3(...offset)]),
+  );
   let quizView = null;
   let quizPart = null;
   const panel = quizStart.parentElement;
@@ -225,7 +266,7 @@ function start(model) {
   function pose(id, progress) {
     const assemblyProgress = removal ? stages.length - progress : progress;
     const offset = new THREE.Vector3(...partOffset(id, assemblyProgress));
-    return origins.get(id).clone().addScaledVector(offset, .1);
+    return origins.get(id).clone().addScaledVector(offset, 0.1);
   }
 
   function place() {
@@ -239,7 +280,7 @@ function start(model) {
       const catalogHighlight = id === inspected;
       const active = !quizView && (catalogHighlight || (!preview && (!challenge || hints) && activeIds().includes(id)));
       mesh.material.emissive.setHex(active ? viewerPalette.selection : 0x000000);
-      mesh.material.emissiveIntensity = active ? .23 : 0;
+      mesh.material.emissiveIntensity = active ? 0.23 : 0;
     }
     invalidate();
   }
@@ -283,27 +324,39 @@ function start(model) {
       isolatePart.disabled = true;
       frameButton.disabled = true;
     }
-    saveProgress(browserStorage, { step, amount: drag?.initial ?? amount, hints, challenge, attempts, assisted }, storageSuffix);
+    saveProgress(
+      browserStorage,
+      { step, amount: drag?.initial ?? amount, hints, challenge, attempts, assisted },
+      storageSuffix,
+    );
     const current = stages[step];
     continueLink.hidden = Boolean(current);
     ui.progress.value = step;
     ui.count.textContent = `${step} / ${stages.length}`;
-    ui.stage.textContent = current ? `PASO ${String(step + 1).padStart(2, '0')}`
-      : removal ? 'DESMONTAJE COMPLETO' : 'MONTAJE COMPLETO';
+    ui.stage.textContent = current
+      ? `PASO ${String(step + 1).padStart(2, '0')}`
+      : removal
+        ? 'DESMONTAJE COMPLETO'
+        : 'MONTAJE COMPLETO';
     const reveal = !challenge || hints;
-    ui['step-title'].textContent = current ? (reveal ? current.title : 'Elige la siguiente pieza')
-      : removal ? 'Rueda desmontada' : 'Rueda instalada';
+    ui['step-title'].textContent = current
+      ? reveal
+        ? current.title
+        : 'Elige la siguiente pieza'
+      : removal
+        ? 'Rueda desmontada'
+        : 'Rueda instalada';
     ui.description.textContent = current
-      ? (reveal ? current.detail : removal
-        ? 'Identifica qué pieza sigue y sepárala del conjunto.'
-        : 'Identifica qué pieza sigue y arrástrala hasta su encaje.')
+      ? reveal
+        ? current.detail
+        : removal
+          ? 'Identifica qué pieza sigue y sepárala del conjunto.'
+          : 'Identifica qué pieza sigue y arrástrala hasta su encaje.'
       : 'Gira el conjunto para revisar el resultado o vuelve a jugar.';
     ui.score.hidden = !challenge;
     ui.score.textContent = `Intentos: ${attempts} · Ayudas: ${assisted}`;
     ui.record.hidden = !challenge || !record;
-    ui.record.textContent = record
-      ? `Mejor reto · ${record.attempts} intentos · ${record.assists} ayudas`
-      : '';
+    ui.record.textContent = record ? `Mejor reto · ${record.attempts} intentos · ${record.assists} ayudas` : '';
     ui.status.textContent = message;
     ui.hint.hidden = !current;
     ui.hint.disabled = preview;
@@ -361,22 +414,27 @@ function start(model) {
     } else {
       amount = 0;
       place();
-      updateUi(removal ? 'Aleja más la pieza antes de soltarla.' : 'Acerca más la pieza al encaje y vuelve a soltarla.');
+      updateUi(
+        removal ? 'Aleja más la pieza antes de soltarla.' : 'Acerca más la pieza al encaje y vuelve a soltarla.',
+      );
     }
   }
 
   function pointer(event) {
     const bounds = canvas.getBoundingClientRect();
     return new THREE.Vector2(
-      (event.clientX - bounds.left) / bounds.width * 2 - 1,
-      1 - (event.clientY - bounds.top) / bounds.height * 2,
+      ((event.clientX - bounds.left) / bounds.width) * 2 - 1,
+      1 - ((event.clientY - bounds.top) / bounds.height) * 2,
     );
   }
 
   function pick(position) {
     scene.updateMatrixWorld(true);
     ray.setFromCamera(position, camera);
-    return ray.intersectObjects(meshes.filter(mesh => mesh.visible), false)[0];
+    return ray.intersectObjects(
+      meshes.filter(mesh => mesh.visible),
+      false,
+    )[0];
   }
 
   function namePart(mesh) {
@@ -385,29 +443,33 @@ function start(model) {
     label.textContent = label.hidden ? '' : partNames[mesh.name];
   }
 
-  canvas.addEventListener('pointerdown', event => {
-    if (preview || drag || !event.isPrimary || event.button !== 0 || !stages[step]) return;
-    const position = pointer(event);
-    const hit = pick(position);
-    namePart(hit?.object);
-    if (!hit) return;
-    if (!activeIds().includes(hit.object.name)) {
-      selection = { id: event.pointerId, step, x: event.clientX, y: event.clientY };
-      return;
-    }
-    const endpoint = hit.point.clone().addScaledVector(new THREE.Vector3(...stages[step].offset), -(1 - amount));
-    const delta = endpoint.project(camera).sub(hit.point.clone().project(camera));
-    const direction = new THREE.Vector2(delta.x, delta.y);
-    if (direction.lengthSq() < .0001) {
-      ui.status.textContent = 'Gira la vista para ver el recorrido de la pieza.';
-      return;
-    }
-    event.stopImmediatePropagation();
-    drag = { id: event.pointerId, position, direction, initial: amount };
-    canvas.setPointerCapture(event.pointerId);
-    canvas.classList.add('dragging');
-    orbit.enabled = false;
-  }, { capture: true });
+  canvas.addEventListener(
+    'pointerdown',
+    event => {
+      if (preview || drag || !event.isPrimary || event.button !== 0 || !stages[step]) return;
+      const position = pointer(event);
+      const hit = pick(position);
+      namePart(hit?.object);
+      if (!hit) return;
+      if (!activeIds().includes(hit.object.name)) {
+        selection = { id: event.pointerId, step, x: event.clientX, y: event.clientY };
+        return;
+      }
+      const endpoint = hit.point.clone().addScaledVector(new THREE.Vector3(...stages[step].offset), -(1 - amount));
+      const delta = endpoint.project(camera).sub(hit.point.clone().project(camera));
+      const direction = new THREE.Vector2(delta.x, delta.y);
+      if (direction.lengthSq() < 0.0001) {
+        ui.status.textContent = 'Gira la vista para ver el recorrido de la pieza.';
+        return;
+      }
+      event.stopImmediatePropagation();
+      drag = { id: event.pointerId, position, direction, initial: amount };
+      canvas.setPointerCapture(event.pointerId);
+      canvas.classList.add('dragging');
+      orbit.enabled = false;
+    },
+    { capture: true },
+  );
 
   canvas.addEventListener('pointermove', event => {
     if (drag?.id !== event.pointerId) {
@@ -463,7 +525,7 @@ function start(model) {
       return;
     }
     if (challenge && amount === 0) assisted++;
-    amount = Math.min(1, amount + .34);
+    amount = Math.min(1, amount + 0.34);
     if (amount >= snapThreshold) settle();
     else {
       place();
@@ -567,13 +629,11 @@ function start(model) {
   guide.visible = hints;
   place();
   rebuildGuide();
-  updateUi(saved && step < stages.length && (step > 0 || amount > 0 || attempts > 0)
-    ? 'Partida recuperada.'
-    : '');
+  updateUi(saved && step < stages.length && (step > 0 || amount > 0 || attempts > 0) ? 'Partida recuperada.' : '');
   function draw(time) {
     if (spinning) {
       if (lastSpinFrame !== null) {
-        const seconds = Math.min((time - lastSpinFrame) / 1000, .05);
+        const seconds = Math.min((time - lastSpinFrame) / 1000, 0.05);
         for (const { mesh } of spinningParts) mesh.rotateOnWorldAxis(wheelAxis, seconds * Math.PI);
       }
       lastSpinFrame = time;

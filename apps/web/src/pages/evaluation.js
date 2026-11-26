@@ -2,10 +2,21 @@ import { correctAnswer, evaluationBest, questions, saveEvaluationBest } from '@t
 import { browserStorage } from '../storage.js';
 import { createEvaluationView } from '../features/evaluation/evaluation-view.js';
 
-const ui = Object.fromEntries([
-  'scene', 'system-name', 'camera', 'count', 'progress', 'question-title', 'question-prompt',
-  'answers', 'evaluation-feedback', 'review', 'next',
-].map(id => [id, document.getElementById(id)]));
+const ui = Object.fromEntries(
+  [
+    'scene',
+    'system-name',
+    'camera',
+    'count',
+    'progress',
+    'question-title',
+    'question-prompt',
+    'answers',
+    'evaluation-feedback',
+    'review',
+    'next',
+  ].map(id => [id, document.getElementById(id)]),
+);
 let index = 0;
 let results = [];
 let best = evaluationBest(browserStorage);
@@ -53,15 +64,18 @@ function showQuestion() {
   ui['question-title'].focus();
   ui.camera.disabled = true;
   setModelLabel(viewer ? 'CARGANDO MODELO' : 'RESPONDE DESDE EL PANEL');
-  viewer?.show(question.system).then(name => {
-    if (asking !== index || showingResult || !name) return;
-    setModelLabel(name);
-    ui.camera.disabled = false;
-    reveal(question);
-  }).catch(error => {
-    console.warn(error);
-    if (asking === index && !showingResult) setModelLabel('RESPONDE DESDE EL PANEL');
-  });
+  viewer
+    ?.show(question.system)
+    .then(name => {
+      if (asking !== index || showingResult || !name) return;
+      setModelLabel(name);
+      ui.camera.disabled = false;
+      reveal(question);
+    })
+    .catch(error => {
+      console.warn(error);
+      if (asking === index && !showingResult) setModelLabel('RESPONDE DESDE EL PANEL');
+    });
 }
 
 function answer(selection) {

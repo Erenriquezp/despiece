@@ -1,11 +1,27 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { DOWNGRADE_THRESHOLD_MS, tierSettings, initialTier, effectivePixelRatio, percentile, createTierController } from '../src/engine/render/quality-tiers.js';
+import {
+  DOWNGRADE_THRESHOLD_MS,
+  tierSettings,
+  initialTier,
+  effectivePixelRatio,
+  percentile,
+  createTierController,
+} from '../src/engine/render/quality-tiers.js';
 
 test('tierSettings returns the spec table', () => {
-  assert.deepEqual({ ...tierSettings('high') }, { dprCap: 2, ao: 'half', aa: 'traa', shadowMapSize: 2048, dof: 'showroom' });
-  assert.deepEqual({ ...tierSettings('balanced') }, { dprCap: 1, ao: 'half', aa: 'traa', shadowMapSize: 2048, dof: 'showroom' });
-  assert.deepEqual({ ...tierSettings('medium') }, { dprCap: 1.5, ao: 'half', aa: 'smaa', shadowMapSize: 1024, dof: 'off' });
+  assert.deepEqual(
+    { ...tierSettings('high') },
+    { dprCap: 2, ao: 'half', aa: 'traa', shadowMapSize: 2048, dof: 'showroom' },
+  );
+  assert.deepEqual(
+    { ...tierSettings('balanced') },
+    { dprCap: 1, ao: 'half', aa: 'traa', shadowMapSize: 2048, dof: 'showroom' },
+  );
+  assert.deepEqual(
+    { ...tierSettings('medium') },
+    { dprCap: 1.5, ao: 'half', aa: 'smaa', shadowMapSize: 1024, dof: 'off' },
+  );
   assert.deepEqual({ ...tierSettings('low') }, { dprCap: 1, ao: 'off', aa: 'fxaa', shadowMapSize: 0, dof: 'off' });
   assert.ok(Object.isFrozen(tierSettings('high')));
 });

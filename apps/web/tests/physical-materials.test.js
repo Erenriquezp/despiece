@@ -36,7 +36,10 @@ test('unknown slot ids are rejected', () => {
 
 test('applySlots skips AO on meshes without color attribute', () => {
   const withColor = new BoxGeometry();
-  withColor.setAttribute('color', new BufferAttribute(new Float32Array(withColor.attributes.position.count * 3).fill(0.8), 3));
+  withColor.setAttribute(
+    'color',
+    new BufferAttribute(new Float32Array(withColor.attributes.position.count * 3).fill(0.8), 3),
+  );
   const source = () => new MeshStandardMaterial({ name: 'Referencia | rojo' });
   const a = new Mesh(withColor, source());
   const b = new Mesh(new BoxGeometry(), source());

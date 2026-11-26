@@ -9,9 +9,9 @@ import { moveCamera } from '../../engine/camera.js';
 import { renderOnDemand } from '../../engine/render-on-demand.js';
 
 const systems = {
-  wheel: { url: wheel, name: 'RUEDA DELANTERA', scale: 13, target: [.1, .45, 0], camera: [1.3, .9, 3.5] },
-  drive: { url: drive, name: 'TRANSMISIÓN', scale: 14, target: [.05, .08, 0], camera: [.75, .95, 3.35] },
-  suspension: { url: suspension, name: 'SUSPENSIÓN', scale: 18, target: [0, .04, 0], camera: [-1.35, .77, 3.06] },
+  wheel: { url: wheel, name: 'RUEDA DELANTERA', scale: 13, target: [0.1, 0.45, 0], camera: [1.3, 0.9, 3.5] },
+  drive: { url: drive, name: 'TRANSMISIÓN', scale: 14, target: [0.05, 0.08, 0], camera: [0.75, 0.95, 3.35] },
+  suspension: { url: suspension, name: 'SUSPENSIÓN', scale: 18, target: [0, 0.04, 0], camera: [-1.35, 0.77, 3.06] },
 };
 
 export function createEvaluationView(container, onPick) {
@@ -22,7 +22,7 @@ export function createEvaluationView(container, onPick) {
   light.position.set(-2, 4, 4);
   scene.add(light);
   const grid = new THREE.GridHelper(12, 48, viewerPalette.gridMajor, viewerPalette.gridMinor);
-  grid.position.y = -.78;
+  grid.position.y = -0.78;
   scene.add(grid);
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -31,13 +31,13 @@ export function createEvaluationView(container, onPick) {
   canvas.setAttribute('aria-label', 'Modelo de la evaluación');
   canvas.setAttribute('aria-describedby', 'view-keyboard');
   container.append(canvas);
-  const camera = new THREE.PerspectiveCamera(38, 1, .02, 25);
+  const camera = new THREE.PerspectiveCamera(38, 1, 0.02, 25);
   const orbit = new OrbitControls(camera, canvas);
   orbit.enableDamping = true;
   orbit.enablePan = false;
-  orbit.minDistance = .65;
+  orbit.minDistance = 0.65;
   orbit.maxDistance = 9;
-  orbit.maxPolarAngle = Math.PI * .55;
+  orbit.maxPolarAngle = Math.PI * 0.55;
   const ray = new THREE.Raycaster();
   const loader = createModelLoader();
   const cached = new Map();
@@ -75,23 +75,28 @@ export function createEvaluationView(container, onPick) {
     const version = pending;
     const next = systems[id];
     if (!cached.has(id)) {
-      const load = loader.loadAsync(next.url).then(({ scene: model }) => {
-        model.scale.setScalar(next.scale);
-        model.traverse(part => {
-          if (part.isMesh) part.material = part.material.clone();
+      const load = loader
+        .loadAsync(next.url)
+        .then(({ scene: model }) => {
+          model.scale.setScalar(next.scale);
+          model.traverse(part => {
+            if (part.isMesh) part.material = part.material.clone();
+          });
+          return model;
+        })
+        .catch(error => {
+          cached.delete(id);
+          throw error;
         });
-        return model;
-      }).catch(error => {
-        cached.delete(id);
-        throw error;
-      });
       cached.set(id, load);
     }
     const model = await cached.get(id);
     if (version !== pending) return null;
     system = next;
     visible = model;
-    visible.traverse(part => { if (part.isMesh) part.material.emissive.setHex(0); });
+    visible.traverse(part => {
+      if (part.isMesh) part.material.emissive.setHex(0);
+    });
     scene.add(visible);
     center();
     return system.name;
@@ -101,7 +106,7 @@ export function createEvaluationView(container, onPick) {
       const part = visible?.getObjectByName(id);
       if (part?.isMesh) {
         part.material.emissive.setHex(viewerPalette.selection);
-        part.material.emissiveIntensity = .34;
+        part.material.emissiveIntensity = 0.34;
       }
     }
     invalidate();
@@ -115,15 +120,19 @@ export function createEvaluationView(container, onPick) {
   canvas.addEventListener('pointerdown', event => {
     if (event.isPrimary && event.button === 0) pointerStart = event;
   });
-  canvas.addEventListener('pointercancel', () => { pointerStart = null; });
+  canvas.addEventListener('pointercancel', () => {
+    pointerStart = null;
+  });
   canvas.addEventListener('pointerup', event => {
     if (pointerStart?.pointerId !== event.pointerId) return;
     const distance = Math.hypot(event.clientX - pointerStart.clientX, event.clientY - pointerStart.clientY);
     pointerStart = null;
     if (distance > 5 || !visible) return;
     const rect = canvas.getBoundingClientRect();
-    const pointer = new THREE.Vector2(2 * (event.clientX - rect.left) / rect.width - 1,
-      1 - 2 * (event.clientY - rect.top) / rect.height);
+    const pointer = new THREE.Vector2(
+      (2 * (event.clientX - rect.left)) / rect.width - 1,
+      1 - (2 * (event.clientY - rect.top)) / rect.height,
+    );
     scene.updateMatrixWorld(true);
     ray.setFromCamera(pointer, camera);
     const hit = ray.intersectObject(visible, true)[0];

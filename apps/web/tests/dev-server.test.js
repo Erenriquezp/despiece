@@ -18,9 +18,25 @@ test('restricted development serves all entry module graphs and denies private f
   try {
     await server.listen();
     const origin = `http://127.0.0.1:${server.httpServer.address().port}`;
-    const queue = ['/src/pages/wheel.js', '/src/pages/transmission.js', '/src/pages/suspension.js', '/src/pages/evaluation.js', '/src/pages/workshop.js', '/src/pages/bike.js', '/src/pages/lookdev.js'];
+    const queue = [
+      '/src/pages/wheel.js',
+      '/src/pages/transmission.js',
+      '/src/pages/suspension.js',
+      '/src/pages/evaluation.js',
+      '/src/pages/workshop.js',
+      '/src/pages/bike.js',
+      '/src/pages/lookdev.js',
+    ];
     const visited = new Set();
-    for (const page of ['index.html', 'transmision.html', 'suspension.html', 'evaluacion.html', 'taller.html', 'moto.html', 'lookdev.html']) {
+    for (const page of [
+      'index.html',
+      'transmision.html',
+      'suspension.html',
+      'evaluacion.html',
+      'taller.html',
+      'moto.html',
+      'lookdev.html',
+    ]) {
       const response = await fetch(`${origin}/${page}`);
       assert.equal(response.status, 200, page);
       const html = await response.text();
@@ -28,12 +44,16 @@ test('restricted development serves all entry module graphs and denies private f
       const head = html.match(/<head>([\s\S]*?)<\/head>/)?.[1];
       assert.ok(head, page);
       const stylesheet = page === 'lookdev.html' ? 'lookdev' : 'main';
-      assert.match(head, new RegExp(`<link rel="stylesheet" href="(?:\\./|/)src/styles/${stylesheet}\\.css">`), `CSS must load before JS: ${page}`);
+      assert.match(
+        head,
+        new RegExp(`<link rel="stylesheet" href="(?:\\./|/)src/styles/${stylesheet}\\.css">`),
+        `CSS must load before JS: ${page}`,
+      );
     }
     const stylesheet = await fetch(origin + '/src/styles/main.css', { headers: { Accept: 'text/css' } });
     assert.equal(stylesheet.status, 200);
     assert.match(stylesheet.headers.get('content-type'), /text\/css/);
-    assert.match(await stylesheet.text(), /:root\{/);
+    assert.match(await stylesheet.text(), /:root\s*\{/);
     while (queue.length) {
       const route = queue.shift();
       if (visited.has(route)) continue;
@@ -45,7 +65,13 @@ test('restricted development serves all entry module graphs and denies private f
       const imports = [];
       const walk = node => {
         if (!node || typeof node !== 'object') return;
-        if (['ImportDeclaration', 'ExportNamedDeclaration', 'ExportAllDeclaration', 'ImportExpression'].includes(node.type) && typeof node.source?.value === 'string') imports.push(node.source.value);
+        if (
+          ['ImportDeclaration', 'ExportNamedDeclaration', 'ExportAllDeclaration', 'ImportExpression'].includes(
+            node.type,
+          ) &&
+          typeof node.source?.value === 'string'
+        )
+          imports.push(node.source.value);
         for (const value of Object.values(node)) {
           if (Array.isArray(value)) value.forEach(walk);
           else if (value && typeof value === 'object') walk(value);
@@ -53,7 +79,10 @@ test('restricted development serves all entry module graphs and denies private f
       };
       walk(parseAst(text));
       for (const specifier of imports) {
-        assert.ok(specifier.startsWith('/') || specifier.startsWith('.'), `Unresolved dependency ${specifier} in ${route}`);
+        assert.ok(
+          specifier.startsWith('/') || specifier.startsWith('.'),
+          `Unresolved dependency ${specifier} in ${route}`,
+        );
         const url = new URL(specifier, origin + route);
         assert.equal(url.origin, origin);
         queue.push(url.pathname + url.search);

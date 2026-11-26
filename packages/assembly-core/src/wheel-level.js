@@ -1,15 +1,40 @@
 ﻿/** @type {{id: keyof typeof removalSteps, title: string, detail: string, offset: number[]}[]} */
 export const stages = [
-  { id: 'rin', title: 'Encaja el rin', detail: 'Desliza el rin hasta el centro del neumático.', offset: [-1.05, .13, .05] },
-  { id: 'eje', title: 'Inserta el eje', detail: 'Lleva el eje al centro de la rueda.', offset: [-.45, -.50, .55] },
-  { id: 'separador_izquierdo', title: 'Coloca el primer separador', detail: 'Desliza el separador hasta su lado del eje.', offset: [-.35, .35, .45] },
-  { id: 'separador_derecho', title: 'Coloca el segundo separador', detail: 'Completa el otro extremo del eje.', offset: [.36, .44, -.40] },
-  { id: 'rueda', title: 'Acopla la rueda', detail: 'Mueve el conjunto de rueda y eje hasta la horquilla.', offset: [-.95, 0, 0] },
-  { id: 'seguro', title: 'Coloca el seguro', detail: 'Cierra el montaje en el extremo exterior del eje.', offset: [.45, -.34, .50] },
+  {
+    id: 'rin',
+    title: 'Encaja el rin',
+    detail: 'Desliza el rin hasta el centro del neumático.',
+    offset: [-1.05, 0.13, 0.05],
+  },
+  { id: 'eje', title: 'Inserta el eje', detail: 'Lleva el eje al centro de la rueda.', offset: [-0.45, -0.5, 0.55] },
+  {
+    id: 'separador_izquierdo',
+    title: 'Coloca el primer separador',
+    detail: 'Desliza el separador hasta su lado del eje.',
+    offset: [-0.35, 0.35, 0.45],
+  },
+  {
+    id: 'separador_derecho',
+    title: 'Coloca el segundo separador',
+    detail: 'Completa el otro extremo del eje.',
+    offset: [0.36, 0.44, -0.4],
+  },
+  {
+    id: 'rueda',
+    title: 'Acopla la rueda',
+    detail: 'Mueve el conjunto de rueda y eje hasta la horquilla.',
+    offset: [-0.95, 0, 0],
+  },
+  {
+    id: 'seguro',
+    title: 'Coloca el seguro',
+    detail: 'Cierra el montaje en el extremo exterior del eje.',
+    offset: [0.45, -0.34, 0.5],
+  },
 ];
 
 export const wheelParts = ['neumatico', ...stages.slice(0, 4).map(step => step.id)];
-export const snapThreshold = .88;
+export const snapThreshold = 0.88;
 
 const removalSteps = {
   seguro: ['Retira el seguro', 'Desliza el seguro hacia fuera del eje.'],
@@ -20,10 +45,13 @@ const removalSteps = {
   rin: ['Separa el rin', 'Retira el rin del neumático.'],
 };
 
-export const removalStages = stages.slice().reverse().map(({ id, offset }) => {
-  const [title, detail] = removalSteps[id];
-  return { id, title, detail, offset: offset.map(value => -value) };
-});
+export const removalStages = stages
+  .slice()
+  .reverse()
+  .map(({ id, offset }) => {
+    const [title, detail] = removalSteps[id];
+    return { id, title, detail, offset: offset.map(value => -value) };
+  });
 
 // The same pose function drives both directions, including the wheel as a group.
 /**
@@ -32,7 +60,7 @@ export const removalStages = stages.slice().reverse().map(({ id, offset }) => {
  */
 export function partOffset(id, assemblyProgress) {
   const wheelTravel = Math.max(0, Math.min(1, assemblyProgress - 4));
-  const wheelShift = wheelParts.includes(id) ? -.95 * (1 - wheelTravel) : 0;
+  const wheelShift = wheelParts.includes(id) ? -0.95 * (1 - wheelTravel) : 0;
   const index = stages.findIndex(stage => stage.id === id);
   if (index === -1) return [wheelShift, 0, 0];
   const remaining = Math.max(0, Math.min(1, index + 1 - assemblyProgress));
@@ -62,11 +90,11 @@ export const partFunctions = {
 
 // Distances are in viewer units. The stack separates along the GLB's Z axis.
 export const explodedOffsets = {
-  neumatico: [0, 0, -.74],
-  rin: [0, 0, -.34],
-  eje: [0, 0, .18],
-  separador_derecho: [0, 0, -.13],
-  separador_izquierdo: [0, 0, .47],
-  horquilla: [.53, .22, 0],
-  seguro: [0, 0, .74],
+  neumatico: [0, 0, -0.74],
+  rin: [0, 0, -0.34],
+  eje: [0, 0, 0.18],
+  separador_derecho: [0, 0, -0.13],
+  separador_izquierdo: [0, 0, 0.47],
+  horquilla: [0.53, 0.22, 0],
+  seguro: [0, 0, 0.74],
 };

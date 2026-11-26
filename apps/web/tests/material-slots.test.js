@@ -20,14 +20,26 @@ test('rubber has no clearcoat', () => {
 });
 
 test('slots match the spec table', () => {
-  assert.deepEqual(Object.keys(MATERIAL_SLOTS).sort(),
-    ['absBlack', 'absBlue', 'absDarkGrey', 'absLightGrey', 'absRed', 'chain', 'rubber', 'steel']);
+  assert.deepEqual(Object.keys(MATERIAL_SLOTS).sort(), [
+    'absBlack',
+    'absBlue',
+    'absDarkGrey',
+    'absLightGrey',
+    'absRed',
+    'chain',
+    'rubber',
+    'steel',
+  ]);
   const red = MATERIAL_SLOTS.absRed;
-  assert.deepEqual([red.color, red.metalness, red.roughness, red.clearcoat, red.clearcoatRoughness, red.roughnessJitter],
-    ['#B5121B', 0, 0.28, 0.35, 0.15, 0.04]);
+  assert.deepEqual(
+    [red.color, red.metalness, red.roughness, red.clearcoat, red.clearcoatRoughness, red.roughnessJitter],
+    ['#B5121B', 0, 0.28, 0.35, 0.15, 0.04],
+  );
   const steel = MATERIAL_SLOTS.steel;
-  assert.deepEqual([steel.color, steel.metalness, steel.roughness, steel.anisotropy, steel.roughnessJitter],
-    ['#8C939B', 1, 0.32, 0.3, 0.03]);
+  assert.deepEqual(
+    [steel.color, steel.metalness, steel.roughness, steel.anisotropy, steel.roughnessJitter],
+    ['#8C939B', 1, 0.32, 0.3, 0.03],
+  );
   assert.equal(MATERIAL_SLOTS.rubber.roughnessJitter, 0.06);
   for (const slot of Object.values(MATERIAL_SLOTS)) assert.ok(slot.noiseScale > 0);
 });
@@ -38,7 +50,10 @@ test('all materials in moto_completa.glb map to a slot without warnings', async 
   const slots = materials.map(material => slotForSourceMaterial(material.name, message => warnings.push(message)));
   assert.deepEqual(warnings, []);
   assert.equal(new Set(slots).size, 8, 'each of the 8 source materials gets its own slot');
-  assert.equal(slotForSourceMaterial('Referencia | goma negra', () => {}), 'rubber');
+  assert.equal(
+    slotForSourceMaterial('Referencia | goma negra', () => {}),
+    'rubber',
+  );
 });
 
 test('unknown names fall back and warn once', () => {

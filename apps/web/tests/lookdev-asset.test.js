@@ -8,7 +8,11 @@ const readGlb = async name => {
   const bytes = await readFile(new URL(name, runtime));
   return { bytes, json: JSON.parse(bytes.toString('utf8', 20, 20 + bytes.readUInt32LE(12)).trim()) };
 };
-const meshNodeNames = json => json.nodes.filter(node => node.mesh !== undefined).map(node => node.name).sort();
+const meshNodeNames = json =>
+  json.nodes
+    .filter(node => node.mesh !== undefined)
+    .map(node => node.name)
+    .sort();
 
 test('lookdev asset carries vertex AO on every primitive', async () => {
   const baked = await readGlb('moto_completa_ao.glb');
@@ -24,12 +28,18 @@ test('lookdev asset carries vertex AO on every primitive', async () => {
   assert.ok(baked.bytes.length <= 5 * 1024 * 1024, 'look-dev asset must stay under 5 MB');
 
   const { bytes } = baked;
-  const model = await createModelLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), '');
+  const model = await createModelLoader().parseAsync(
+    bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength),
+    '',
+  );
   let colored = 0;
   model.scene.traverse(object => {
     if (!object.isMesh) return;
     if (object.geometry.attributes.color) colored++;
     object.geometry.dispose();
   });
-  assert.equal(colored, baked.json.meshes.reduce((sum, mesh) => sum + mesh.primitives.length, 0));
+  assert.equal(
+    colored,
+    baked.json.meshes.reduce((sum, mesh) => sum + mesh.primitives.length, 0),
+  );
 });

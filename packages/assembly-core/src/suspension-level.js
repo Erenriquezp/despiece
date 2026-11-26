@@ -1,13 +1,14 @@
 /** @typedef {import('./storage-port.js').StoragePort} StoragePort */
 export const springs = [
-  { id: 'resorte_izquierdo', support: 'pata_izquierda', label: 'Izquierdo', offset: [-.65, .18, .22] },
-  { id: 'resorte_derecho', support: 'pata_derecha', label: 'Derecho', offset: [.72, .26, .28] },
+  { id: 'resorte_izquierdo', support: 'pata_izquierda', label: 'Izquierdo', offset: [-0.65, 0.18, 0.22] },
+  { id: 'resorte_derecho', support: 'pata_derecha', label: 'Derecho', offset: [0.72, 0.26, 0.28] },
 ];
 
 const key = 'taller-moto:suspension:montaje:v1';
 export const suspensionComplete = (1 << springs.length) - 1;
 /** @type {(value: unknown) => value is number} */
-export const validSuspension = value => typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= suspensionComplete;
+export const validSuspension = value =>
+  typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= suspensionComplete;
 /** @type {(mount: number, side: number) => boolean} */
 export const hasSpring = (mount, side) => Boolean(mount & (1 << side));
 /** @type {(mount: number) => number} */

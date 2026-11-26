@@ -1,7 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  advanceFrame, describeRenderTarget, measureThroughput, passKeyOf, passesOfLastFrame, profileFrames, summarizeFrames,
+  advanceFrame,
+  describeRenderTarget,
+  measureThroughput,
+  passKeyOf,
+  passesOfLastFrame,
+  profileFrames,
+  summarizeFrames,
 } from '../src/engine/render/gpu-profiler.js';
 
 function fakeDevice(validationError = null) {
@@ -13,8 +19,23 @@ function fakeDevice(validationError = null) {
 }
 
 function fakeFrameState() {
-  const nodeFrame = { frameId: 0, update() { this.frameId++; } };
-  return { _nodes: { nodeFrame }, info: { autoReset: true, frame: 0, resets: 0, reset() { this.resets++; } } };
+  const nodeFrame = {
+    frameId: 0,
+    update() {
+      this.frameId++;
+    },
+  };
+  return {
+    _nodes: { nodeFrame },
+    info: {
+      autoReset: true,
+      frame: 0,
+      resets: 0,
+      reset() {
+        this.resets++;
+      },
+    },
+  };
 }
 
 test('advanceFrame mirrors the three animation loop', () => {
@@ -30,9 +51,12 @@ test('profileFrames skips resolves that return no fresh passes', async () => {
   const pool = { timestamps: new Map() };
   let resolves = 0;
   const backend = {
-    isWebGPUBackend: true, trackTimestamp: true, timestampQueryPool: { render: pool },
+    isWebGPUBackend: true,
+    trackTimestamp: true,
+    timestampQueryPool: { render: pool },
     device: fakeDevice(),
-    beginRender() {}, get: () => ({}),
+    beginRender() {},
+    get: () => ({}),
   };
   const renderer = {
     backend,
@@ -63,21 +87,38 @@ test('passesOfLastFrame keeps the newest frame in submission order', () => {
     ['c:1:9:f8', 10],
   ]);
   assert.deepEqual(passesOfLastFrame(timestamps), [
-    { pass: '1:3', ms: 1.25 }, { pass: '2:5', ms: 4 }, { pass: '3:5', ms: 0.5 },
+    { pass: '1:3', ms: 1.25 },
+    { pass: '2:5', ms: 4 },
+    { pass: '3:5', ms: 0.5 },
   ]);
 });
 
 test('summarizeFrames excludes the canvas pass from the offscreen total', () => {
-  const labels = new Map([['1:1', 'shadow 2048×2048'], ['2:2', 'scene 800×600 mrt3'], ['3:3', 'canvas']]);
-  const frame = (a, b, c) => ({ passes: [{ pass: '1:1', ms: a }, { pass: '2:2', ms: b }, { pass: '3:3', ms: c }] });
+  const labels = new Map([
+    ['1:1', 'shadow 2048×2048'],
+    ['2:2', 'scene 800×600 mrt3'],
+    ['3:3', 'canvas'],
+  ]);
+  const frame = (a, b, c) => ({
+    passes: [
+      { pass: '1:1', ms: a },
+      { pass: '2:2', ms: b },
+      { pass: '3:3', ms: c },
+    ],
+  });
   const summary = summarizeFrames([frame(2, 8, 100), frame(4, 10, 3), frame(3, 9, 50), frame(5, 15, 1)], labels);
   assert.equal(summary.frames, 4);
   assert.equal(summary.medianMs, 13);
   assert.equal(summary.p75Ms, 14);
   assert.equal(summary.canvasMedianMs, 26.5);
-  assert.deepEqual(summary.passes.map(pass => [pass.pass, pass.label, pass.medianMs]), [
-    ['1:1', 'shadow 2048×2048', 3.5], ['2:2', 'scene 800×600 mrt3', 9.5], ['3:3', 'canvas', 26.5],
-  ]);
+  assert.deepEqual(
+    summary.passes.map(pass => [pass.pass, pass.label, pass.medianMs]),
+    [
+      ['1:1', 'shadow 2048×2048', 3.5],
+      ['2:2', 'scene 800×600 mrt3', 9.5],
+      ['3:3', 'canvas', 26.5],
+    ],
+  );
 });
 
 test('summarizeFrames rejects an empty sample', () => {
@@ -86,12 +127,18 @@ test('summarizeFrames rejects an empty sample', () => {
 
 test('describeRenderTarget names the canvas and offscreen targets', () => {
   assert.equal(describeRenderTarget(null), 'canvas');
-  assert.equal(describeRenderTarget({ width: 4, height: 2, texture: { name: 'output' }, textures: [{}, {}] }), 'output 4×2 mrt2');
+  assert.equal(
+    describeRenderTarget({ width: 4, height: 2, texture: { name: 'output' }, textures: [{}, {}] }),
+    'output 4×2 mrt2',
+  );
 });
 
 test('profileFrames refuses renderers without timestamp tracking', async () => {
   const renderer = { backend: { isWebGPUBackend: true, trackTimestamp: false, timestampQueryPool: { render: {} } } };
-  await assert.rejects(profileFrames(renderer, () => {}), /trackTimestamp/);
+  await assert.rejects(
+    profileFrames(renderer, () => {}),
+    /trackTimestamp/,
+  );
 });
 
 test('profileFrames samples one frame at a time, labels passes and restores the backend', async () => {
@@ -106,7 +153,12 @@ test('profileFrames samples one frame at a time, labels passes and restores the 
     }
   }
   const device = fakeDevice();
-  const backend = Object.assign(new Backend(), { isWebGPUBackend: true, trackTimestamp: true, device, timestampQueryPool: { render: pool } });
+  const backend = Object.assign(new Backend(), {
+    isWebGPUBackend: true,
+    trackTimestamp: true,
+    device,
+    timestampQueryPool: { render: pool },
+  });
   const renderer = {
     backend,
     ...fakeFrameState(),
@@ -120,7 +172,10 @@ test('profileFrames samples one frame at a time, labels passes and restores the 
   const screen = { id: 2, renderTarget: null };
   const renderFrame = () => {
     frame++;
-    for (const [call, context] of [[1, shadow], [2, screen]]) {
+    for (const [call, context] of [
+      [1, shadow],
+      [2, screen],
+    ]) {
       backend.get(context).timestampUID = `r:${call}:${context.id}:f${frame}`;
       backend.beginRender(context);
     }
@@ -131,7 +186,13 @@ test('profileFrames samples one frame at a time, labels passes and restores the 
   assert.equal(summary.frames, 3);
   assert.equal(summary.medianMs, 2);
   assert.equal(summary.canvasMedianMs, 3);
-  assert.deepEqual(summary.passes.map(pass => [pass.label, pass.count]), [['shadow 8×8', 3], ['canvas', 3]]);
+  assert.deepEqual(
+    summary.passes.map(pass => [pass.label, pass.count]),
+    [
+      ['shadow 8×8', 3],
+      ['canvas', 3],
+    ],
+  );
   assert.equal(Object.hasOwn(backend, 'beginRender'), false);
   assert.equal(renderer._nodes.nodeFrame.frameId, frame, 'every profiled render runs in a new three frame');
 });
@@ -156,14 +217,22 @@ test('measureThroughput reports the median per-frame time of back-to-back batche
 test('profileFrames reports a WebGPU validation error instead of timings', async () => {
   const pool = { timestamps: new Map() };
   const backend = {
-    isWebGPUBackend: true, trackTimestamp: true, timestampQueryPool: { render: pool },
+    isWebGPUBackend: true,
+    trackTimestamp: true,
+    timestampQueryPool: { render: pool },
     device: fakeDevice({ message: 'Attachment state is not compatible\nmore detail' }),
-    beginRender() {}, get: () => ({}),
+    beginRender() {},
+    get: () => ({}),
   };
   const renderer = {
     backend,
     ...fakeFrameState(),
-    async resolveTimestampsAsync() { pool.timestamps.set('r:1:1:f1', 1); },
+    async resolveTimestampsAsync() {
+      pool.timestamps.set('r:1:1:f1', 1);
+    },
   };
-  await assert.rejects(profileFrames(renderer, () => {}, { warmup: 0, frames: 1 }), /validation error.*Attachment state is not compatible$/);
+  await assert.rejects(
+    profileFrames(renderer, () => {}, { warmup: 0, frames: 1 }),
+    /validation error.*Attachment state is not compatible$/,
+  );
 });

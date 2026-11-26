@@ -13,6 +13,8 @@ export function createMemoryStorage(entries) {
   const values = new Map(entries);
   return {
     getItem: key => values.get(key) ?? null,
-    setItem: (key, value) => { values.set(key, value); },
+    setItem: (key, value) => {
+      values.set(key, value);
+    },
   };
 }

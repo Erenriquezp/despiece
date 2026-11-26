@@ -3,7 +3,15 @@ import drive from '../../assets/runtime/transmision.png?url';
 import suspension from '../../assets/runtime/suspension.png?url';
 import studio from '../../assets/runtime/moto_estudio.webp?url';
 import {
-  springCount, evaluationBest, questions, workshopState, applyBackup, backupMaxBytes, createBackup, mergeBackup, parseBackup,
+  springCount,
+  evaluationBest,
+  questions,
+  workshopState,
+  applyBackup,
+  backupMaxBytes,
+  createBackup,
+  mergeBackup,
+  parseBackup,
 } from '@taller-moto/assembly-core';
 import { browserStorage } from '../storage.js';
 
@@ -34,12 +42,17 @@ function render() {
     article.querySelector('progress').value = level.step;
     const record = article.querySelector('.level-record');
     record.hidden = !level.record;
-    if (level.record) record.textContent = `Récord · ${level.record.attempts} intentos · ${level.record.assists} ayudas`;
+    if (level.record)
+      record.textContent = `Récord · ${level.record.attempts} intentos · ${level.record.assists} ayudas`;
     const modes = article.querySelector('.level-modes');
-    if (modes) modes.textContent = `Guiado ${level.guidedStep}/${level.total} · Reto ${level.challengeStep}/${level.total}`;
+    if (modes)
+      modes.textContent = `Guiado ${level.guidedStep}/${level.total} · Reto ${level.challengeStep}/${level.total}`;
     const action = article.querySelector('a');
     action.textContent = level.step > 0 && level.step < level.total ? 'Retomar nivel →' : 'Abrir nivel →';
-    action.setAttribute('aria-label', `${level.step > 0 && level.step < level.total ? 'Retomar' : 'Abrir'} ${level.name}`);
+    action.setAttribute(
+      'aria-label',
+      `${level.step > 0 && level.step < level.total ? 'Retomar' : 'Abrir'} ${level.name}`,
+    );
   }
 }
 
@@ -82,7 +95,8 @@ picker.addEventListener('change', async () => {
       const entry = merged[level.id];
       const result = document.createElement('li');
       let progress = `${entry.progress?.step ?? 0}/${level.total} pasos`;
-      if (level.id === 'transmision') progress = `Guiado ${entry.guided}/${level.total} · Reto ${entry.challenge.step}/${level.total}`;
+      if (level.id === 'transmision')
+        progress = `Guiado ${entry.guided}/${level.total} · Reto ${entry.challenge.step}/${level.total}`;
       if (level.id === 'suspension') progress = `${springCount(entry.mounted)}/${level.total} resortes`;
       const record = entry.record ? ` · Récord: ${entry.record.attempts} intentos, ${entry.record.assists} ayudas` : '';
       result.textContent = `${level.name} · ${progress}${record}`;

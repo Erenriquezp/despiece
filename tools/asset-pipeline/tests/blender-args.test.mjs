@@ -9,9 +9,16 @@ import { blenderBakeArgs } from '../scripts/blender-args.mjs';
 
 test('Blender propagates Python failures and receives script arguments separately', () => {
   assert.deepEqual(blenderBakeArgs('source model.blend', 'bake script.py', 'baked model.glb'), [
-    '--background', '--factory-startup', 'source model.blend',
-    '--python-exit-code', '1', '--python', 'bake script.py',
-    '--', '--out', 'baked model.glb',
+    '--background',
+    '--factory-startup',
+    'source model.blend',
+    '--python-exit-code',
+    '1',
+    '--python',
+    'bake script.py',
+    '--',
+    '--out',
+    'baked model.glb',
   ]);
 });
 
@@ -23,7 +30,13 @@ test('the pipeline reports the Blender process error and returns its exit status
   const script = fileURLToPath(new URL('../scripts/build-lookdev.mjs', import.meta.url));
   const { status, stderr } = spawnSync(process.execPath, [script], {
     encoding: 'utf8',
-    env: { ...process.env, BLENDER_BIN: process.execPath, TALLER_SOURCE_ASSETS: sourceRoot, TEMP: sourceRoot, TMPDIR: sourceRoot },
+    env: {
+      ...process.env,
+      BLENDER_BIN: process.execPath,
+      TALLER_SOURCE_ASSETS: sourceRoot,
+      TEMP: sourceRoot,
+      TMPDIR: sourceRoot,
+    },
   });
   // Node serves as the stand-in executable and exits 9 for an unknown CLI flag.
   assert.equal(status, 9, stderr);

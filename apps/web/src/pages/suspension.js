@@ -7,15 +7,41 @@ import { moveCamera } from '../engine/camera.js';
 import { renderOnDemand } from '../engine/render-on-demand.js';
 import { compressionMatrix, springFrame } from '../features/suspension/spring-motion.js';
 import {
-  hasSpring, installSpring, loadSuspension, saveSuspension, springCount, springs, suspensionComplete, markCompleted, rememberLevel,
+  hasSpring,
+  installSpring,
+  loadSuspension,
+  saveSuspension,
+  springCount,
+  springs,
+  suspensionComplete,
+  markCompleted,
+  rememberLevel,
 } from '@taller-moto/assembly-core';
 import { browserStorage } from '../storage.js';
 
-const ui = Object.fromEntries([
-  'scene', 'reset', 'camera', 'count', 'progress', 'step-title', 'description', 'status', 'install', 'spring-choices',
-  'anchor-choices', 'compression', 'compression-amount', 'compression-value', 'compression-side', 'compression-cycle',
-  'compression-release', 'return-workshop', 'evaluation-link',
-].map(id => [id, document.getElementById(id)]));
+const ui = Object.fromEntries(
+  [
+    'scene',
+    'reset',
+    'camera',
+    'count',
+    'progress',
+    'step-title',
+    'description',
+    'status',
+    'install',
+    'spring-choices',
+    'anchor-choices',
+    'compression',
+    'compression-amount',
+    'compression-value',
+    'compression-side',
+    'compression-cycle',
+    'compression-release',
+    'return-workshop',
+    'evaluation-link',
+  ].map(id => [id, document.getElementById(id)]),
+);
 
 try {
   const { scene } = await createModelLoader().loadAsync(modelUrl);
@@ -37,7 +63,7 @@ function start(model) {
   key.position.set(-2, 4, 4);
   scene.add(key);
   const grid = new THREE.GridHelper(12, 48, viewerPalette.gridMajor, viewerPalette.gridMinor);
-  grid.position.y = -.72;
+  grid.position.y = -0.72;
   scene.add(grid);
 
   const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -47,20 +73,24 @@ function start(model) {
   canvas.setAttribute('aria-label', 'Visor de la suspensión delantera');
   canvas.setAttribute('aria-describedby', 'view-keyboard');
   ui.scene.append(canvas);
-  const camera = new THREE.PerspectiveCamera(37, 1, .02, 25);
+  const camera = new THREE.PerspectiveCamera(37, 1, 0.02, 25);
   const orbit = new OrbitControls(camera, canvas);
   orbit.enableDamping = true;
   orbit.enablePan = false;
-  orbit.minDistance = .7;
+  orbit.minDistance = 0.7;
   orbit.maxDistance = 8;
-  orbit.maxPolarAngle = Math.PI * .55;
+  orbit.maxPolarAngle = Math.PI * 0.55;
 
   const amount = ui['compression-amount'];
   const sideSelect = ui['compression-side'];
   const cycle = ui['compression-cycle'];
   const matrix = new THREE.Matrix4();
   const ghostMaterial = new THREE.MeshBasicMaterial({
-    color: viewerPalette.guide, opacity: .24, transparent: true, depthWrite: false, side: THREE.DoubleSide,
+    color: viewerPalette.guide,
+    opacity: 0.24,
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
   });
   let mounted = loadSuspension(browserStorage);
   let selected = -1;
@@ -150,7 +180,7 @@ function start(model) {
       part.mesh.matrixWorldNeedsUpdate = true;
       part.ghost.visible = active && !installed;
       part.mesh.material.emissive.setHex(active ? viewerPalette.selection : 0);
-      part.mesh.material.emissiveIntensity = .22;
+      part.mesh.material.emissiveIntensity = 0.22;
       part.pick.disabled = installed;
       part.pick.setAttribute('aria-pressed', String(active));
       part.fit.disabled = installed || selected < 0;
@@ -192,9 +222,9 @@ function start(model) {
     invalidate();
   }
   function center() {
-    orbit.target.set(0, .04, 0);
+    orbit.target.set(0, 0.04, 0);
     const scaleForView = Math.min(1.8, Math.max(1, 1.12 / camera.aspect));
-    camera.position.copy(orbit.target).addScaledVector(new THREE.Vector3(-1.35, .77, 3.06), scaleForView);
+    camera.position.copy(orbit.target).addScaledVector(new THREE.Vector3(-1.35, 0.77, 3.06), scaleForView);
     orbit.update();
   }
 
@@ -228,15 +258,19 @@ function start(model) {
   canvas.addEventListener('pointerdown', event => {
     if (event.isPrimary && event.button === 0) pointerStart = event;
   });
-  canvas.addEventListener('pointercancel', () => { pointerStart = null; });
+  canvas.addEventListener('pointercancel', () => {
+    pointerStart = null;
+  });
   canvas.addEventListener('pointerup', event => {
     if (pointerStart?.pointerId !== event.pointerId) return;
     const distance = Math.hypot(event.clientX - pointerStart.clientX, event.clientY - pointerStart.clientY);
     pointerStart = null;
     if (distance > 5 || mounted === suspensionComplete) return;
     const rect = canvas.getBoundingClientRect();
-    const pointer = new THREE.Vector2(2 * (event.clientX - rect.left) / rect.width - 1,
-      1 - 2 * (event.clientY - rect.top) / rect.height);
+    const pointer = new THREE.Vector2(
+      (2 * (event.clientX - rect.left)) / rect.width - 1,
+      1 - (2 * (event.clientY - rect.top)) / rect.height,
+    );
     scene.updateMatrixWorld(true);
     ray.setFromCamera(pointer, camera);
     const hit = ray.intersectObjects(targets, false)[0]?.object;

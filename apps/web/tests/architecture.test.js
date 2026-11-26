@@ -4,10 +4,11 @@ import { readFile, readdir } from 'node:fs/promises';
 
 const src = new URL('../src/', import.meta.url);
 const core = new URL('../../../packages/assembly-core/src/', import.meta.url);
-const sources = async (folder, root = src) => (await readdir(new URL(folder, root), { recursive: true }))
-  .map(name => name.replaceAll('\\', '/'))
-  .filter(name => name.endsWith('.js'))
-  .map(name => `${folder}${name}`);
+const sources = async (folder, root = src) =>
+  (await readdir(new URL(folder, root), { recursive: true }))
+    .map(name => name.replaceAll('\\', '/'))
+    .filter(name => name.endsWith('.js'))
+    .map(name => `${folder}${name}`);
 const importsOf = text => [...text.matchAll(/(?:from|import)\s*\(?\s*['"]([^'"]+)['"]/g)].map(match => match[1]);
 
 // Layer rules (see docs/architecture.md):
@@ -40,7 +41,7 @@ test('domain layer stays free of Three.js, DOM and upper layers', async () => {
 });
 
 test('engine and features never import page controllers and engine depends only on Three.js', async () => {
-  for (const file of [...await sources('engine/'), ...await sources('features/')]) {
+  for (const file of [...(await sources('engine/')), ...(await sources('features/'))]) {
     const text = await readFile(new URL(file, src), 'utf8');
     for (const specifier of importsOf(text)) assert.ok(!/\/pages\//.test(specifier), `${file} imports ${specifier}`);
   }
@@ -49,7 +50,10 @@ test('engine and features never import page controllers and engine depends only 
     const url = new URL(file, src);
     const text = await readFile(url, 'utf8');
     for (const specifier of importsOf(text)) {
-      assert.ok(/^three(?:\/|$)/.test(specifier) || isLocalModule(specifier, url, engine), `${file} imports ${specifier}`);
+      assert.ok(
+        /^three(?:\/|$)/.test(specifier) || isLocalModule(specifier, url, engine),
+        `${file} imports ${specifier}`,
+      );
     }
   }
 });

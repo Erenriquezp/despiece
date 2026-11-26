@@ -20,8 +20,16 @@ test('retired post nodes are disposed only after the next render', async () => {
   const { Scene, PerspectiveCamera } = await import('three/webgpu');
   const { createPostPipeline } = await import('../src/engine/render/post-pipeline.js');
   let renders = 0;
-  const fakePost = { render: () => { renders++; }, dispose: () => {}, needsUpdate: false };
-  const pipeline = createPostPipeline({}, new Scene(), new PerspectiveCamera(), tierSettings('high'), { createPost: () => fakePost });
+  const fakePost = {
+    render: () => {
+      renders++;
+    },
+    dispose: () => {},
+    needsUpdate: false,
+  };
+  const pipeline = createPostPipeline({}, new Scene(), new PerspectiveCamera(), tierSettings('high'), {
+    createPost: () => fakePost,
+  });
   assert.equal(pipeline.retiredCount, 0);
   pipeline.setSettings(tierSettings('low'));
   assert.ok(pipeline.retiredCount > 0, 'old chain is kept alive until the new one has rendered');
@@ -34,7 +42,9 @@ test('switching to a tier with the same chain keeps the built chain', async () =
   const { Scene, PerspectiveCamera } = await import('three/webgpu');
   const { createPostPipeline } = await import('../src/engine/render/post-pipeline.js');
   const fakePost = { render() {}, dispose() {}, needsUpdate: false };
-  const pipeline = createPostPipeline({}, new Scene(), new PerspectiveCamera(), tierSettings('high'), { createPost: () => fakePost });
+  const pipeline = createPostPipeline({}, new Scene(), new PerspectiveCamera(), tierSettings('high'), {
+    createPost: () => fakePost,
+  });
   const aoPass = pipeline.aoPass;
   pipeline.setSettings(tierSettings('balanced'));
   assert.equal(pipeline.retiredCount, 0);
@@ -48,7 +58,10 @@ test('GTAO reach scales with the model size', async () => {
   assert.ok(Math.abs(params.radius - 0.0204) < 1e-9, `radius ${params.radius}`);
   assert.ok(Math.abs(params.thickness - 0.0204) < 1e-9, `thickness ${params.thickness}`);
   const fakePost = { render() {}, dispose() {}, needsUpdate: false };
-  const pipeline = createPostPipeline({}, new Scene(), new PerspectiveCamera(), tierSettings('high'), { createPost: () => fakePost, modelSize: 0.34 });
+  const pipeline = createPostPipeline({}, new Scene(), new PerspectiveCamera(), tierSettings('high'), {
+    createPost: () => fakePost,
+    modelSize: 0.34,
+  });
   assert.ok(Math.abs(pipeline.aoPass.radius.value - 0.0204) < 1e-9);
   pipeline.setSettings(tierSettings('low'));
   assert.equal(pipeline.aoPass, null);

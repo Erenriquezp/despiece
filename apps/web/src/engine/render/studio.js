@@ -1,7 +1,15 @@
 // Procedural photo studio — docs/design/visual-and-render-design.md §4.3.
 import {
-  CircleGeometry, Color, DirectionalLight, DoubleSide, Mesh, MeshBasicNodeMaterial,
-  PlaneGeometry, PMREMGenerator, Scene, ShadowNodeMaterial,
+  CircleGeometry,
+  Color,
+  DirectionalLight,
+  DoubleSide,
+  Mesh,
+  MeshBasicNodeMaterial,
+  PlaneGeometry,
+  PMREMGenerator,
+  Scene,
+  ShadowNodeMaterial,
 } from 'three/webgpu';
 import { clamp, color, float, length, mix, screenUV, select, smoothstep, uv, vec2 } from 'three/tsl';
 import { backdropGradient, stagePalette } from './stage-palette.js';
@@ -67,7 +75,14 @@ export function createKeyLight(shadowMapSize, extent = 0.3) {
   light.castShadow = shadowMapSize > 0;
   if (light.castShadow) {
     light.shadow.mapSize.set(shadowMapSize, shadowMapSize);
-    Object.assign(light.shadow.camera, { left: -extent, right: extent, top: extent, bottom: -extent, near: 0.1, far: 3 });
+    Object.assign(light.shadow.camera, {
+      left: -extent,
+      right: extent,
+      top: extent,
+      bottom: -extent,
+      near: 0.1,
+      far: 3,
+    });
     light.shadow.camera.updateProjectionMatrix();
     light.shadow.bias = -0.0005;
     light.shadow.radius = 3;
@@ -84,7 +99,11 @@ export function invalidateShadows(light) {
 
 // Cool rim light from behind-left (owner review 2026-11-25, variant C): catches the silhouettes of
 // dark parts against each other. No shadows, so it costs one light term per fragment.
-export const RIM_LIGHT = Object.freeze({ color: '#cfe0ff', intensity: 1.6, offset: Object.freeze([-0.45, 0.3, -0.55]) });
+export const RIM_LIGHT = Object.freeze({
+  color: '#cfe0ff',
+  intensity: 1.6,
+  offset: Object.freeze([-0.45, 0.3, -0.55]),
+});
 
 export function createRimLight(target) {
   const light = new DirectionalLight(RIM_LIGHT.color, RIM_LIGHT.intensity);
@@ -113,7 +132,9 @@ export function createContactShadow(width, depth) {
   const material = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false });
   material.colorNode = color(stagePalette.ink);
   const falloff = length(uv().sub(0.5).mul(2));
-  material.opacityNode = float(CONTACT_OPACITY).mul(smoothstep(1, 0, falloff)).mul(smoothstep(1, 0.2, falloff));
+  material.opacityNode = float(CONTACT_OPACITY)
+    .mul(smoothstep(1, 0, falloff))
+    .mul(smoothstep(1, 0.2, falloff));
   const mesh = new Mesh(new PlaneGeometry(width, depth), material);
   mesh.rotation.x = -Math.PI / 2;
   mesh.renderOrder = -1;

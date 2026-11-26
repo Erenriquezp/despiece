@@ -1,14 +1,26 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import {
-  applyBackup, createBackup, createMemoryStorage, parseBackup, rememberLevel, rememberMode,
-  saveProgress, workshopState,
+  applyBackup,
+  createBackup,
+  createMemoryStorage,
+  parseBackup,
+  rememberLevel,
+  rememberMode,
+  saveProgress,
+  workshopState,
 } from '@taller-moto/assembly-core';
 
 const recentKey = 'taller-moto:ultimo-nivel:v1';
 const savedValues = [
-  ['taller-moto:rueda-delantera:progress:v1', '{"step":2,"amount":0.3,"hints":false,"challenge":true,"attempts":3,"assisted":1}'],
-  ['taller-moto:rueda-delantera:progress:v1:desmontaje', '{"step":6,"amount":0,"hints":true,"challenge":false,"attempts":6,"assisted":0}'],
+  [
+    'taller-moto:rueda-delantera:progress:v1',
+    '{"step":2,"amount":0.3,"hints":false,"challenge":true,"attempts":3,"assisted":1}',
+  ],
+  [
+    'taller-moto:rueda-delantera:progress:v1:desmontaje',
+    '{"step":6,"amount":0,"hints":true,"challenge":false,"attempts":6,"assisted":0}',
+  ],
   ['taller-moto:rueda-delantera:record:v1', '{"attempts":7,"assists":0}'],
   ['taller-moto:rueda-delantera:record:v1:desmontaje', '{"attempts":8,"assists":1}'],
   ['taller-moto:rueda-delantera:record:v1:transmision', '{"attempts":4,"assists":0}'],
@@ -24,7 +36,8 @@ const savedValues = [
   [recentKey, 'transmision'],
 ];
 const legacyBackup = readFileSync(new URL('./fixtures/backup-v1.json', import.meta.url), 'utf8')
-  .replaceAll('\r\n', '\n').trimEnd();
+  .replaceAll('\r\n', '\n')
+  .trimEnd();
 
 test('reads all legacy keys and exports the same v1 JSON bytes', () => {
   const storage = createMemoryStorage(savedValues);

@@ -56,10 +56,17 @@ export function validTransmissionStep(step) {
  */
 export function validTransmissionChallenge(value) {
   const state = /** @type {Partial<TransmissionChallenge> | null | undefined} */ (value);
-  return Boolean(state && validTransmissionStep(state.step)
-    && Number.isSafeInteger(state.attempts) && state.attempts !== undefined && state.attempts >= state.step
-    && Number.isSafeInteger(state.assists) && state.assists !== undefined && state.assists >= 0
-    && typeof state.hint === 'boolean');
+  return Boolean(
+    state &&
+    validTransmissionStep(state.step) &&
+    Number.isSafeInteger(state.attempts) &&
+    state.attempts !== undefined &&
+    state.attempts >= state.step &&
+    Number.isSafeInteger(state.assists) &&
+    state.assists !== undefined &&
+    state.assists >= 0 &&
+    typeof state.hint === 'boolean',
+  );
 }
 
 /** @param {StoragePort} storage */

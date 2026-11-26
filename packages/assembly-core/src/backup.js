@@ -4,8 +4,14 @@ import { stages } from './wheel-level.js';
 import { loadSuspension, saveSuspension, suspensionComplete, validSuspension } from './suspension-level.js';
 import { evaluationBest, saveEvaluationBest, validEvaluationScore } from './evaluation-data.js';
 import {
-  preferredChallenge, rememberMode, restoreChallenge, restoreStep, storeChallenge, storeStep,
-  validTransmissionChallenge, validTransmissionStep,
+  preferredChallenge,
+  rememberMode,
+  restoreChallenge,
+  restoreStep,
+  storeChallenge,
+  storeStep,
+  validTransmissionChallenge,
+  validTransmissionStep,
 } from './transmission-progress.js';
 
 /** @typedef {import('./storage-port.js').StoragePort} StoragePort */
@@ -28,7 +34,10 @@ import {
  * }} Backup
  */
 
-const wheelLevels = /** @type {const} */ ([['montaje', ''], ['desmontaje', ':desmontaje']]);
+const wheelLevels = /** @type {const} */ ([
+  ['montaje', ''],
+  ['desmontaje', ':desmontaje'],
+]);
 const transmission = ':transmision';
 export const backupMaxBytes = 64 * 1024;
 
@@ -73,18 +82,28 @@ export function parseBackup(text) {
     }
     result[id] = { progress: entry.progress && wheelProgress(entry.progress), ...entryResult(entry) };
   }
-  const entry = /** @type {{guided?: unknown, challenge?: unknown, mode?: unknown} | null | undefined} */ (data.transmision);
-  if (!validEntry(entry) || !validTransmissionStep(entry.guided) || !validTransmissionChallenge(entry.challenge)
-    || (entry.mode !== 'guided' && entry.mode !== 'challenge')) {
+  const entry = /** @type {{guided?: unknown, challenge?: unknown, mode?: unknown} | null | undefined} */ (
+    data.transmision
+  );
+  if (
+    !validEntry(entry) ||
+    !validTransmissionStep(entry.guided) ||
+    !validTransmissionChallenge(entry.challenge) ||
+    (entry.mode !== 'guided' && entry.mode !== 'challenge')
+  ) {
     throw new Error('El respaldo contiene una partida de transmisión inválida.');
   }
   const { step, attempts, assists, hint } = entry.challenge;
   result.transmision = {
-    guided: entry.guided, challenge: { step, attempts, assists, hint }, mode: entry.mode, ...entryResult(entry),
+    guided: entry.guided,
+    challenge: { step, attempts, assists, hint },
+    mode: entry.mode,
+    ...entryResult(entry),
   };
-  const suspension = data.suspension === undefined
-    ? { mounted: 0, completed: false }
-    : /** @type {{mounted?: unknown, completed?: unknown} | null} */ (data.suspension);
+  const suspension =
+    data.suspension === undefined
+      ? { mounted: 0, completed: false }
+      : /** @type {{mounted?: unknown, completed?: unknown} | null} */ (data.suspension);
   if (!suspension || !validSuspension(suspension.mounted) || typeof suspension.completed !== 'boolean') {
     throw new Error('El respaldo contiene una partida de suspensión inválida.');
   }
@@ -136,7 +155,7 @@ export function mergeBackup(local, imported) {
     const current = local[id];
     const incoming = imported[id];
     /** @param {WheelProgress | null} progress */
-    const travelled = progress => progress ? progress.step + progress.amount : -1;
+    const travelled = progress => (progress ? progress.step + progress.amount : -1);
     const progress = travelled(incoming.progress) > travelled(current.progress) ? incoming.progress : current.progress;
     merged[id] = { progress, ...mergeResults(current, incoming) };
     if (progress?.step === stages.length) merged[id].completed = true;
@@ -146,7 +165,8 @@ export function mergeBackup(local, imported) {
   const hasLocalRun = current.guided > 0 || current.challenge.attempts > 0 || current.challenge.assists > 0;
   merged.transmision = {
     guided: Math.max(current.guided, incoming.guided),
-    challenge: incoming.challenge.step > current.challenge.step || !hasLocalRun ? incoming.challenge : current.challenge,
+    challenge:
+      incoming.challenge.step > current.challenge.step || !hasLocalRun ? incoming.challenge : current.challenge,
     mode: hasLocalRun ? current.mode : incoming.mode,
     ...mergeResults(current, incoming),
   };

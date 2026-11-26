@@ -21,7 +21,7 @@ class Element {
     this.classList = {
       add: name => this.classes.add(name),
       remove: name => this.classes.delete(name),
-      toggle: (name, enabled) => enabled ? this.classes.add(name) : this.classes.delete(name),
+      toggle: (name, enabled) => (enabled ? this.classes.add(name) : this.classes.delete(name)),
       contains: name => this.classes.has(name),
     };
   }
@@ -33,16 +33,29 @@ class Element {
       this.children.push(node);
     }
   }
-  replaceChildren(...children) { this.children = []; this.append(...children); }
-  get lastChild() { return this.children.at(-1); }
-  setAttribute(name, value) { this.attributes.set(name, value); }
-  removeAttribute(name) { this.attributes.delete(name); }
+  replaceChildren(...children) {
+    this.children = [];
+    this.append(...children);
+  }
+  get lastChild() {
+    return this.children.at(-1);
+  }
+  setAttribute(name, value) {
+    this.attributes.set(name, value);
+  }
+  removeAttribute(name) {
+    this.attributes.delete(name);
+  }
   addEventListener(name, callback) {
     if (!this.listeners.has(name)) this.listeners.set(name, []);
     this.listeners.get(name).push(callback);
   }
-  emit(name) { for (const callback of this.listeners.get(name) ?? []) callback({ target: this }); }
-  click() { if (!this.disabled) this.emit('click'); }
+  emit(name) {
+    for (const callback of this.listeners.get(name) ?? []) callback({ target: this });
+  }
+  click() {
+    if (!this.disabled) this.emit('click');
+  }
   focus() {}
 }
 
@@ -54,14 +67,20 @@ async function runScenario(fromMode, repaired) {
     element.disabled = /\bdisabled\b/.test(tag[0]);
     elements.set(tag[1], element);
   }
-  const get = id => { assert.ok(elements.has(id), `Missing HTML control ${id}`); return elements.get(id); };
+  const get = id => {
+    assert.ok(elements.has(id), `Missing HTML control ${id}`);
+    return elements.get(id);
+  };
   const panel = new Element();
   panel.append(get('diagnosis-start'));
   const mode = get('mode');
   const values = new Map([
     ['taller-moto:transmision:modo:v1', fromMode],
     ['taller-moto:transmision:step:v1', fromMode === 'guided' ? '3' : '1'],
-    ['taller-moto:transmision:reto:v1', JSON.stringify({ step: fromMode === 'challenge' ? 3 : 1, attempts: 4, assists: 0, hint: false })],
+    [
+      'taller-moto:transmision:reto:v1',
+      JSON.stringify({ step: fromMode === 'challenge' ? 3 : 1, attempts: 4, assists: 0, hint: false }),
+    ],
   ]);
   const model = new THREE.Group();
   for (const name of ['pinon', 'corona', 'cadena', 'rin_trasero', 'rueda_trasera', 'soporte']) {
@@ -70,7 +89,9 @@ async function runScenario(fromMode, repaired) {
     model.add(mesh);
   }
   const link = new THREE.Group();
-  const linkMesh = new THREE.Mesh(); linkMesh.name = 'eslabon'; link.add(linkMesh);
+  const linkMesh = new THREE.Mesh();
+  linkMesh.name = 'eslabon';
+  link.add(linkMesh);
   const errors = [];
   const context = createContext({
     console: { error: error => errors.push(error) },
@@ -78,33 +99,62 @@ async function runScenario(fromMode, repaired) {
     localStorage: { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, String(value)) },
     devicePixelRatio: 1,
     matchMedia: () => ({ matches: true }),
-    ResizeObserver: class { observe() {} },
+    ResizeObserver: class {
+      observe() {}
+    },
   });
-  const synthetic = exports => new SyntheticModule(Object.keys(exports), function() {
-    for (const [name, value] of Object.entries(exports)) this.setExport(name, value);
-  }, { context });
+  const synthetic = exports =>
+    new SyntheticModule(
+      Object.keys(exports),
+      function () {
+        for (const [name, value] of Object.entries(exports)) this.setExport(name, value);
+      },
+      { context },
+    );
   class Renderer {
-    constructor() { this.domElement = new Element(); }
+    constructor() {
+      this.domElement = new Element();
+    }
     setPixelRatio() {}
     setSize() {}
     render() {}
   }
   class Orbit {
-    constructor() { this.target = new THREE.Vector3(); }
+    constructor() {
+      this.target = new THREE.Vector3();
+    }
     update() {}
   }
   let driveResets = 0;
   const mocks = new Map([
     ['three', synthetic({ ...THREE, WebGLRenderer: Renderer })],
     ['three/addons/controls/OrbitControls.js', synthetic({ OrbitControls: Orbit })],
-    ['../engine/model-loader.js', synthetic({ createModelLoader: () => ({ loadAsync: async url => ({ scene: url.includes('eslabon') ? link : model }) }) })],
-    ['../features/transmission/drive-bench.js', synthetic({ setupDrive: () => ({ reset: () => { driveResets++; }, show: shown => { get('drive').hidden = !shown; } }) })],
+    [
+      '../engine/model-loader.js',
+      synthetic({
+        createModelLoader: () => ({ loadAsync: async url => ({ scene: url.includes('eslabon') ? link : model }) }),
+      }),
+    ],
+    [
+      '../features/transmission/drive-bench.js',
+      synthetic({
+        setupDrive: () => ({
+          reset: () => {
+            driveResets++;
+          },
+          show: shown => {
+            get('drive').hidden = !shown;
+          },
+        }),
+      }),
+    ],
     ['../engine/render-on-demand.js', synthetic({ renderOnDemand: () => () => {} })],
     ['../engine/camera.js', synthetic({ moveCamera: () => false })],
   ]);
   const cache = new Map();
   const load = async url => {
-    if (!cache.has(url.href)) cache.set(url.href, new SourceTextModule(await readFile(url, 'utf8'), { context, identifier: url.href }));
+    if (!cache.has(url.href))
+      cache.set(url.href, new SourceTextModule(await readFile(url, 'utf8'), { context, identifier: url.href }));
     return cache.get(url.href);
   };
   const entry = await load(new URL('src/pages/transmission.js', root));
@@ -137,7 +187,11 @@ async function runScenario(fromMode, repaired) {
   assert.equal(get('count').textContent, '1 / 3', 'Target mode progress must be restored');
   assert.equal(get('drive').hidden, true, 'Incomplete target mode must hide the test bench');
   assert.ok(driveResets > resetsBefore, 'Drive must stop on mode change');
-  assert.deepEqual([values.get('taller-moto:transmision:step:v1'), values.get('taller-moto:transmision:reto:v1')], savesBefore, 'Changing mode must preserve both saved runs');
+  assert.deepEqual(
+    [values.get('taller-moto:transmision:step:v1'), values.get('taller-moto:transmision:reto:v1')],
+    savesBefore,
+    'Changing mode must preserve both saved runs',
+  );
 }
 
 for (const mode of ['guided', 'challenge']) {

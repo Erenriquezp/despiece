@@ -10,7 +10,13 @@ const recentKey = 'taller-moto:ultimo-nivel:v1';
 const levels = [
   { id: 'montaje', suffix: '', href: './', name: 'Montar', total: stages.length },
   { id: 'desmontaje', suffix: ':desmontaje', href: './?nivel=desmontaje', name: 'Desmontar', total: stages.length },
-  { id: 'transmision', suffix: ':transmision', href: './transmision.html', name: 'Transmisión', total: transmissionSteps.length },
+  {
+    id: 'transmision',
+    suffix: ':transmision',
+    href: './transmision.html',
+    name: 'Transmisión',
+    total: transmissionSteps.length,
+  },
   { id: 'suspension', suffix: ':suspension', href: './suspension.html', name: 'Suspensión', total: springs.length },
 ];
 
@@ -48,13 +54,18 @@ export function workshopState(storage) {
     const guidedStep = transmission ? restoreStep(storage) : null;
     const challengeStep = transmission ? restoreChallenge(storage).step : null;
     const step = transmission ? (challenge ? challengeStep : guidedStep) : (saved?.step ?? 0);
-    const completed = isCompleted(storage, suffix) || Boolean(record) || step === total
-      || guidedStep === total || challengeStep === total;
+    const completed =
+      isCompleted(storage, suffix) ||
+      Boolean(record) ||
+      step === total ||
+      guidedStep === total ||
+      challengeStep === total;
     return { ...level, record, challenge, step, completed, guidedStep, challengeStep };
   });
-  const resume = entries.find(level => level.id === recent)
-    ?? entries.find(level => level.step !== null && level.step > 0 && level.step < level.total)
-    ?? entries.find(level => !level.completed)
-    ?? entries[0];
+  const resume =
+    entries.find(level => level.id === recent) ??
+    entries.find(level => level.step !== null && level.step > 0 && level.step < level.total) ??
+    entries.find(level => !level.completed) ??
+    entries[0];
   return { levels: entries, resume, finished: entries.filter(level => level.completed).length };
 }

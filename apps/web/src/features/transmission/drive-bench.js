@@ -1,5 +1,15 @@
 import { viewerPalette } from '../../engine/viewer-palette.js';
-import { DynamicDrawUsage, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, Quaternion, SphereGeometry, Vector3 } from 'three';
+import {
+  DynamicDrawUsage,
+  Group,
+  InstancedMesh,
+  Matrix4,
+  Mesh,
+  MeshBasicMaterial,
+  Quaternion,
+  SphereGeometry,
+  Vector3,
+} from 'three';
 import { createLinkLoop, loopFraction } from './chain.js';
 import { driveAngles, driveGeometry, outputRatio } from '@taller-moto/assembly-core';
 
@@ -32,13 +42,13 @@ export function setupDrive(model, parts, link, invalidate = () => {}) {
   const linkMatrix = new Matrix4();
   const markers = new Group();
   markers.visible = false;
-  const geometry = new SphereGeometry(.0014, 10, 6);
+  const geometry = new SphereGeometry(0.0014, 10, 6);
   const material = new MeshBasicMaterial({ color: viewerPalette.guide });
   for (let i = 0; i < 9; i++) markers.add(new Mesh(geometry, material));
   model.add(markers);
 
-  const wheel = makeRotor(model.getObjectByName('rueda_trasera'), .0181, -.0004);
-  const rim = makeRotor(model.getObjectByName('rin_trasero'), .0181, -.0004);
+  const wheel = makeRotor(model.getObjectByName('rueda_trasera'), 0.0181, -0.0004);
+  const rim = makeRotor(model.getObjectByName('rin_trasero'), 0.0181, -0.0004);
   const pinion = makeRotor(parts[0].mesh, driveGeometry.pinion.x, driveGeometry.pinion.y, parts[0].target);
   const crown = makeRotor(parts[1].mesh, driveGeometry.crown.x, driveGeometry.crown.y, parts[1].target);
   const rotors = [pinion, crown, wheel, rim];
@@ -80,7 +90,7 @@ export function setupDrive(model, parts, link, invalidate = () => {}) {
     links.instanceMatrix.needsUpdate = true;
     markers.children.forEach((marker, index) => {
       curve.getPointAt(loopFraction(travelled, index, markers.children.length, length), marker.position);
-      marker.position.z += .007;
+      marker.position.z += 0.007;
     });
   }
 
@@ -139,14 +149,20 @@ export function setupDrive(model, parts, link, invalidate = () => {}) {
   }
 
   return {
-    get active() { return active; },
-    get running() { return running; },
-    show(complete) { panel.hidden = !complete; },
+    get active() {
+      return active;
+    },
+    get running() {
+      return running;
+    },
+    show(complete) {
+      panel.hidden = !complete;
+    },
     update(time) {
       if (!running) return;
       if (lastFrame !== null) {
-        const seconds = Math.min((time - lastFrame) / 1000, .05);
-        turn += direction * speed.valueAsNumber / 60 * 2 * Math.PI * seconds;
+        const seconds = Math.min((time - lastFrame) / 1000, 0.05);
+        turn += ((direction * speed.valueAsNumber) / 60) * 2 * Math.PI * seconds;
         draw();
       }
       lastFrame = time;

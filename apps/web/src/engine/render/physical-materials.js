@@ -17,7 +17,7 @@ export function createPhysicalMaterial(slotId, { vertexAO, hasUV = false }) {
     clearcoat: slot.clearcoat ?? 0,
     clearcoatRoughness: slot.clearcoatRoughness ?? 0,
     sheen: slot.sheen ?? 0,
-    anisotropy: hasUV ? slot.anisotropy ?? 0 : 0,
+    anisotropy: hasUV ? (slot.anisotropy ?? 0) : 0,
   });
   // Procedural micro-surface: 3D noise in local space, so it needs no UVs and moves with the part.
   const noise = mx_noise_float(positionLocal.mul(slot.noiseScale));

@@ -8,15 +8,18 @@ const root = new URL('../', import.meta.url);
 
 test('all five GLBs decode through the production loader, including Meshopt', async () => {
   const expected = {
-    'rueda_delantera': ['neumatico', 'rin', 'eje', 'horquilla', 'seguro', 'separador_izquierdo', 'separador_derecho'],
+    rueda_delantera: ['neumatico', 'rin', 'eje', 'horquilla', 'seguro', 'separador_izquierdo', 'separador_derecho'],
     transmision: ['cadena', 'corona', 'pinon', 'rin_trasero', 'rueda_trasera', 'soporte'],
     suspension: ['pata_derecha', 'pata_izquierda', 'resorte_derecho', 'resorte_izquierdo'],
-    'moto_completa': ['conectores', 'estructura', 'goma', 'paneles', 'rin', 'suspension', 'transmision'],
+    moto_completa: ['conectores', 'estructura', 'goma', 'paneles', 'rin', 'suspension', 'transmision'],
     eslabon: [],
   };
   for (const [name, nodes] of Object.entries(expected)) {
     const bytes = await readFile(new URL(`assets/runtime/${name}.glb`, root));
-    const model = await createModelLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), '');
+    const model = await createModelLoader().parseAsync(
+      bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength),
+      '',
+    );
     let meshes = 0;
     model.scene.traverse(object => {
       if (!object.isMesh) return;
@@ -29,7 +32,9 @@ test('all five GLBs decode through the production loader, including Meshopt', as
     for (const node of nodes) {
       const component = model.scene.getObjectByName(node);
       let componentMeshes = 0;
-      component?.traverse(object => { if (object.isMesh) componentMeshes++; });
+      component?.traverse(object => {
+        if (object.isMesh) componentMeshes++;
+      });
       assert.ok(componentMeshes > 0, `${name}: ${node}`);
     }
   }
@@ -60,8 +65,13 @@ test('runtime derivatives match the manifest without requiring private sources',
 test('application sources only reference files inside the app root', async () => {
   const files = (await readdir(root, { recursive: true }))
     .map(name => name.replaceAll('\\', '/'))
-    .filter(name => /\.(js|html|css)$/.test(name) && !/^(node_modules|dist|tests)\//.test(name) && !name.startsWith('vite.'));
-  assert.ok(files.some(name => name.startsWith('src/pages/')), 'expected page controllers under src/pages');
+    .filter(
+      name => /\.(js|html|css)$/.test(name) && !/^(node_modules|dist|tests)\//.test(name) && !name.startsWith('vite.'),
+    );
+  assert.ok(
+    files.some(name => name.startsWith('src/pages/')),
+    'expected page controllers under src/pages',
+  );
   const reference = /(?:from\s*|import\s*\(?\s*|url\(\s*|(?:src|href)=\s*)['"]?(\.{1,2}\/[^'")\s?]+)/g;
   for (const name of files) {
     const source = await readFile(new URL(name, root), 'utf8');

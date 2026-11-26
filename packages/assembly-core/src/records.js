@@ -20,8 +20,15 @@ export function readRecord(storage, suffix = '') {
  */
 export function validRecord(value) {
   const result = /** @type {Partial<RunRecord> | null | undefined} */ (value);
-  return Boolean(result && Number.isSafeInteger(result.attempts) && result.attempts !== undefined && result.attempts > 0
-    && Number.isSafeInteger(result.assists) && result.assists !== undefined && result.assists >= 0);
+  return Boolean(
+    result &&
+    Number.isSafeInteger(result.attempts) &&
+    result.attempts !== undefined &&
+    result.attempts > 0 &&
+    Number.isSafeInteger(result.assists) &&
+    result.assists !== undefined &&
+    result.assists >= 0,
+  );
 }
 
 /**

@@ -30,18 +30,27 @@ for (const input of Object.values(viteConfig.build.rollupOptions.input)) {
     if (entry === 'taller.html') {
       await expect(page.locator('#studio-photo')).toBeVisible();
       await expect(page.locator('#workshop-progress')).toHaveText(/niveles completados$/);
-      await expect.poll(() => page.locator('#studio-photo, img[data-image]').evaluateAll(images =>
-        images.filter(image => !image.complete || image.naturalWidth === 0).map(image => image.alt),
-      )).toEqual([]);
+      await expect
+        .poll(() =>
+          page
+            .locator('#studio-photo, img[data-image]')
+            .evaluateAll(images =>
+              images.filter(image => !image.complete || image.naturalWidth === 0).map(image => image.alt),
+            ),
+        )
+        .toEqual([]);
     } else {
       const control = modelControls[entry];
       expect(control, `model readiness selector for ${entry}`).toBeDefined();
       await expect(page.locator('#scene canvas')).toBeVisible();
       await expect(page.locator(control)).toBeEnabled();
       // Allow the render scheduled on model setup to report any browser errors.
-      await page.evaluate(() => new Promise(resolve => {
-        requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
-      }));
+      await page.evaluate(
+        () =>
+          new Promise(resolve => {
+            requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+          }),
+      );
     }
 
     expect(errors, `browser errors on ${entry}`).toEqual([]);

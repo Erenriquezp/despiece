@@ -42,13 +42,26 @@ export function loadProgress(storage, suffix = '') {
  */
 export function validProgress(value) {
   const saved = /** @type {Partial<WheelProgress> | null | undefined} */ (value);
-  return Boolean(saved
-    && Number.isInteger(saved.step) && saved.step !== undefined && saved.step >= 0 && saved.step <= stages.length
-    && Number.isFinite(saved.amount) && saved.amount !== undefined && saved.amount >= 0 && saved.amount < snapThreshold
-    && (saved.step < stages.length || saved.amount === 0)
-    && typeof saved.challenge === 'boolean' && typeof saved.hints === 'boolean'
-    && Number.isSafeInteger(saved.attempts) && saved.attempts !== undefined && saved.attempts >= saved.step
-    && Number.isSafeInteger(saved.assisted) && saved.assisted !== undefined && saved.assisted >= 0);
+  return Boolean(
+    saved &&
+    Number.isInteger(saved.step) &&
+    saved.step !== undefined &&
+    saved.step >= 0 &&
+    saved.step <= stages.length &&
+    Number.isFinite(saved.amount) &&
+    saved.amount !== undefined &&
+    saved.amount >= 0 &&
+    saved.amount < snapThreshold &&
+    (saved.step < stages.length || saved.amount === 0) &&
+    typeof saved.challenge === 'boolean' &&
+    typeof saved.hints === 'boolean' &&
+    Number.isSafeInteger(saved.attempts) &&
+    saved.attempts !== undefined &&
+    saved.attempts >= saved.step &&
+    Number.isSafeInteger(saved.assisted) &&
+    saved.assisted !== undefined &&
+    saved.assisted >= 0,
+  );
 }
 
 /**

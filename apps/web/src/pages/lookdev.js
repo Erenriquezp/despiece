@@ -1,8 +1,20 @@
 // Dev-only look-dev page: current look ("Antes") vs premium scale model ("Después").
 // Spec: docs/design/visual-and-render-design.md §7. Not part of production builds.
 import {
-  ACESFilmicToneMapping, Box3, Color, DirectionalLight, FogExp2, HemisphereLight, Mesh, MeshStandardMaterial,
-  NeutralToneMapping, PerspectiveCamera, PlaneGeometry, PMREMGenerator, Scene, Vector3,
+  ACESFilmicToneMapping,
+  Box3,
+  Color,
+  DirectionalLight,
+  FogExp2,
+  HemisphereLight,
+  Mesh,
+  MeshStandardMaterial,
+  NeutralToneMapping,
+  PerspectiveCamera,
+  PlaneGeometry,
+  PMREMGenerator,
+  Scene,
+  Vector3,
 } from 'three/webgpu';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -12,9 +24,21 @@ import { createPostPipeline } from '../engine/render/post-pipeline.js';
 import { applySlots } from '../engine/render/physical-materials.js';
 import { slotForSourceMaterial } from '../engine/render/material-slots.js';
 import {
-  STUDIO_ENVIRONMENT_INTENSITY, createBackdropNode, createContactShadow, createFloor, createKeyLight, createRimLight, createStudioEnvironment,
+  STUDIO_ENVIRONMENT_INTENSITY,
+  createBackdropNode,
+  createContactShadow,
+  createFloor,
+  createKeyLight,
+  createRimLight,
+  createStudioEnvironment,
 } from '../engine/render/studio.js';
-import { createTierController, effectivePixelRatio, initialTier, percentile, tierSettings } from '../engine/render/quality-tiers.js';
+import {
+  createTierController,
+  effectivePixelRatio,
+  initialTier,
+  percentile,
+  tierSettings,
+} from '../engine/render/quality-tiers.js';
 import { formatProfile, runLookdevProfile } from './lookdev-profile.js';
 import afterUrl from '../../assets/runtime/moto_completa_ao.glb?url';
 import beforeUrl from '../../assets/runtime/moto_completa.glb?url';
@@ -27,14 +51,22 @@ const PROFILE = params.has('profile');
 // ?ao=off|half|full and ?aa=traa|smaa|fxaa override the tier's post chain from the first frame.
 // three r181 can reuse a cached pipeline across chains with different MRT layouts (validation error,
 // black frame), so chains are compared reliably only as the first chain of a page load.
-const CHAIN_OVERRIDES = Object.fromEntries([
-  ['ao', ['off', 'half', 'full']],
-  ['aa', ['traa', 'smaa', 'fxaa']],
-].filter(([key, values]) => values.includes(params.get(key))).map(([key]) => [key, params.get(key)]));
+const CHAIN_OVERRIDES = Object.fromEntries(
+  [
+    ['ao', ['off', 'half', 'full']],
+    ['aa', ['traa', 'smaa', 'fxaa']],
+  ]
+    .filter(([key, values]) => values.includes(params.get(key)))
+    .map(([key]) => [key, params.get(key)]),
+);
 const settingsFor = tier => ({ ...tierSettings(tier), ...CHAIN_OVERRIDES });
 // ?dpr=<0.5–2> caps the render pixel ratio below the tier's cap, to compare render scales.
 const DPR_OVERRIDE = Number(params.get('dpr'));
-const pixelRatioFor = tier => Math.min(effectivePixelRatio(devicePixelRatio, tier), DPR_OVERRIDE >= 0.5 && DPR_OVERRIDE <= 2 ? DPR_OVERRIDE : Infinity);
+const pixelRatioFor = tier =>
+  Math.min(
+    effectivePixelRatio(devicePixelRatio, tier),
+    DPR_OVERRIDE >= 0.5 && DPR_OVERRIDE <= 2 ? DPR_OVERRIDE : Infinity,
+  );
 const status = (text, error = false) => {
   get('status').textContent = text;
   get('status').classList.toggle('error', error);
@@ -45,7 +77,9 @@ function createBeforeScene(model, bounds, renderer) {
   const scene = new Scene();
   scene.background = new Color(0x1c2632);
   scene.fog = new FogExp2(scene.background, 0.47);
-  model.traverse(object => { if (object.isMesh) object.castShadow = object.receiveShadow = true; });
+  model.traverse(object => {
+    if (object.isMesh) object.castShadow = object.receiveShadow = true;
+  });
   const key = new DirectionalLight(0xfff1df, 2.35);
   key.position.set(-0.35, 0.5, 0.4);
   key.castShadow = true;
@@ -76,7 +110,9 @@ function createAfterScene(model, bounds, renderer, settings) {
   scene.environment = createStudioEnvironment(renderer);
   scene.environmentIntensity = STUDIO_ENVIRONMENT_INTENSITY;
   applySlots(model, name => slotForSourceMaterial(name));
-  model.traverse(object => { if (object.isMesh) object.castShadow = object.receiveShadow = true; });
+  model.traverse(object => {
+    if (object.isMesh) object.castShadow = object.receiveShadow = true;
+  });
   const size = bounds.getSize(new Vector3());
   const contact = createContactShadow(size.x * 1.15, size.z * 1.9);
   contact.position.set(bounds.getCenter(new Vector3()).x, bounds.min.y + 0.0004, bounds.getCenter(new Vector3()).z);
@@ -87,7 +123,10 @@ function createAfterScene(model, bounds, renderer, settings) {
   scene.add(model, contact, floor, rim, rim.target);
   const rig = { scene, floor, rim, key: null };
   rig.setShadows = shadowMapSize => {
-    if (rig.key) { scene.remove(rig.key, rig.key.target); rig.key.dispose(); }
+    if (rig.key) {
+      scene.remove(rig.key, rig.key.target);
+      rig.key.dispose();
+    }
     rig.key = createKeyLight(shadowMapSize, floorRadius * 1.1);
     rig.key.target.position.copy(bounds.getCenter(new Vector3()));
     rig.key.position.add(rig.key.target.position);
@@ -101,7 +140,7 @@ function createAfterScene(model, bounds, renderer, settings) {
 function frameCamera(camera, orbit, bounds) {
   const center = bounds.getCenter(new Vector3());
   const radius = bounds.getSize(new Vector3()).length() / 2;
-  const distance = radius / Math.sin((camera.fov * Math.PI) / 360) * 1.05;
+  const distance = (radius / Math.sin((camera.fov * Math.PI) / 360)) * 1.05;
   camera.position.copy(center).add(new Vector3(0.95, 0.38, 1.25).normalize().multiplyScalar(distance));
   camera.near = distance / 50;
   camera.far = distance * 20;
@@ -121,15 +160,23 @@ async function main() {
   get('backend').textContent = backend === 'webgpu' ? 'WebGPU' : 'WebGL2';
 
   const forcedTier = ['high', 'balanced', 'medium', 'low'].includes(params.get('tier')) ? params.get('tier') : null;
-  const startTier = forcedTier ?? initialTier({
-    backend,
-    coarsePointer: matchMedia('(pointer: coarse)').matches,
-    hardwareConcurrency: navigator.hardwareConcurrency,
-  });
+  const startTier =
+    forcedTier ??
+    initialTier({
+      backend,
+      coarsePointer: matchMedia('(pointer: coarse)').matches,
+      hardwareConcurrency: navigator.hardwareConcurrency,
+    });
   // Automatic downgrade re-measures so the reported numbers belong to a single tier.
-  const controller = forcedTier || PROFILE ? null : createTierController(startTier, {
-    onChange: next => { applyTier(next, 'Calidad ajustada automáticamente'); startMeasure(); },
-  });
+  const controller =
+    forcedTier || PROFILE
+      ? null
+      : createTierController(startTier, {
+          onChange: next => {
+            applyTier(next, 'Calidad ajustada automáticamente');
+            startMeasure();
+          },
+        });
   let tier = startTier;
 
   status('Cargando modelos…');
@@ -161,14 +208,22 @@ async function main() {
   const request = (frames = 1) => {
     if (profiling) return;
     pending = Math.max(pending, frames + (mode === 'after' ? pipeline.convergenceFrames : 0));
-    if (!running) { running = true; last = 0; requestAnimationFrame(tick); }
+    if (!running) {
+      running = true;
+      last = 0;
+      requestAnimationFrame(tick);
+    }
   };
   function tick(now) {
     if (last) {
       const delta = now - last;
       // Only the "Después" render path is measured; "Antes" is a different, cheaper renderer.
       if (mode === 'after') {
-        if (measuring > 0) { frameTimes.push(delta); measuring--; if (measuring === 0) finishMeasure(); }
+        if (measuring > 0) {
+          frameTimes.push(delta);
+          measuring--;
+          if (measuring === 0) finishMeasure();
+        }
         controller?.sample(delta);
       }
     }
@@ -176,12 +231,17 @@ async function main() {
     const moving = orbit.update();
     renderer.toneMapping = mode === 'after' ? NeutralToneMapping : ACESFilmicToneMapping;
     renderer.toneMappingExposure = mode === 'after' ? 1 : 1.05;
-    if (mode === 'after') pipeline.render(); else renderer.render(beforeScene, camera);
+    if (mode === 'after') pipeline.render();
+    else renderer.render(beforeScene, camera);
     get('triangles').textContent = renderer.info.render.triangles.toLocaleString('es');
     // With ?profile every pass writes timestamp queries; drain them so the 2048-slot pool never overflows.
-    if (PROFILE) renderer.resolveTimestampsAsync('render').then(() => renderer.backend.timestampQueryPool.render?.timestamps.clear());
+    if (PROFILE)
+      renderer
+        .resolveTimestampsAsync('render')
+        .then(() => renderer.backend.timestampQueryPool.render?.timestamps.clear());
     pending = Math.max(pending - 1, measuring, moving ? 1 : 0);
-    if (pending > 0) requestAnimationFrame(tick); else running = false;
+    if (pending > 0) requestAnimationFrame(tick);
+    else running = false;
   }
 
   function startMeasure() {
@@ -213,7 +273,10 @@ async function main() {
 
   const resize = () => {
     // A resize mid-profile would overwrite the pixel ratio an experiment set; apply it afterwards.
-    if (profiling) { resizeDeferred = true; return; }
+    if (profiling) {
+      resizeDeferred = true;
+      return;
+    }
     const { clientWidth: width, clientHeight: height } = container;
     renderer.setPixelRatio(pixelRatioFor(tier));
     renderer.setSize(width, height, false);
@@ -224,7 +287,14 @@ async function main() {
   new ResizeObserver(resize).observe(container);
   // Moving the window to a screen with another pixel ratio (or zooming) changes DPR without a resize.
   const watchPixelRatio = () => {
-    matchMedia(`(resolution: ${devicePixelRatio}dppx)`).addEventListener('change', () => { resize(); watchPixelRatio(); }, { once: true });
+    matchMedia(`(resolution: ${devicePixelRatio}dppx)`).addEventListener(
+      'change',
+      () => {
+        resize();
+        watchPixelRatio();
+      },
+      { once: true },
+    );
   };
   watchPixelRatio();
   orbit.addEventListener('change', () => request());
@@ -256,12 +326,21 @@ async function main() {
   async function profile() {
     if (profiling || mode !== 'after') return;
     profiling = true;
-    profileControls.forEach(id => { get(id).disabled = true; });
+    profileControls.forEach(id => {
+      get(id).disabled = true;
+    });
     try {
-      if (measuring > 0) { measuring = 0; orbit.autoRotate = false; get('timing').textContent = 'medición cancelada'; }
+      if (measuring > 0) {
+        measuring = 0;
+        orbit.autoRotate = false;
+        get('timing').textContent = 'medición cancelada';
+      }
       pending = 0;
       // Let the on-demand loop finish its current frame so profiled renders are the only ones.
-      await new Promise(resolve => { const wait = () => (running ? requestAnimationFrame(wait) : resolve()); wait(); });
+      await new Promise(resolve => {
+        const wait = () => (running ? requestAnimationFrame(wait) : resolve());
+        wait();
+      });
       const settings = settingsFor(tier);
       const pixelRatio = pixelRatioFor(tier);
       const size = `${canvas.width} × ${canvas.height} px (DPR ${pixelRatio})`;
@@ -269,7 +348,9 @@ async function main() {
         { renderer, pipeline, rig, model: after.scene, settings, pixelRatio },
         { onProgress: text => status(text), only: (params.get('profile') || '').split(',').filter(Boolean) },
       );
-      const chain = Object.entries(CHAIN_OVERRIDES).map(([key, value]) => `${key}=${value}`).join(' ');
+      const chain = Object.entries(CHAIN_OVERRIDES)
+        .map(([key, value]) => `${key}=${value}`)
+        .join(' ');
       const report = { tier: chain ? `${tier} (${chain})` : tier, backend, size, results };
       window.__lookdev.lastProfile = report;
       get('profile-output').textContent = formatProfile(report);
@@ -281,8 +362,13 @@ async function main() {
       status(`No se pudo perfilar: ${error.message}`, true);
     } finally {
       profiling = false;
-      profileControls.forEach(id => { get(id).disabled = false; });
-      if (resizeDeferred) { resizeDeferred = false; resize(); }
+      profileControls.forEach(id => {
+        get(id).disabled = false;
+      });
+      if (resizeDeferred) {
+        resizeDeferred = false;
+        resize();
+      }
       request();
     }
   }

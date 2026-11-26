@@ -7,16 +7,43 @@ import linkUrl from '../../assets/runtime/eslabon.glb?url';
 import { moveCamera } from '../engine/camera.js';
 import { renderOnDemand } from '../engine/render-on-demand.js';
 import {
-  isCompleted, markCompleted, readRecord, beatsRecord, saveRecord, checkPlacement, transmissionSteps as steps,
-  restoreStep, storeStep, restoreChallenge, preferredChallenge, storeChallenge, rememberMode, rememberLevel,
+  isCompleted,
+  markCompleted,
+  readRecord,
+  beatsRecord,
+  saveRecord,
+  checkPlacement,
+  transmissionSteps as steps,
+  restoreStep,
+  storeStep,
+  restoreChallenge,
+  preferredChallenge,
+  storeChallenge,
+  rememberMode,
+  rememberLevel,
 } from '@taller-moto/assembly-core';
 import { setupDrive } from '../features/transmission/drive-bench.js';
 import { setupDiagnosis } from '../features/transmission/diagnosis.js';
 import { browserStorage } from '../storage.js';
 
 const ui = Object.fromEntries(
-  ['scene', 'camera', 'reset', 'mode', 'hint', 'score', 'record', 'progress', 'count', 'step-title', 'description', 'steps', 'choices', 'advance', 'status']
-    .map(id => [id, document.getElementById(id)]),
+  [
+    'scene',
+    'camera',
+    'reset',
+    'mode',
+    'hint',
+    'score',
+    'record',
+    'progress',
+    'count',
+    'step-title',
+    'description',
+    'steps',
+    'choices',
+    'advance',
+    'status',
+  ].map(id => [id, document.getElementById(id)]),
 );
 const recordSuffix = ':transmision';
 const doneMarker = document.getElementById('transmission-done');
@@ -76,19 +103,23 @@ function start(model, link) {
   key.position.set(-2, 4, 4);
   scene.add(key);
   const grid = new THREE.GridHelper(20, 80, viewerPalette.gridMajor, viewerPalette.gridMinor);
-  grid.position.y = -.67;
+  grid.position.y = -0.67;
   scene.add(grid);
 
-  const camera = new THREE.PerspectiveCamera(38, 1, .02, 30);
+  const camera = new THREE.PerspectiveCamera(38, 1, 0.02, 30);
   const orbit = new OrbitControls(camera, canvas);
   orbit.enableDamping = true;
   orbit.enablePan = false;
-  orbit.minDistance = .65;
+  orbit.minDistance = 0.65;
   orbit.maxDistance = 9;
-  orbit.maxPolarAngle = Math.PI * .53;
+  orbit.maxPolarAngle = Math.PI * 0.53;
   const ray = new THREE.Raycaster();
   const ghostMaterial = new THREE.MeshBasicMaterial({
-    color: viewerPalette.guide, transparent: true, opacity: .27, depthWrite: false, side: THREE.DoubleSide,
+    color: viewerPalette.guide,
+    transparent: true,
+    opacity: 0.27,
+    depthWrite: false,
+    side: THREE.DoubleSide,
   });
   const guide = new THREE.Group();
   model.add(guide);
@@ -103,7 +134,7 @@ function start(model, link) {
         const { mesh, target } = parts[i];
         if (reducedMotion.matches || mesh.position.distanceToSquared(target) < 1e-9) mesh.position.copy(target);
         else {
-          mesh.position.lerp(target, .2);
+          mesh.position.lerp(target, 0.2);
           moving = true;
         }
       }
@@ -154,10 +185,10 @@ function start(model, link) {
   }
 
   function center() {
-    orbit.target.set(-.28, .36, .12);
-    camera.position.copy(orbit.target).addScaledVector(
-      new THREE.Vector3(.72, 1.42, 3.65), Math.min(1.95, Math.max(1, 1.15 / camera.aspect)),
-    );
+    orbit.target.set(-0.28, 0.36, 0.12);
+    camera.position
+      .copy(orbit.target)
+      .addScaledVector(new THREE.Vector3(0.72, 1.42, 3.65), Math.min(1.95, Math.max(1, 1.15 / camera.aspect)));
     orbit.update();
   }
 
@@ -166,9 +197,15 @@ function start(model, link) {
     const reveal = !challenge || hint;
     ui.progress.value = step;
     ui.count.textContent = `${step} / ${parts.length}`;
-    ui['step-title'].textContent = current ? (reveal ? current.title : 'Elige la siguiente pieza') : 'Transmisión instalada';
+    ui['step-title'].textContent = current
+      ? reveal
+        ? current.title
+        : 'Elige la siguiente pieza'
+      : 'Transmisión instalada';
     ui.description.textContent = current
-      ? (reveal ? current.detail : 'Selecciona la pieza que corresponde a este paso.')
+      ? reveal
+        ? current.detail
+        : 'Selecciona la pieza que corresponde a este paso.'
       : 'La cadena une el piñón con la corona de la rueda trasera.';
     ui.advance.disabled = Boolean(current) && selected === null;
     ui.advance.textContent = current ? 'Colocar pieza' : 'Volver a jugar';
@@ -195,7 +232,7 @@ function start(model, link) {
       part.button.disabled = placed;
       part.button.setAttribute('aria-pressed', String(index === selected));
       part.mesh.material.emissive.setHex(index === selected ? viewerPalette.selection : 0);
-      part.mesh.material.emissiveIntensity = .24;
+      part.mesh.material.emissiveIntensity = 0.24;
     });
     if (current && reveal) {
       const ghost = new THREE.Mesh(current.mesh.geometry, ghostMaterial);
@@ -256,7 +293,11 @@ function start(model, link) {
     const next = checkPlacement(step, parts[selected].id);
     if (next === step) {
       persist();
-      update(challenge ? 'Esa pieza corresponde a otro paso.' : 'Esa pieza corresponde a otro paso. Elige la que indica el panel.');
+      update(
+        challenge
+          ? 'Esa pieza corresponde a otro paso.'
+          : 'Esa pieza corresponde a otro paso. Elige la que indica el panel.',
+      );
       return;
     }
     step = next;
@@ -285,7 +326,9 @@ function start(model, link) {
     drive.reset();
     challenge = ui.mode.value === 'challenge';
     rememberMode(browserStorage, ui.mode.value);
-    const saved = challenge ? restoreChallenge(browserStorage) : { step: restoreStep(browserStorage), attempts: 0, assists: 0, hint: false };
+    const saved = challenge
+      ? restoreChallenge(browserStorage)
+      : { step: restoreStep(browserStorage), attempts: 0, assists: 0, hint: false };
     ({ step, attempts, assists, hint } = saved);
     selected = null;
     restorePose();
@@ -317,7 +360,9 @@ function start(model, link) {
   canvas.addEventListener('pointerdown', event => {
     if (event.isPrimary && event.button === 0) pointerStart = event;
   });
-  canvas.addEventListener('pointercancel', () => { pointerStart = null; });
+  canvas.addEventListener('pointercancel', () => {
+    pointerStart = null;
+  });
   canvas.addEventListener('pointerup', event => {
     if (pointerStart?.pointerId !== event.pointerId) return;
     const distance = Math.hypot(event.clientX - pointerStart.clientX, event.clientY - pointerStart.clientY);
@@ -330,7 +375,10 @@ function start(model, link) {
     );
     ray.setFromCamera(pointer, camera);
     scene.updateMatrixWorld(true);
-    const hit = ray.intersectObjects(model.children.filter(child => child.isMesh), false)[0];
+    const hit = ray.intersectObjects(
+      model.children.filter(child => child.isMesh),
+      false,
+    )[0];
     const index = parts.findIndex(part => part.mesh === hit?.object);
     if (index !== -1) select(index);
   });

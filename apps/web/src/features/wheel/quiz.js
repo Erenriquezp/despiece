@@ -14,10 +14,11 @@ function shuffled(values, random) {
 
 export function makeQuestions(random = Math.random) {
   return shuffled(types, random).map(answer => {
-    const alternatives = shuffled(types.filter(type => type !== answer), random).slice(0, 2);
-    const part = answer === 'separador'
-      ? (random() < .5 ? 'separador_izquierdo' : 'separador_derecho')
-      : answer;
+    const alternatives = shuffled(
+      types.filter(type => type !== answer),
+      random,
+    ).slice(0, 2);
+    const part = answer === 'separador' ? (random() < 0.5 ? 'separador_izquierdo' : 'separador_derecho') : answer;
     return { part, answer, choices: shuffled([answer, ...alternatives], random) };
   });
 }
@@ -92,5 +93,10 @@ export function setupQuiz({ onPart, onExit, functions }) {
     }
   });
   document.getElementById('quiz-exit').addEventListener('click', onExit);
-  return { start, close: () => { panel.hidden = true; } };
+  return {
+    start,
+    close: () => {
+      panel.hidden = true;
+    },
+  };
 }

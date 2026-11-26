@@ -1,12 +1,31 @@
 import { expect, test } from 'vitest';
 import {
-  stages, removalStages, partOffset, snapThreshold, checkPlacement, transmissionSteps,
-  installSpring, suspensionComplete, springCount, validProgress, loadProgress, saveProgress,
-  createBackup, parseBackup, mergeBackup, applyBackup, createMemoryStorage,
+  stages,
+  removalStages,
+  partOffset,
+  snapThreshold,
+  checkPlacement,
+  transmissionSteps,
+  installSpring,
+  suspensionComplete,
+  springCount,
+  validProgress,
+  loadProgress,
+  saveProgress,
+  createBackup,
+  parseBackup,
+  mergeBackup,
+  applyBackup,
+  createMemoryStorage,
 } from '@taller-moto/assembly-core';
 
 const progress = (step = 0, amount = 0) => ({
-  step, amount, attempts: step, assisted: 0, challenge: false, hints: true,
+  step,
+  amount,
+  attempts: step,
+  assisted: 0,
+  challenge: false,
+  hints: true,
 });
 
 test('existing wheel sequence reaches the resting pose and reverses for removal', () => {
@@ -27,7 +46,10 @@ test('transmission advances only on the current component', () => {
 
 test('springs accept either order, reject the wrong anchor and do not count twice', () => {
   expect(installSpring(0, 0, 1)).toBe(0);
-  for (const order of [[0, 1], [1, 0]]) {
+  for (const order of [
+    [0, 1],
+    [1, 0],
+  ]) {
     let mounted = 0;
     for (const side of order) mounted = installSpring(mounted, side, side);
     expect(mounted).toBe(suspensionComplete);
@@ -38,14 +60,25 @@ test('springs accept either order, reject the wrong anchor and do not count twic
 test('wheel saves reject invalid boundaries and corrupted storage', () => {
   const storage = createMemoryStorage();
   expect(validProgress(progress(stages.length))).toBe(true);
-  for (const invalid of [progress(-1), progress(0, snapThreshold), progress(0, NaN), progress(stages.length, .1), { ...progress(2), attempts: 1 }]) {
+  for (const invalid of [
+    progress(-1),
+    progress(0, snapThreshold),
+    progress(0, NaN),
+    progress(stages.length, 0.1),
+    { ...progress(2), attempts: 1 },
+  ]) {
     expect(validProgress(invalid)).toBe(false);
   }
-  saveProgress(storage, progress(2, .3));
-  expect(loadProgress(storage)).toStrictEqual(progress(2, .3));
+  saveProgress(storage, progress(2, 0.3));
+  expect(loadProgress(storage)).toStrictEqual(progress(2, 0.3));
   storage.setItem('taller-moto:rueda-delantera:progress:v1', '{broken');
   expect(loadProgress(storage)).toBeNull();
-  const blocked = { ...storage, getItem() { throw new Error('Storage blocked'); } };
+  const blocked = {
+    ...storage,
+    getItem() {
+      throw new Error('Storage blocked');
+    },
+  };
   expect(loadProgress(blocked)).toBeNull();
 });
 
