@@ -114,7 +114,7 @@ Tuned in the look-dev spike (§7): dark grey raised from `#3D4349` to `#6E747C` 
 ### 5.2 Pipeline
 
 ```
-scene (BatchedMesh per material, TSL physical materials, vertex AO)
+scene (one mesh per material slot moved by a part offset texture, TSL physical materials, vertex AO)
   └─▶ pass(scene, camera) ── MRT: colour, normal, depth, velocity
         ├─▶ GTAO (half-res on Medium)
         ├─▶ composite AO × indirect
@@ -138,7 +138,7 @@ Start tier from the backend (WebGPU vs WebGL2) and device hints; then sample fra
 
 ### 5.4 Interaction with the experience shell
 
-One renderer for the whole SPA ([ADR 0004](../adr/0004-layered-app-and-single-renderer-shell.md)); the post-processing chain is configured per act (DOF only in showroom; callout projection only in missions). Picking uses BatchedMesh instance ids; hover never triggers a full post-processing re-render on Low.
+One renderer for the whole SPA ([ADR 0004](../adr/0004-layered-app-and-single-renderer-shell.md)); the post-processing chain is configured per act (DOF only in showroom; callout projection only in missions). Picking resolves a part index on the CPU (part bounds, then that part's triangles; [ADR 0005](../adr/0005-hero-asset-pipeline-batchedmesh.md)); hover never triggers a full post-processing re-render on Low.
 
 ## 6. Asset pipeline additions (to ADR 0005)
 
@@ -183,7 +183,7 @@ UV-textured wear and dirt; a dark stage; photoreal real-motorcycle reinterpretat
 
 ## 10. Calls already made (builder may revisit with evidence)
 
-- A part that uses several material slots becomes several BatchedMesh instances that share one part id; picking and animation address the part id, never the instance.
+- A part that uses several material slots appears in several slot meshes with one shared part index; picking and animation address the part, never a mesh (revised 2026-11-27 with ADR 0005).
 - Fonts are SIL OFL (Schibsted Grotesk, Barlow Semi Condensed); license files ship next to the WOFF2 files.
 - The spike lives on a `spike/lookdev` branch as a separate Vite entry and is not merged; only the tuned constants move to `main`.
 - `three` is pinned to an exact version (currently `0.181.2`) when the spike starts.

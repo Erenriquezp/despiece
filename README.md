@@ -53,7 +53,7 @@ docs/                vision, architecture, ADRs, roadmap, pipeline, testing
 
 ## Roadmap
 
-Foundation ✅ → TypeScript & test baseline → hero asset pipeline (whole bike as ~1,000 animated parts via `BatchedMesh`) → single-renderer experience shell → missions & showroom → backend (Hono + Cloudflare Workers + D1) → case study & launch. Details in the [roadmap](docs/roadmap.md).
+Foundation ✅ → TypeScript & test baseline → hero asset pipeline (whole bike as ~350 animated, pickable parts in eight draw calls) → single-renderer experience shell → missions & showroom → backend (Hono + Cloudflare Workers + D1) → case study & launch. Details in the [roadmap](docs/roadmap.md).
 
 ## License
 

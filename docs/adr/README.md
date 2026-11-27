@@ -8,7 +8,7 @@ Short documents that capture one significant decision, its context and its conse
 | [0002](0002-public-repo-private-workspace.md) | Public repository separated from a private authoring workspace | Accepted |
 | [0003](0003-stack-threejs-vite-typescript.md) | Keep Three.js + Vite; migrate incrementally to TypeScript | Accepted |
 | [0004](0004-layered-app-and-single-renderer-shell.md) | Layered app now; single-renderer SPA shell for the experience | Accepted |
-| [0005](0005-hero-asset-pipeline-batchedmesh.md) | Reproducible hero asset pipeline rendered with BatchedMesh | Proposed |
+| [0005](0005-hero-asset-pipeline-batchedmesh.md) | Reproducible hero asset pipeline rendered as slot-merged meshes | Proposed |
 | [0006](0006-backend-hono-cloudflare.md) | Optional backend: Hono on Cloudflare Workers + D1 | Proposed |
 | [0007](0007-webgpu-renderer-tsl-materials.md) | WebGPU renderer with WebGL2 fallback, TSL materials, procedural surfaces | Accepted |
 

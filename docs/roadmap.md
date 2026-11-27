@@ -35,7 +35,7 @@ npm run dev   # http://127.0.0.1:5173/lookdev.html (?tier=high|balanced|medium|l
 1. Write `docs/plans/<date>-hero-pipeline.md`: spike scope, budgets (≤ 10 MB, ≤ 600 k triangles, ≤ 60 draw calls), acceptance on a mid-range phone, rollback.
 2. Inventory `../source-assets/reference-gltf/moto_ensamblaje_v04_render.gltf` headless (Blender 5.2 `--background --factory-startup`, or glTF-Transform): nodes, meshes, materials, animation channels, duplicate geometry. Write the report to `../private/`.
 3. Design the part catalog (`parts.json`): stable ids, display names in Spanish, systems, source-node mapping, explode start/end transforms. The kit manual is reference only, never redistributed.
-4. Spike: the hero as one `BatchedMesh` per material slot (the 8 slots of `material-slots.js`), per-instance matrices for the explode, picking by instance id. Measure with `lookdev.html?profile` on desktop and on the phone, then decide whether ADR 0005 moves to Accepted.
+4. Spike: the hero as one mesh per material slot (the 8 slots of `material-slots.js`) moved by a per-part offset texture, picking by part index (revised from `BatchedMesh`, see ADR 0005). Measure with `lookdev.html?profile` on desktop and on the phone, then decide whether ADR 0005 moves to Accepted.
 5. Pipeline scripts in `tools/asset-pipeline/` (`npm run assets:build`), manifest and budget report, CI budget check.
 
 **Working with Codex.** Parallel tasks work well when each brief names the paths it must not touch. Codex's Windows sandbox cannot write to `.git`, so it works in a scratch clone and Claude reviews, verifies and commits. A read-only Codex review of Claude's branches has caught real bugs.
