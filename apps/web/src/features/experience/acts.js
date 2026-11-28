@@ -4,6 +4,7 @@
  * @typedef {object} Act
  * @property {() => void} dispose Restore all stage state and release resources owned by this act.
  * @property {(route: Route) => void} [select]
+ * @property {boolean} [stageless] Never touches the stage, so the 3D arriving does not remount it.
  * @property {(next: Route, options: TransitionOptions) => Promise<void>} [leave] Restore leave state before settling on abort.
  */
 /**
@@ -55,7 +56,8 @@ export function createActSwitcher(factories) {
       return schedule(async signal => {
         if (signal.aborted) return;
         const sameAct = current?.route.act === route.act && current.route.mission === route.mission;
-        if (sameAct && current.stage === context.stage) {
+        // A stageless act (the hub) has nothing to gain from the 3D arriving: keep it and its open dialogs.
+        if (sameAct && (current.stage === context.stage || current.act.stageless)) {
           current.act.select?.(route);
           return;
         }

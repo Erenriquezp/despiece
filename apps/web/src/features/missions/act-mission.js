@@ -1,6 +1,6 @@
 // Act 3 — one mission on its bench in the shared stage (missions design §5). Driven by the mission
 // definition (assembly-core): the reducer decides, this act shows it, saves it and animates it.
-import { MeshBasicNodeMaterial, Raycaster, Vector2, Vector3 } from 'three/webgpu';
+import { Box3, MeshBasicNodeMaterial, Raycaster, Vector2, Vector3 } from 'three/webgpu';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import {
   MISSIONS,
@@ -24,7 +24,7 @@ import { createSystemTinter } from '../experience/system-tints.js';
 import { VIEW_DIRECTION } from '../experience/act-intro.js';
 import { loadBench } from './bench.js';
 import { projectOnPath, releaseOutcome } from './drag-placement.js';
-import { DIP_MS, animate, createVeil, enterBench, leaveBench } from './hand-over.js';
+import { DIP_MS, abortable, animate, createVeil, enterBench, leaveBench } from './hand-over.js';
 import { createHud } from './hud.js';
 import { LEGACY_MISSION_PAGES, MISSION_PRESENTATIONS } from './presentations.js';
 import { createRunClock } from './run-clock.js';
@@ -59,9 +59,10 @@ function missingCard(section, text) {
   section.replaceChildren(card);
 }
 
-function staticCard(section, presentation, def) {
+function staticCard(section, presentation, def, { failed = false } = {}) {
   const card = document.createElement('article');
   card.className = 'mission-static glass';
+  if (failed) card.dataset.failed = '';
   const image = document.createElement('img');
   image.src = presentation.poster;
   image.alt = `${def.title}: render del banco de la misión`;
@@ -71,12 +72,16 @@ function staticCard(section, presentation, def) {
   const off = document.createElement('p');
   off.className = 'mission-nogl';
   off.textContent = 'Esta misión necesita 3D, que tu navegador no ha podido iniciar.';
+  const failedText = document.createElement('p');
+  failedText.className = 'mission-failed';
+  failedText.textContent = 'No hemos podido cargar el banco. Vuelve a intentarlo en un momento.';
   const back = document.createElement('a');
   back.className = 'pill glass';
   back.href = '/taller';
   back.dataset.route = '/taller';
   back.textContent = 'Volver al taller';
-  card.append(image, loading, off, back);
+  if (failed) back.dataset.autofocus = '';
+  card.append(image, loading, off, failedText, back);
   section.replaceChildren(card);
 }
 
@@ -127,12 +132,23 @@ export async function mountMission(context, route, { signal }) {
   const restoreHero = context.captureHeroAppearance?.();
   cleanups.push(() => restoreHero?.());
   const explodeFrom = context.heroExplode?.() ?? 0;
-  const bench = await loadBench(presentation.asset, { fit: BENCHES[id].fit, catalog });
-  cleanups.push(() => bench.dispose());
-  if (signal.aborted) {
-    dispose();
-    return null;
+  let bench;
+  try {
+    // A newer navigation must not wait for a slow download; a late bench is released on arrival.
+    bench = await abortable(loadBench(presentation.asset, { fit: BENCHES[id].fit, catalog }), signal, late =>
+      late.dispose(),
+    );
+  } catch (error) {
+    if (signal.aborted) {
+      dispose();
+      return null;
+    }
+    console.warn('Mission bench failed to load:', error);
+    cleanups.pop()(); // the hero appearance: nothing else has touched the stage yet
+    staticCard(section, presentation, def, { failed: true });
+    return { dispose };
   }
+  cleanups.push(() => bench.dispose());
 
   const lift = BENCHES[id].lift.map(partId => catalog.byId.get(partId).index);
   const tinter = createSystemTinter(hero, catalog, SYSTEM_ORDER, SYSTEM_CONTENT);
@@ -153,7 +169,13 @@ export async function mountMission(context, route, { signal }) {
 
   // Debug handle for tests and the console (read-only views of the act's state).
   const state = { phase: 'entering', busy: true, selected: null, ghostShown: false, lockedUntil: 0 };
+  /** @type {{ move: string, path: any, amount: number, pointerId: number } | null} */
+  let drag = null;
+  // One guard for the HUD and the canvas: an animation, a drag in progress or the post-placement lock.
+  const inputLocked = () => state.busy || drag !== null || performance.now() < state.lockedUntil;
   let run = loadRun(storage, def, loadMode(storage, id));
+  // Each mode's run stays in memory for the session, so blocked storage never loses progress.
+  const runs = new Map([[run.mode, run]]);
   let record = loadMissionRecord(storage, id);
   const debug = {
     get phase() {
@@ -166,7 +188,15 @@ export async function mountMission(context, route, { signal }) {
       return run;
     },
     handOverMs: reducedMotion ? 0 : DIP_MS,
+    frames: 0,
     pathOnScreen: () => screenPath(currentMove()),
+    partOnScreen: moveId => screenPath(moveId),
+    ghostOnScreen: () => {
+      for (const copies of ghosts.values())
+        for (const { copy } of copies)
+          if (copy.visible) return project(new Box3().setFromObject(copy).getCenter(new Vector3()));
+      return null;
+    },
   };
   window.__mission = debug;
   cleanups.push(() => {
@@ -178,8 +208,12 @@ export async function mountMission(context, route, { signal }) {
   controls.enableDamping = true;
   controls.enablePan = false;
   controls.enabled = false;
+  // The stage renders on demand: orbiting or zooming once the camera has settled asks for frames.
+  const onControlsChange = () => stage.request();
+  controls.addEventListener('change', onControlsChange);
   let goal = null;
   cleanups.push(() => {
+    controls.removeEventListener('change', onControlsChange);
     document.dispatchEvent(new KeyboardEvent('keyup', { key: 'Control' }));
     controls.dispose();
     stage.rig.setView(
@@ -189,6 +223,7 @@ export async function mountMission(context, route, { signal }) {
   });
   cleanups.push(
     stage.onFrame(() => {
+      debug.frames += 1;
       if (!goal) return controls.enabled ? controls.update() : false;
       const [x, y, z] = goal.position;
       if (stage.camera.position.distanceToSquared({ x, y, z }) < ARRIVED ** 2) {
@@ -303,13 +338,13 @@ export async function mountMission(context, route, { signal }) {
     def.moves.map(move => move.id),
     null,
   );
+  // The ghost stands where the move lands on this step (the wheel's parts travel on together later).
   function showGhost(moveId) {
+    const landing = moveId ? missionPose(def, run.done, { move: moveId, amount: 1 }) : {};
     for (const [id2, copies] of ghosts)
       for (const { copy, name } of copies) {
         copy.visible = id2 === moveId;
-        if (copy.visible) {
-          copy.position.copy(bench.restOf(name)).add(new Vector3(...(assembledPose[name] ?? [0, 0, 0])));
-        }
+        if (copy.visible) copy.position.copy(bench.restOf(name)).add(new Vector3(...(landing[name] ?? [0, 0, 0])));
       }
     stage.request();
   }
@@ -317,21 +352,21 @@ export async function mountMission(context, route, { signal }) {
   // HUD and the run.
   const hud = createHud(section, def, presentation, {
     onSelect: moveId => {
-      if (state.busy) return;
+      if (inputLocked()) return;
       state.selected = moveId;
       state.ghostShown = false;
       refresh();
     },
     onPlace: () => placeWithButton(),
     onHint: () => {
-      if (state.busy || run.mode !== 'reto') return;
+      if (inputLocked() || run.mode !== 'reto') return;
       dispatch({ type: 'hint' });
       state.selected = availableMoves(def, run)[0] ?? null;
       state.ghostShown = true;
       refresh();
     },
     onUndo: () => {
-      if (state.busy) return;
+      if (inputLocked()) return;
       dispatch({ type: 'undo' });
       hud.hideDone();
       spin.dispose();
@@ -341,7 +376,7 @@ export async function mountMission(context, route, { signal }) {
       refresh();
     },
     onReset: () => {
-      if (state.busy) return;
+      if (inputLocked()) return;
       dispatch({ type: 'reset' });
       hud.hideDone();
       spin.dispose();
@@ -351,10 +386,12 @@ export async function mountMission(context, route, { signal }) {
       refresh();
     },
     onMode: mode => {
-      if (state.busy || mode === run.mode) return;
+      if (inputLocked() || mode === run.mode) return;
       clock.stop();
       saveMode(storage, id, mode);
-      run = loadRun(storage, def, mode);
+      runs.set(run.mode, run);
+      run = runs.get(mode) ?? loadRun(storage, def, mode);
+      runs.set(mode, run);
       state.selected = null;
       state.ghostShown = false;
       hud.hideDone();
@@ -444,7 +481,7 @@ export async function mountMission(context, route, { signal }) {
   }
 
   async function placeWithButton() {
-    if (state.busy || run.completed || performance.now() < state.lockedUntil) return;
+    if (inputLocked() || run.completed) return;
     const moveId = currentMove();
     if (!moveId) {
       hud.say('Elige primero una pieza.');
@@ -506,9 +543,8 @@ export async function mountMission(context, route, { signal }) {
     }
     return move ?? null;
   }
-  let drag = null;
   const onDown = event => {
-    if (state.busy || run.completed || state.phase !== 'playing' || event.button > 0) return;
+    if (inputLocked() || run.completed || state.phase !== 'playing' || event.button > 0) return;
     const move = grab(event);
     if (!move) return;
     event.preventDefault();
@@ -530,13 +566,14 @@ export async function mountMission(context, route, { signal }) {
     bench.setPose(missionPose(def, run.done, { move: drag.move, amount: drag.amount }));
     stage.markShadowsDirty();
   };
-  const onUp = async event => {
+  // A cancelled pointer (a system gesture, lost capture) returns the part whatever its progress.
+  const release = async (event, cancelled) => {
     if (!drag || event.pointerId !== drag.pointerId) return;
     const { move, amount } = drag;
-    drag = null;
-    canvas.releasePointerCapture?.(event.pointerId);
     state.busy = true;
-    if (releaseOutcome(amount) === 'snap') {
+    drag = null;
+    if (canvas.hasPointerCapture?.(event.pointerId)) canvas.releasePointerCapture(event.pointerId);
+    if (!cancelled && releaseOutcome(amount) === 'snap') {
       await animateMove(move, amount, 1, PLACE_MS * (1 - amount));
       const outcome = dispatch({ type: 'place', move });
       bench.setPose(missionPose(def, run.done, null));
@@ -553,14 +590,29 @@ export async function mountMission(context, route, { signal }) {
   // Capture phase so a grab wins over orbit controls.
   canvas.addEventListener('pointerdown', onDown, { capture: true });
   canvas.addEventListener('pointermove', onMove);
+  const onUp = event => release(event, false);
+  const onCancel = event => release(event, true);
   canvas.addEventListener('pointerup', onUp);
-  canvas.addEventListener('pointercancel', onUp);
+  canvas.addEventListener('pointercancel', onCancel);
   cleanups.push(() => {
+    if (drag && canvas.hasPointerCapture?.(drag.pointerId)) canvas.releasePointerCapture(drag.pointerId);
+    drag = null;
     canvas.removeEventListener('pointerdown', onDown, { capture: true });
     canvas.removeEventListener('pointermove', onMove);
     canvas.removeEventListener('pointerup', onUp);
-    canvas.removeEventListener('pointercancel', onUp);
+    canvas.removeEventListener('pointercancel', onCancel);
   });
+
+  // A cancelled exit (Forward during it): back to the run as it was.
+  function stay() {
+    bench.setPose(missionPose(def, run.done, null));
+    stage.markShadowsDirty();
+    state.phase = 'playing';
+    state.busy = false;
+    if (run.completed) hud.showDone(run, false);
+    else clock.start();
+    refresh();
+  }
 
   state.phase = 'playing';
   state.busy = false;
@@ -589,15 +641,9 @@ export async function mountMission(context, route, { signal }) {
         },
         leaving,
       );
-      if (leaving.aborted) {
-        // Staying: back to the run's pose.
-        bench.setPose(missionPose(def, run.done, null));
-        state.phase = 'playing';
-        state.busy = false;
-        if (!run.completed) clock.start();
-        return;
-      }
-      await leaveBench({ stage, reducedMotion, veil, hideBench, signal: leaving });
+      if (leaving.aborted) return stay();
+      const left = await leaveBench({ stage, reducedMotion, veil, hideBench, showBench, signal: leaving });
+      if (!left) stay();
     },
     dispose,
   };

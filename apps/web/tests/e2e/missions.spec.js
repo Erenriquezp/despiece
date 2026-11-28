@@ -53,6 +53,8 @@ test('the wheel is completed by tapping Colocar six times', async ({ page }) => 
 });
 
 test('the wheel is completed by dragging each part along its path', async ({ page }) => {
+  // Every pointer move waits for a frame, about 2 s each at 1280 × 800 with software rendering.
+  test.slow();
   const errors = collectErrors(page);
   await page.goto('/taller/rueda');
   await ready(page);
@@ -297,4 +299,138 @@ test('the story ends with a link to the hub that does not reload', async ({ page
   await page.getByRole('link', { name: 'Entrar al taller' }).click();
   await expect(page).toHaveURL(/\/taller$/);
   expect(await page.evaluate(() => window.__sameDocument)).toBe(true);
+});
+
+// Whole-branch review (Codex): input, camera, storage and loading cases.
+test.describe('review fixes', () => {
+  const drag = async (page, from, to, steps = 3) => {
+    await page.mouse.move(from[0], from[1]);
+    await page.mouse.down();
+    for (let i = 1; i <= steps; i++)
+      await page.mouse.move(from[0] + ((to[0] - from[0]) * i) / steps, from[1] + ((to[1] - from[1]) * i) / steps);
+  };
+
+  test('in Guiado the silhouette marks where the next part lands on this step', async ({ page }) => {
+    await page.goto('/taller/rueda');
+    await ready(page);
+    for (let step = 0; step < 5; step++) {
+      await idle(page);
+      const { ghost, path } = await page.evaluate(() => ({
+        ghost: window.__mission.ghostOnScreen(),
+        path: window.__mission.pathOnScreen(),
+      }));
+      expect(Math.hypot(ghost[0] - path.end[0], ghost[1] - path.end[1]), `step ${step + 1}`).toBeLessThan(4);
+      await place(page).click();
+    }
+  });
+
+  test('Reto: two quick grabs of a part that is not next cost one attempt', async ({ page }) => {
+    await page.goto('/taller/rueda');
+    await ready(page);
+    await page.getByRole('button', { name: 'Reto' }).click();
+    await idle(page);
+    const { start } = await page.evaluate(() => window.__mission.partOnScreen('seguro'));
+    await page.mouse.click(start[0], start[1]);
+    await page.mouse.click(start[0], start[1]);
+    await idle(page);
+    const state = await run(page);
+    expect(state.done).toEqual([]);
+    expect(state.attempts).toBe(1);
+  });
+
+  test('a mode switch is ignored while a part is being dragged', async ({ page }) => {
+    await page.goto('/taller/rueda');
+    await ready(page);
+    await idle(page);
+    const { start, end } = await page.evaluate(() => window.__mission.pathOnScreen());
+    await drag(page, start, [(start[0] + end[0]) / 2, (start[1] + end[1]) / 2]);
+    await page.getByRole('button', { name: 'Reto' }).dispatchEvent('click');
+    await page.mouse.move(end[0], end[1]);
+    await page.mouse.up();
+    await idle(page);
+    const state = await run(page);
+    expect(state.mode).toBe('guiado');
+    expect(state.done).toEqual(['rin']);
+  });
+
+  test('a cancelled pointer returns the part even past the snap point', async ({ page }) => {
+    await page.goto('/taller/rueda');
+    await ready(page);
+    await idle(page);
+    const { start, end } = await page.evaluate(() => window.__mission.pathOnScreen());
+    await drag(page, start, end);
+    await page.locator('#stage canvas').dispatchEvent('pointercancel', { pointerId: 1, isPrimary: true });
+    await page.mouse.up();
+    await idle(page);
+    const state = await run(page);
+    expect(state.done).toEqual([]);
+    expect(state.attempts).toBe(0);
+  });
+
+  test('orbiting the camera once the bench has settled redraws the stage', async ({ page }) => {
+    await page.goto('/taller/rueda');
+    await ready(page);
+    await idle(page);
+    // Wait until the stage is idle (no frames for half a second).
+    await page.waitForFunction(
+      () =>
+        new Promise(resolve => {
+          const before = window.__mission.frames;
+          setTimeout(() => resolve(window.__mission.frames === before), 500);
+        }),
+      null,
+      { polling: 600, timeout: 30_000 },
+    );
+    const before = await page.evaluate(() => window.__mission.frames);
+    const { height } = page.viewportSize();
+    await drag(page, [12, height / 2], [112, height / 2 - 20], 5);
+    await page.mouse.up();
+    await page.waitForTimeout(500);
+    expect(await page.evaluate(() => window.__mission.frames)).toBeGreaterThan(before);
+    expect((await run(page)).attempts).toBe(0);
+  });
+
+  test('with storage writes blocked, switching modes keeps each run for the session', async ({ page }) => {
+    const errors = collectErrors(page);
+    await page.addInitScript(() => {
+      Storage.prototype.setItem = () => {
+        throw new DOMException('Storage is full', 'QuotaExceededError');
+      };
+    });
+    await page.goto('/taller/rueda');
+    await ready(page);
+    for (let step = 0; step < 2; step++) {
+      await idle(page);
+      await place(page).click();
+    }
+    await idle(page);
+    await page.getByRole('button', { name: 'Reto' }).click();
+    await idle(page);
+    expect((await run(page)).done).toEqual([]);
+    await page.getByRole('button', { name: 'Guiado' }).click();
+    await idle(page);
+    expect((await run(page)).done).toHaveLength(2);
+    expect(errors).toEqual([]);
+  });
+
+  test('a bench that fails to download shows the static card with a way back', async ({ page }) => {
+    await page.route(/bench-rueda[^/]*\.glb/, route => route.abort());
+    await page.goto('/taller/rueda');
+    await expect(page.locator('.mission-static')).toBeVisible({ timeout: 60_000 });
+    await expect(page.locator('.mission-failed')).toBeVisible();
+    await page.getByRole('link', { name: 'Volver al taller' }).click();
+    await expect(page.locator('.workshop h1')).toHaveText('Taller');
+    await expect(page.locator('.mission-static')).toHaveCount(0);
+  });
+
+  test('a stalled bench download does not hold up leaving the mission', async ({ page }) => {
+    await page.route(/bench-rueda[^/]*\.glb/, () => {});
+    const requested = page.waitForRequest(/bench-rueda[^/]*\.glb/, { timeout: 60_000 });
+    await page.goto('/taller/rueda');
+    await requested;
+    await page.getByRole('navigation').getByRole('link', { name: 'Taller', exact: true }).click();
+    await expect(page).toHaveURL(/\/taller$/);
+    await expect(page.locator('.workshop h1')).toHaveText('Taller', { timeout: 10_000 });
+    await expect(page.locator('.mission')).toBeHidden();
+  });
 });

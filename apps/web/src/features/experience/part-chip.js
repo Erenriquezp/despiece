@@ -5,6 +5,15 @@ import { Raycaster, Vector2 } from 'three/webgpu';
 const REST_MS = 140;
 
 /**
+ * The chip names hero parts, so it is offered only where the hero is what the visitor sees: Explore,
+ * and the story while its scroll rests. Never over a mission bench or the workshop hub.
+ * @param {{ act: string | null, storyAtRest: boolean }} state
+ */
+export function chipEnabled({ act, storyAtRest }) {
+  return act === 'explore' || (act === 'intro' && storyAtRest);
+}
+
+/**
  * @param {HTMLElement} element
  * @param {{ canvas: HTMLCanvasElement, camera: import('three').Camera, hero: any, catalog: any,
  *           isEnabled: () => boolean }} options
@@ -28,6 +37,7 @@ export function createPartChip(element, { canvas, camera, hero, catalog, isEnabl
   }
 
   function show(x, y) {
+    if (!isEnabled()) return hide();
     const id = pickAt(x, y);
     const part = id && catalog.byId.get(id);
     if (!part) return hide();

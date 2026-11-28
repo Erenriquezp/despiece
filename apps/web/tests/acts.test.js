@@ -329,3 +329,17 @@ test('disposing during a pending leave restores the stage before tearing down th
     'restore mount explore',
   ]);
 });
+
+test('an act that never uses the stage stays mounted when the 3D arrives', async () => {
+  const log = [];
+  const acts = createActSwitcher({
+    workshop: context => {
+      log.push(`mount workshop ${context.stage ? '3D' : 'DOM'}`);
+      return { stageless: true, dispose: () => log.push('dispose workshop') };
+    },
+  });
+  await acts.show({ act: 'workshop' }, { stage: null });
+  await acts.show({ act: 'workshop' }, { stage: {} });
+  assert.deepEqual(log, ['mount workshop DOM']);
+  assert.equal(acts.current(), 'workshop');
+});

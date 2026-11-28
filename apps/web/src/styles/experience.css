@@ -726,6 +726,14 @@ html:is([data-act='explore'], [data-act='mission'], [data-act='workshop']) .scro
 [data-gl='off'] .mission-nogl {
   display: block;
 }
+.mission-failed,
+.mission-static[data-failed] .mission-loading,
+.mission-static[data-failed] .mission-nogl {
+  display: none;
+}
+.mission-static[data-failed] .mission-failed {
+  display: block;
+}
 .mission-veil {
   position: fixed;
   inset: 0;

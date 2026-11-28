@@ -164,6 +164,8 @@ export function mountWorkshop(context, _route, { signal }) {
   window.addEventListener('storage', onStorage);
 
   return {
+    // The hub is DOM only: the 3D arriving must not remount it (an open import dialog would vanish).
+    stageless: true,
     dispose() {
       window.removeEventListener('storage', onStorage);
       if (dialog.open) dialog.close();

@@ -17,7 +17,7 @@ import { mountMission } from '../features/missions/act-mission.js';
 import { mountWorkshop } from '../features/missions/act-workshop.js';
 import { browserStorage } from '../storage.js';
 import { createNavbar } from '../features/experience/navbar.js';
-import { createPartChip } from '../features/experience/part-chip.js';
+import { chipEnabled, createPartChip } from '../features/experience/part-chip.js';
 import { createScrollProgress } from '../features/experience/scroll-progress.js';
 
 const HERO_URL = new URL('../../assets/runtime/hero.glb', import.meta.url).href;
@@ -236,7 +236,8 @@ async function main() {
       hero: scene.hero,
       catalog,
       // In the story only when the scroll is at rest; in Explore whenever the pointer rests.
-      isEnabled: () => acts.current() === 'explore' || Math.abs(progress.value - progress.target) < 1e-3,
+      isEnabled: () =>
+        chipEnabled({ act: acts.current(), storyAtRest: Math.abs(progress.value - progress.target) < 1e-3 }),
     }),
   });
   // Use the same transition and focus path when 3D joins the visitor's current route.
