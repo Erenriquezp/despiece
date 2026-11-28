@@ -36,3 +36,6 @@ test('rejects a path that does not end at t = 1', () =>
   rejects(json => (json.parts[1].path[2][0] = 0.9), /end at t = 1/));
 test('rejects a path key with the wrong arity', () =>
   rejects(json => (json.parts[1].path[1] = [0.25, 0, 0.04]), /key/));
+test('rejects a slot listed twice', () => rejects(json => json.slots.push('steel'), /duplicate slot "steel"/));
+test('rejects systems that are not a list', () =>
+  rejects(json => (json.systems = 3), /systems must be a non-empty list/));

@@ -47,11 +47,17 @@ export function parseHeroCatalog(json) {
   if (json?.version !== 1) fail(`unsupported version ${json?.version}`);
   if (!isNumber(json.clip?.seconds) || json.clip.seconds <= 0) fail('clip.seconds must be positive');
   if (!Array.isArray(json.slots) || json.slots.length === 0) fail('slots must be a non-empty list');
-  for (const slot of json.slots) if (!SLOTS.has(slot)) fail(`unknown material slot "${slot}"`);
+  json.slots.forEach(
+    /** @param {string} slot @param {number} i */ (slot, i) => {
+      if (!SLOTS.has(slot)) fail(`unknown material slot "${slot}"`);
+      if (json.slots.indexOf(slot) !== i) fail(`duplicate slot "${slot}"`);
+    },
+  );
 
   /** @type {Map<string, HeroSystem>} */
   const systems = new Map();
-  for (const system of json.systems ?? []) {
+  if (!Array.isArray(json.systems) || json.systems.length === 0) fail('systems must be a non-empty list');
+  for (const system of json.systems) {
     if (typeof system?.id !== 'string' || typeof system.name !== 'string') fail('systems need an id and a name');
     if (systems.has(system.id)) fail(`duplicate system id "${system.id}"`);
     systems.set(system.id, { id: system.id, name: system.name });
