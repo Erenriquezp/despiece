@@ -8,37 +8,50 @@ From working prototype to portfolio flagship. Each phase ends with something dem
 | **1a — Look-dev spike** ✅ approved; tiers and dark-part look decided (phone measurement owed) | The approved look proven in the browser | WebGPU page rendering the current bike with the new material slots, procedural micro-surface, studio lightformers, GTAO, Neutral tone mapping on the dimmed cyclorama ([design](design/visual-and-render-design.md#7-validation-look-dev-spike-first)) | Owner approves side-by-side; ≥ 60 fps desktop, ≥ 30 fps Medium tier on a mid-range phone; tuned constants recorded |
 | **1 — Engineering baseline** ✅ (CI e2e run pending) | Code a senior reviewer trusts | TypeScript (strict, incremental), ESLint + Prettier, Vitest, Playwright smoke per page, `packages/assembly-core` with storage port, save-format migrations, bundle split (Three.js in its own chunk) | Domain 100 % typed and unit-tested; e2e smoke green; lint gate in CI |
 | **2 — Hero asset pipeline** 🟡 spike measured on desktop, catalog curated, dark-part look chosen; phone measurement pending (deferred to the end by the owner) | The whole bike as movable, pickable parts | `tools/asset-pipeline/` (Blender + glTF-Transform), part catalog with systems, `hero.glb`, budget report in CI, spike on a mid-range phone | Budgets met (≤ 10 MB, ≤ 600 k tris, ≤ 60 draw calls); ADR 0005 accepted |
-| **3 — Experience shell** | Acts 1–2 live: opening + explore | Single-renderer SPA shell, router, scroll-driven explode, system tinting and focus, loading choreography, quality tiers, old URLs redirected | First motion ≤ 2 s desktop; hero interactive ≤ 5 s on 4G phone; 60/30 fps |
+| **3 — Experience shell** ✅ merged 2026-11-28 (owner approved the look); phone measurement pending | Acts 1–2 live: opening + explore | Single-renderer SPA shell, router, scroll-driven explode, system tinting and focus, loading choreography, quality tiers, old URLs redirected | First motion ≤ 2 s desktop; hero interactive ≤ 5 s on 4G phone; 60/30 fps |
 | **4 — Missions & showroom** | Acts 3–4 complete | Existing missions migrated into acts with a shared mission framework, new *Ensamblaje final* mission, showroom with turntable and "Arrancar", photo mode, audio + haptics, reduced-motion path | Every mission completable by mouse, touch and keyboard; a11y audit passed |
 | **5 — Backend** | Full-stack proof | `apps/api` (Hono, Workers, D1): global records, share links, anonymous step analytics; shared Zod contracts; contract tests | API deployed; web degrades gracefully when offline; ADR 0006 accepted |
 | **6 — Case study & launch** | Act 5 and a polished public launch | "Cómo se hizo" page with live metrics, README media (GIF, screenshots), OG images, custom domain, Lighthouse ≥ 90 | Public URL shared in the portfolio |
 
 ## Next session — start here
 
-**State on 2026-11-27 (end of session).** Branch `feat/hero` (not yet merged into `main`) holds Phase 2 Tasks 1–8 of the [hero pipeline plan](plans/2026-11-27-hero-pipeline.md): contract, revised ADR 0005, the pipeline (`npm run assets:hero`), `hero.glb` with vertex AO, the runtime (slot meshes moved by a part offset texture, CPU picking) and the look-dev preview (`/lookdev.html?model=hero`, explode slider, click to name a part). Lint, format, typecheck, all unit tests and the build pass. The repository still has **no Git remote**, so CI has never run.
+**State on 2026-11-28.** `main` holds Phases 0–3. **Phase 3 (experience shell) was approved by the owner and merged**: the scroll story in five beats on `/`, Explore by systems on `/explorar` and `/explorar/:sistema`, path routing with legacy redirects ([ADR 0008](adr/0008-path-routing-with-spa-fallback.md)), the front-wheel mission moved to `rueda.html`. Lint, format, typecheck, all unit tests, the build and 40 Playwright cases pass; a read-only Codex review was addressed. The repository still has **no Git remote**, so CI has never run.
 
 **Start the session**
 
 ```bash
 npm ci
 npm run lint && npm run format:check && npm run typecheck && npm test && npm run build
-npm run dev   # http://127.0.0.1:5173/lookdev.html?model=hero (&tier=, &explode=0–1, &profile, &backend=webgl)
+PLAYWRIGHT_CHANNEL=msedge npm run test:e2e   # 40 cases, ~4–5 min
+npm run dev   # http://127.0.0.1:5173/  ·  /explorar/motor  ·  /?nogl  ·  /lookdev.html?model=hero
 ```
+
+**Next, in order**
+
+1. ✅ **Owner look review of Phase 3** (approved as is, 2026-11-28). Screenshots of the five beats, the phone layout, the system palette and the ten system sentences are on the private review page (`../private/.superpowers/brainstorm/391-1795831422/content/revision-fase3.html`, served by the brainstorming companion). Apply the owner's changes: copy lives in `apps/web/index.html` and `apps/web/src/domain/systems-content.js`, per-beat framing in `act-intro.js` (`BEAT_SHIFT`), beat timing in `domain/story.js`.
+2. ✅ **Posters (plan Task 11)** (2026-11-28): `npm run assets:poster` renders the shell's first frame in landscape and portrait (≈ 33 kB WebP each) through the production build; `index.html` serves them with `<picture>` and `object-fit: contain`, which scales like the live framing. Re-run it whenever the look, the framing or the hero changes.
+3. ✅ **Merged `feat/experience-shell` into `main`** (2026-11-28). The full run surfaced one intermittent e2e failure: the shell remounts the act when the 3D arrives, which dropped keyboard focus in the Explore dock; fixed by restoring focus through `data-focus-key`, with a deterministic test.
+4. **Phase 4** (missions migrated into the shell, final assembly, showroom): plan first, owner review before building.
+5. **At the end of the project (owner's call):** frame times in the owner's browser and on a mid-range phone (Medium p75 ≤ 33 ms while scrubbing, hero interactive ≤ 5 s on 4G), which also decides whether ADR 0005 moves to Accepted. The automation browser throttles rAF, so these numbers must come from the owner.
 
 **Waiting on the owner**
 
-- Look review of the hero next to today's bike (comparison image in the private workspace, `lookdev-evidence/2026-11-27-hero-vs-actual.jpg`): palette, simplification, explode.
-- Frame times in the owner's own browser and on a mid-range phone at `/lookdev.html?model=hero` (auto tier, p50/p75 at rest and while scrubbing). The phone gate (Medium p75 ≤ 33 ms) decides whether ADR 0005 moves to Accepted.
-- Publishing: create the GitHub remote and push so CI runs. History was rewritten on 2026-11-27 to the owner's GitHub noreply address (set in this repository's local Git config); the pre-rewrite history is kept as a bundle in the private `archive/`.
+- Publishing: create the GitHub remote and push so CI runs. History was rewritten on 2026-11-27 to the owner's GitHub noreply address (set in this repository's local Git config); the pre-rewrite history is a bundle in the private `archive/`.
 
-**Next**
+**Known limits and polish**
 
-1. ✅ **Task 9 — part catalog curation** (2026-11-27): ten systems, every part named in Spanish and assigned; checked against a render coloured by system (private review in `../private/planning/hero-catalog-review/`). Open refinement: per-mesh material corrections where the palette transfer disagrees with today's bike (rear fairing graphite instead of red, fewer blue connectors); the owner accepted the palette as is, so this is polish. Mirrored left/right meshes that disagree are the cheapest systematic fix.
-   ✅ **Dark parts** (owner choice 2026-11-27, variant D of four): graphite `#565E67`, chain `#51575E`, rubber `#222428`, baked vertex AO at 25 % on those slots, rim light 2.88. Evidence in `../private/lookdev-evidence/2026-11-27-piezas-oscuras-*.jpg`.
-2. **Task 10 — decision.** With the owner's numbers and look review, accept ADR 0005 or apply the plan's fallback for the failed gate; record it here.
-3. Merge `feat/hero` into `main`, then start Phase 3 (experience shell): framing for the exploded pose, a worker for the hero build if load time needs it, production-build load measurement.
+- WebGL2 does not report draw counts in three r181, so beat 4 keeps the HTML figures on that backend.
+- Hover picking runs only when the pointer rests (about 40 ms per pick through the whole bike); a GPU id buffer would make it instant.
+- Palette: per-mesh corrections where the transfer disagrees with the old bike (rear fairing graphite instead of red, fewer blue connectors); mirrored left/right meshes that disagree are the cheapest systematic fix.
+- Self-hosted fonts (Schibsted Grotesk, Barlow Semi Condensed, SIL OFL) need a download the owner must approve; `system-ui` is used until then.
 
-**Working with Codex.** Parallel tasks work well when each brief names the paths it must not touch. Codex's Windows sandbox cannot write to `.git`, so it works in a scratch clone and Claude reviews, verifies and commits. Read-only Codex reviews of plans and branches have caught real bugs every time; budget its usage, since a limit hit mid-task leaves work half done.
+**Working with Codex.** Give each brief the paths it must not touch. A scratch clone does not inherit this repository's local Git identity: before committing Codex's work in a clone, run `git config user.email 105371589+Erenriquezp@users.noreply.github.com` there (or cherry-pick into this repository with `--reset-author`). Codex's Windows sandbox cannot write to `.git`, so it works in a scratch clone (`git clone --no-hardlinks`, `--skip-git-repo-check`) and Claude reviews, verifies outside the sandbox and commits. Read-only Codex reviews of plans and branches have caught real bugs every time. Run at most two high-effort tasks at once: a usage limit hit mid-task leaves work half done.
+
+## Record — experience shell (2026-11-28)
+
+- Owner decisions: native-scroll story (no scroll hijacking), own vanilla JS (no framework or animation library), cinematic centred composition mixing the best of three mock-ups, navbar hidden until needed, information only when needed, the five-beat storyboard.
+- Measured on the production build in the automation browser: first motion 154 ms (target ≤ 2 s). Hero-interactive cannot be measured there (throttled rAF).
+- Codex's read-only review found no blockers and six important issues (camera hand-over, teardown leaks, history stacking, 3D-dependent boot, reduced-motion counters, keyboard focus); all fixed with tests.
 
 ## Record — hero spike (2026-11-27)
 

@@ -4,11 +4,10 @@ import viteConfig from '../../vite.config.js';
 
 // The pages enable these controls once their models are loaded and set up.
 const modelControls = {
-  'index.html': '#camera',
+  'rueda.html': '#camera',
   'transmision.html': '#camera',
   'suspension.html': '#camera',
   'evaluacion.html': '#camera',
-  'moto.html': '#overview',
 };
 
 for (const input of Object.values(viteConfig.build.rollupOptions.input)) {
@@ -27,7 +26,11 @@ for (const input of Object.values(viteConfig.build.rollupOptions.input)) {
     const response = await page.goto(`/${entry}`);
     expect(response?.ok()).toBe(true);
 
-    if (entry === 'taller.html') {
+    if (entry === 'index.html') {
+      // The experience shell: its own spec covers the story (experience.spec.js).
+      await expect(page.locator('.headline')).toContainText('Desármala.');
+      await expect(page.locator('.headline')).not.toContainText('{{');
+    } else if (entry === 'taller.html') {
       await expect(page.locator('#studio-photo')).toBeVisible();
       await expect(page.locator('#workshop-progress')).toHaveText(/niveles completados$/);
       await expect

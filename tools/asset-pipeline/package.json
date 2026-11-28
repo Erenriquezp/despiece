@@ -7,6 +7,7 @@
   "scripts": {
     "hero": "node scripts/build-hero.mjs",
     "lookdev": "node scripts/build-lookdev.mjs",
+    "poster": "node scripts/build-poster.mjs",
     "test": "node --test"
   },
   "devDependencies": {

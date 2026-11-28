@@ -54,7 +54,16 @@ pages ──▶ features ──▶ engine ──▶ three
 
 Persistence functions take a `StoragePort` as their first argument. The port exposes `getItem(key)` returning a string or `null`, and `setItem(key, value)` accepting strings. `apps/web/src/storage.js` selects the browser adapter and resolves `localStorage` on access, so the core can recover when storage is blocked. Tests and future server consumers can create isolated stores with `createMemoryStorage()`.
 
-## Runtime flow today
+## The experience shell (`/`, `/explorar`)
+
+`index.html` is the shell ([design](design/2026-11-27-experience-shell-design.md), [ADR 0004](adr/0004-layered-app-and-single-renderer-shell.md), [ADR 0008](adr/0008-path-routing-with-spa-fallback.md)). The poster, the headline and the five beats are real HTML, so something moves before any JavaScript runs and the story reads without 3D.
+
+1. `pages/experience.js` parses the route (`domain/router.js`), mounts the act for it with the DOM story only, then boots the 3D: `engine/stage/stage.js` (one renderer, studio, post chain, quality tiers, spring camera rig, render on demand) and `engine/hero/hero-model.js` (the 353-part hero). When the 3D is ready the current act remounts with it; if it fails, the poster stays.
+2. One smoothed scroll value (`features/experience/scroll-progress.js`) drives the opening act (`act-intro.js`) through the pure `domain/story.js`: beat opacities, explode amount, per-system tints, dimming, orbit, rail and navbar. Framing comes from `domain/framing.js`.
+3. `act-explore.js` tints by system, flies the camera to a system's exploded cluster and hands the camera to orbit controls between flights. `acts.js` keeps exactly one act mounted.
+4. The hero uploads its part offsets and tints right before every render (`stage.onBeforeRender`), so TRAA gets current motion vectors.
+
+## Runtime flow of the mission pages
 
 1. An HTML entry loads `src/styles/main.css` in `<head>` (no flash of unstyled content) and one controller from `src/pages/`.
 2. The controller creates a `WebGLRenderer`, loads its GLB through `engine/model-loader.js` (GLTFLoader + Meshopt), finds interactive nodes **by name** and binds them to domain rules.
@@ -67,7 +76,7 @@ Persistence functions take a `StoragePort` as their first argument. The port exp
 - **Saved progress** keys, value encodings and backup JSON in `packages/assembly-core/src/`. Any format change needs a migration and a test that loads the previous format.
 - **Asset manifest**: every file in `assets/runtime/` is listed with its byte size and SHA-256; tests fail on drift.
 
-## Target architecture (end of Phase 3)
+## Target architecture (with the backend)
 
 ```
                 ┌──────────────────────── apps/web (SPA shell) ────────────────────────┐

@@ -1,0 +1,220 @@
+// Experience shell entry (ADR 0004, ADR 0008): one stage, one hero, acts mounted by route.
+// The poster and the headline are already on screen from the HTML. The DOM story and routing start
+// first; the 3D joins when it is ready (or never, and the story still works).
+import { Box3, Vector3 } from 'three/webgpu';
+import { formatRoute, parseRoute } from '../domain/router.js';
+import { parseHeroCatalog } from '../domain/hero-catalog.js';
+import { departureTimes, writeExplodeOffsets } from '../domain/explode-path.js';
+import { boundsTable } from '../domain/framing.js';
+import { createModelLoader } from '../engine/model-loader.js';
+import { createHeroModel } from '../engine/hero/hero-model.js';
+import { createPhysicalMaterial } from '../engine/render/physical-materials.js';
+import { createStage } from '../engine/stage/stage.js';
+import { createActSwitcher } from '../features/experience/acts.js';
+import { mountIntro } from '../features/experience/act-intro.js';
+import { mountExplore } from '../features/experience/act-explore.js';
+import { createNavbar } from '../features/experience/navbar.js';
+import { createPartChip } from '../features/experience/part-chip.js';
+import { createScrollProgress } from '../features/experience/scroll-progress.js';
+
+const HERO_URL = new URL('../../assets/runtime/hero.glb', import.meta.url).href;
+const CATALOG_URL = new URL('../../assets/runtime/hero-parts.json', import.meta.url).href;
+const MANIFEST_URL = new URL('../../assets/runtime/manifest.json', import.meta.url).href;
+const NO_CHIP = Object.freeze({ hide() {}, pickAt: () => null, showAt() {} });
+
+const fetchJson = async url => {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`${url}: HTTP ${response.status}`);
+  return response.json();
+};
+
+/** Box covering every sample of the table: all the room the hero may need. */
+function reachOf(table) {
+  const box = new Box3();
+  for (let i = 0; i < table.length; i += 6) {
+    box.expandByPoint(new Vector3(table[i], table[i + 1], table[i + 2]));
+    box.expandByPoint(new Vector3(table[i + 3], table[i + 4], table[i + 5]));
+  }
+  return box;
+}
+
+/** Stage + hero on screen, or null. Anything created before a failure is released. */
+async function createScene(catalog, table, params) {
+  if (params.has('nogl')) return null;
+  let stage = null;
+  let hero = null;
+  try {
+    stage = await createStage({
+      container: document.getElementById('scene'),
+      canvasLabel: 'La moto de construcción, pieza a pieza',
+      forceWebGL: params.get('backend') === 'webgl',
+    });
+    const gltf = await createModelLoader().loadAsync(HERO_URL);
+    hero = createHeroModel(gltf.scene, catalog, {
+      createMaterial: (slot, options) => createPhysicalMaterial(slot, options),
+      writeOffsets: (t, out) => writeExplodeOffsets(catalog, t, out),
+    });
+    const assembled = table.subarray(0, 6);
+    const modelSize = Math.hypot(assembled[3] - assembled[0], assembled[4] - assembled[1], assembled[5] - assembled[2]);
+    stage.setModel(hero.root, reachOf(table), { modelSize });
+    stage.onBeforeRender(() => hero.update());
+    return { stage, hero };
+  } catch (error) {
+    // No WebGPU or WebGL2, or the model failed: keep the poster; the story text still works.
+    console.warn('3D unavailable, keeping the poster:', error);
+    hero?.dispose();
+    stage?.dispose();
+    return null;
+  }
+}
+
+async function main() {
+  const route = parseRoute(location.pathname, location.search);
+  if ('redirect' in route) {
+    location.replace(route.redirect);
+    return;
+  }
+  const params = new URLSearchParams(location.search);
+  const posterMode = params.has('poster');
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const [catalog, manifest] = await Promise.all([
+    fetchJson(CATALOG_URL).then(parseHeroCatalog),
+    fetchJson(MANIFEST_URL).catch(() => null),
+  ]);
+  const table = boundsTable(catalog);
+  const departures = departureTimes(catalog).sort();
+  const heroBytes = manifest?.resources
+    .filter(item => /hero(\.glb|-parts\.json)$/.test(item.file))
+    .reduce((sum, item) => sum + item.bytes, 0);
+
+  // Acts receive copies of the context, so shared listeners live here in the closure.
+  let progressListener = null;
+  let stage = null;
+  const progress = createScrollProgress({
+    reducedMotion,
+    onChange: () => {
+      stage?.request();
+      progressListener?.();
+    },
+  });
+  const navbar = createNavbar(document.querySelector('.navbar'), { getProgress: () => progress.target });
+
+  const context = {
+    stage: null,
+    hero: null,
+    catalog,
+    table,
+    departures,
+    progress,
+    navbar,
+    reducedMotion,
+    posterMode,
+    facts: heroBytes ? { bytes: heroBytes } : null,
+    chip: NO_CHIP,
+    navigate,
+    /** Run `listener` on every scroll; returns the unsubscribe function. */
+    onProgress(listener) {
+      progressListener = listener;
+      return () => {
+        if (progressListener === listener) progressListener = null;
+      };
+    },
+  };
+
+  const acts = createActSwitcher({
+    intro: ctx => mountIntro(ctx, { fromExplore: ctx.fromExplore }),
+    explore: (ctx, next) => mountExplore(ctx, next),
+  });
+
+  /** @param {{ act: string, system?: string | null }} next @param {{ traversal?: boolean }} [options] */
+  function show(next, { traversal = false } = {}) {
+    context.chip.hide();
+    // Coming back (Back) from Explore returns to the end of the story; a fresh visit starts at the top.
+    const fromExplore = traversal && acts.current() === 'explore' && next.act === 'intro';
+    if (next.act === 'intro' && acts.current() === 'explore' && !fromExplore)
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    acts.show(next, { ...context, fromExplore });
+    navbar.setCurrent(formatRoute(next));
+  }
+
+  /** @param {{ replace?: boolean, state?: object }} [options] */
+  function navigate(next, { replace = false, state = null } = {}) {
+    const path = formatRoute(next);
+    if (replace) history.replaceState(state, '', path);
+    else if (path !== location.pathname) history.pushState(state, '', path);
+    show(next);
+  }
+
+  // Internal links switch acts without reloading.
+  document.addEventListener('click', event => {
+    const link = event.target.closest?.('a[data-route]');
+    if (!link || event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
+    event.preventDefault();
+    const next = parseRoute(link.getAttribute('data-route'));
+    if ('redirect' in next) return;
+    if (next.act === 'intro' && acts.current() === 'intro') window.scrollTo({ top: 0, behavior: 'smooth' });
+    navigate(next);
+  });
+  window.addEventListener('popstate', () => {
+    const next = parseRoute(location.pathname, location.search);
+    if (!('redirect' in next)) show(next, { traversal: true });
+  });
+
+  // The story and routing work right away, before (and without) the 3D.
+  show(route);
+
+  const scene = await createScene(catalog, table, params);
+  if (!scene) {
+    document.documentElement.dataset.gl = 'off';
+    return;
+  }
+  stage = scene.stage;
+  if (posterMode) {
+    // Capture must copy the canvas in the same task as the render.
+    window.__shell = {
+      renderOnce() {
+        stage.pipeline.render();
+        return stage.renderer.domElement;
+      },
+    };
+  }
+  Object.assign(context, {
+    stage,
+    hero: scene.hero,
+    chip: createPartChip(document.querySelector('.part-chip'), {
+      canvas: stage.renderer.domElement,
+      camera: stage.camera,
+      hero: scene.hero,
+      catalog,
+      // In the story only when the scroll is at rest; in Explore whenever the pointer rests.
+      isEnabled: () => acts.current() === 'explore' || Math.abs(progress.value - progress.target) < 1e-3,
+    }),
+  });
+  // Remount the current act (whatever the visitor navigated to meanwhile) with the 3D attached.
+  // Acts rebuild their controls, so carry keyboard focus over by its data-focus-key.
+  const focusKey = /** @type {HTMLElement | null} */ (document.activeElement)?.dataset?.focusKey;
+  const current = parseRoute(location.pathname, location.search);
+  acts.dispose();
+  acts.show('redirect' in current ? { act: 'intro' } : current, { ...context, fromExplore: false });
+  if (focusKey)
+    /** @type {HTMLElement | null} */ (document.querySelector(`[data-focus-key="${CSS.escape(focusKey)}"]`))?.focus({
+      preventScroll: true,
+    });
+
+  // Cross-fade from the poster once the hero has rendered and TRAA has converged.
+  let frames = 0;
+  const unsubscribe = stage.onFrame(() => {
+    frames += 1;
+    if (frames < 3 + (stage.pipeline?.convergenceFrames ?? 0)) return true;
+    document.getElementById('stage').classList.add('ready');
+    performance.mark('hero-interactive');
+    queueMicrotask(unsubscribe);
+    return false;
+  });
+}
+
+main().catch(error => {
+  console.warn('Experience failed to start:', error);
+  document.documentElement.dataset.gl = 'off';
+});

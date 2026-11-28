@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { offsetAt, writeExplodeOffsets } from '../src/domain/explode-path.js';
+import { departureTimes, offsetAt, separatedCount, writeExplodeOffsets } from '../src/domain/explode-path.js';
 import { parseHeroCatalog } from '../src/domain/hero-catalog.js';
 
 const PATH = [
@@ -64,4 +64,20 @@ test('writeExplodeOffsets fills the caller buffer in place and returns nothing',
   assert.equal(writeExplodeOffsets(catalog, 0.5, out), undefined);
   assert.equal(out.buffer, buffer);
   assert.ok(out[9] > 0);
+});
+
+test('departure times mark when each part first moves more than 1 mm', async () => {
+  const json = JSON.parse(await readFile(new URL('./fixtures/hero-parts.sample.json', import.meta.url), 'utf8'));
+  const departures = departureTimes(parseHeroCatalog(json));
+  assert.equal(departures[0], Infinity, 'static part never departs');
+  assert.ok(Math.abs(departures[1] - 0.00625) < 1e-6, `${departures[1]}`);
+  assert.ok(Math.abs(departures[2] - 0.02) < 1e-6, `${departures[2]}`);
+});
+
+test('separatedCount counts parts already on their way at t', () => {
+  const sorted = Float32Array.from([0.00625, 0.02, Infinity]);
+  assert.equal(separatedCount(sorted, 0), 0);
+  assert.equal(separatedCount(sorted, 0.01), 1);
+  assert.equal(separatedCount(sorted, 0.5), 2);
+  assert.equal(separatedCount(sorted, 1), 2);
 });

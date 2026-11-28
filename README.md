@@ -8,11 +8,12 @@
 
 ## What you can do today
 
+- **Watch the bike take itself apart** on the landing page: scroll through a five-beat story in which 353 parts follow their original explode paths, then **explore it by systems** (`/explorar`).
 - **Assemble and disassemble the front wheel** with guided drag paths or keyboard/buttons, in *Guided* or *Challenge* mode.
 - **Build the transmission** (sprocket, crown, chain) and run it on a **test bench**: 15–120 rpm, reversible, 32 instanced chain links following the real link path.
 - **Diagnose faults**: find the missing part from its symptom, then verify on the bench.
 - **Fit the suspension** and compress the springs on a **compression bench**.
-- **Explore the whole bike** and take a six-question **evaluation** with 3D picking.
+- Take a six-question **evaluation** with 3D picking.
 - **Progress persists** locally, with records and a validated, mergeable JSON **backup** (export/import across browsers).
 
 ## Engineering highlights

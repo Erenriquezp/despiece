@@ -12,8 +12,9 @@ import {
   Sphere,
   Vector3,
 } from 'three/webgpu';
-import { positionGeometry } from 'three/tsl';
+import { materialColor, positionGeometry } from 'three/tsl';
 import { createPartOffsets } from './part-offsets.js';
+import { createPartTints } from './part-tints.js';
 import { createPartPicker } from './part-picker.js';
 
 const SLOT_NAME = /^hero_([A-Za-z]+)$/;
@@ -113,10 +114,13 @@ function explodedBounds(geometry, catalog) {
 export function createHeroModel(gltfScene, catalog, { createMaterial, writeOffsets }) {
   const partCount = catalog.byIndex.length;
   const offsets = createPartOffsets(partCount);
+  const tints = createPartTints(partCount);
   const data = new Float32Array(partCount * 4);
   const root = new Group();
   root.name = 'hero';
 
+  // One node shared by every slot material: each keeps its own slot colour (materialColor).
+  const tintedColor = tints.colorNode(materialColor);
   gltfScene.updateMatrixWorld(true);
   const toRoot = new Matrix4().copy(gltfScene.matrixWorld).invert();
   const sources = [];
@@ -134,6 +138,7 @@ export function createHeroModel(gltfScene, catalog, { createMaterial, writeOffse
       surfacePosition: positionGeometry,
     });
     material.positionNode = offsets.positionFn;
+    material.colorNode = tintedColor;
     const mesh = new Mesh(geometry, material);
     mesh.name = `hero_${slot}`;
     mesh.userData.slot = slot;
@@ -149,6 +154,7 @@ export function createHeroModel(gltfScene, catalog, { createMaterial, writeOffse
   return {
     root,
     partOffsets: offsets,
+    tints,
     setExplode(t) {
       writeOffsets(t, data);
     },
@@ -156,6 +162,7 @@ export function createHeroModel(gltfScene, catalog, { createMaterial, writeOffse
     // explode did not change, so the previous-frame offsets catch up and motion vectors settle to zero.
     update() {
       offsets.commit(data);
+      tints.commit();
     },
     pickPart(raycaster) {
       // An ancestor may have moved since the last render.
@@ -170,6 +177,7 @@ export function createHeroModel(gltfScene, catalog, { createMaterial, writeOffse
     },
     dispose() {
       offsets.dispose();
+      tints.dispose();
       picker?.dispose();
       for (const mesh of root.children) {
         mesh.geometry.dispose();

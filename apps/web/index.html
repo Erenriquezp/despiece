@@ -1,118 +1,96 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="es">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Taller Moto · Una moto de {{piezas}} piezas</title>
+<meta name="description" content="Una moto de construcción de {{piezas}} piezas que se desarma en tu navegador. Explórala por sistemas y entra al taller.">
 <link rel="icon" href="data:,">
-<title>Taller Moto · Rueda delantera</title>
-  <link rel="stylesheet" href="./src/styles/main.css">
+<script>
+  if (new URLSearchParams(location.search).has('poster')) document.documentElement.dataset.poster = '';
+  // The headline animation starts before any module loads: record the first motion from here.
+  addEventListener('animationstart', () => performance.mark('first-motion'), { once: true });
+</script>
+<link rel="stylesheet" href="/src/styles/experience.css">
 </head>
-<body data-area="wheel">
-  <a class="skip-link" href="#contenido">Saltar al contenido</a>
-  <header class="bar">
-    <div class="bar-inner">
-      <a class="brand" href="./taller.html" aria-label="Taller Moto, inicio"><i aria-hidden="true"></i>TALLER<span>MOTO</span></a>
-      <nav class="site-nav" aria-label="Navegación principal">
-        <a href="./taller.html">Tu taller</a>
-        <a href="./moto.html">Moto 3D</a>
-        <a href="./evaluacion.html">Evaluación</a>
-      </nav>
-    </div>
-  </header>
-<main id="contenido" tabindex="-1">
-  <div class="heading level-heading">
-    <div>
-      <p class="kicker" id="level-caption">NIVEL 01 · TREN DELANTERO</p>
-      <h1 id="level-title">Rueda delantera</h1>
-    </div>
-    <div class="heading-tools">
-      <span class="manual">MANUAL / PASO 70</span>
-      <button class="reset-button" id="reset" type="button" disabled>Reiniciar nivel</button>
-    </div>
-  </div>
-  <nav class="levels level-switcher" aria-label="Niveles">
-    <a id="assembly-link" href="./">Montar<span class="level-done" hidden>✓<span class="sr-only"> completado</span></span></a>
-    <a id="removal-link" href="?nivel=desmontaje">Desmontar<span class="level-done" hidden>✓<span class="sr-only"> completado</span></span></a>
-    <a href="./transmision.html">Transmisión<span id="transmission-done" class="level-done" hidden>✓<span class="sr-only"> completado</span></span></a>
-    <a href="./suspension.html">Suspensión</a>
+<body>
+<a class="skip-intro" href="#explorar">Saltar intro</a>
+
+<header class="navbar glass" data-visible="false">
+  <a class="brand" href="/" data-route="/">Taller <span>Moto</span></a>
+  <nav aria-label="Principal">
+    <a href="/explorar" data-route="/explorar">Explorar</a>
+    <a href="/taller.html">Taller</a>
   </nav>
-  <div class="workbench">
-    <section class="viewport" aria-label="Banco de montaje 3D">
-      <div id="scene"></div>
-      <div class="view-top">
-        <span id="view-label"><b></b> <span id="view-name">VISTA 3D</span></span>
-        <div class="view-actions">
-          <button id="reference" type="button" aria-pressed="false" disabled>Ver montaje</button>
-          <button id="camera" type="button" disabled>Centrar vista</button>
-        </div>
-      </div>
-      <div class="view-bottom">
-        <span id="part-name" hidden></span>
-        <span class="pointer-help">Arrastra el fondo para girar · Pellizca o usa la rueda para acercar</span>
-        <span id="view-keyboard" class="keyboard-help">Flechas para girar · + y − para acercar o alejar · Inicio para centrar</span>
-      </div>
-      <div class="camera-views" role="group" aria-label="Ángulos de cámara">
-        <button id="front-view" type="button" disabled>Frontal</button>
-        <button id="side-view" type="button" disabled>Lateral</button>
-      </div>
-    </section>
-    <aside class="panel" aria-label="Instrucciones de montaje">
-      <div class="mode">
-        <label for="mode">Modo de juego</label>
-        <select id="mode" disabled>
-          <option value="guided">Guiado</option>
-          <option value="challenge">Reto</option>
-        </select>
-      </div>
-      <div class="progress-label"><span id="operation">MONTAJE</span><span id="count">0 / 6</span></div>
-      <progress id="progress" max="6" value="0" aria-label="Pasos completados"></progress>
-      <div class="instruction">
-        <p class="kicker" id="stage">PREPARANDO EL BANCO</p>
-        <h2 id="step-title">Cargando modelo</h2>
-        <p id="description">En cuanto esté listo podrás mover la primera pieza.</p>
-      </div>
-      <p class="score" id="score" hidden></p>
-      <p class="record" id="record" hidden></p>
-      <div class="actions">
-        <button id="hint" type="button" aria-pressed="true" disabled>Ocultar guía</button>
-        <button class="primary" id="advance" type="button" disabled>Acercar pieza</button>
-      </div>
-      <p class="status step-status" id="status" role="status"></p>
-      <details class="step-sequence">
-        <summary>Secuencia de pasos</summary>
-      <ol id="steps" aria-label="Pasos"></ol>
-      </details>
-      <button class="undo" id="undo" type="button" hidden>↶ Deshacer paso</button>
-      <button class="undo" id="spin" type="button" aria-pressed="false" hidden>Probar giro</button>
-      <details class="catalog" id="catalog" hidden>
-        <summary>Catálogo de piezas</summary>
-        <label class="explode-label" for="explode">
-          Vista explotada <output id="exploded-amount" for="explode">0 %</output>
-        </label>
-        <input id="explode" type="range" min="0" max="100" value="0">
-        <label for="catalog-part">Pieza para inspeccionar</label>
-        <select id="catalog-part" aria-describedby="part-function">
-          <option value="">Vista del conjunto</option>
-        </select>
-        <p id="part-function" aria-live="polite"></p>
-        <label class="isolate-option" for="isolate-part">
-          <input id="isolate-part" type="checkbox" disabled> Aislar pieza
-        </label>
-        <button id="frame-part" type="button" disabled>Centrar pieza</button>
-      </details>
-      <a class="continue" id="continue" href="?nivel=desmontaje" hidden>Continuar a desmontaje →</a>
-      <button class="undo" id="quiz-start" type="button" hidden>Practicar identificación</button>
-            <section class="quiz" id="quiz" aria-labelledby="quiz-title" hidden>
-        <p class="kicker" id="quiz-round"></p>
-        <h2 id="quiz-title" tabindex="-1"></h2>
-        <div class="quiz-choices" id="quiz-choices"></div>
-        <p id="quiz-feedback" role="status"></p>
-        <button class="primary" id="quiz-next" type="button" hidden>Siguiente pieza</button>
-        <button class="undo" id="quiz-exit" type="button">Salir de la práctica</button>
-      </section>
-    </aside>
-  </div>
+</header>
+
+<div class="stage" id="stage">
+  <picture class="poster">
+    <source media="(orientation: portrait)" srcset="/assets/runtime/hero-poster-portrait.webp">
+    <img src="/assets/runtime/hero-poster-landscape.webp" alt="" fetchpriority="high">
+  </picture>
+  <div class="scene" id="scene"></div>
+  <svg class="leaders" aria-hidden="true"></svg>
+  <div class="labels" aria-hidden="true"></div>
+</div>
+
+<main class="story" id="experiencia">
+  <section class="beat" data-beat="presentacion" aria-labelledby="titular">
+    <h1 class="headline" id="titular">
+      <span class="word" style="--i: 0">Una</span> <span class="word" style="--i: 1">moto</span>
+      <span class="word" style="--i: 2">de</span> <span class="word" style="--i: 3">{{piezas}}</span>
+      <span class="word" style="--i: 4">piezas.</span>
+      <span class="word signal" style="--i: 6">Desármala.</span>
+    </h1>
+    <p class="scroll-cue"><span class="cue-icon" aria-hidden="true"></span>Desliza para desarmar</p>
+  </section>
+
+  <section class="beat" data-beat="desarma" aria-labelledby="separadas">
+    <h2 class="count" id="separadas">
+      <span class="count-value" data-count>0</span><span class="count-total"> / {{piezas}}</span>
+    </h2>
+    <p class="caption">piezas separadas · cada una sigue su trayectoria original</p>
+  </section>
+
+  <section class="beat" data-beat="sistemas" aria-labelledby="sistemas">
+    <h2 class="big" id="sistemas">{{sistemas}} sistemas</h2>
+    <p class="caption">Cada pieza sabe a qué sistema pertenece.</p>
+  </section>
+
+  <section class="beat" data-beat="ingenieria" aria-labelledby="ingenieria">
+    <h2 class="sr-only" id="ingenieria">Cómo cabe en un navegador</h2>
+    <ul class="facts">
+      <li>
+        <span class="fact"><span>143 MB</span> → <span data-fact="bytes">7,6 MB</span></span>
+        <span class="bar" aria-hidden="true"><span data-bar></span></span>
+      </li>
+      <li class="fact-small">3,85 M → <span data-fact="triangles">592 k</span> triángulos</li>
+      <li class="fact-small"><span data-fact="draws">15</span> llamadas de dibujo por fotograma</li>
+    </ul>
+  </section>
+
+  <section class="beat" data-beat="explorar" id="explorar" aria-labelledby="explorar-titulo">
+    <h2 class="sr-only" id="explorar-titulo">Explora la moto</h2>
+    <div class="cta">
+      <a class="pill ink" href="/explorar" data-route="/explorar">Explorar por sistemas</a>
+      <a class="pill glass" href="/taller.html">Entrar al taller</a>
+    </div>
+  </section>
 </main>
-<script type="module" src="/src/pages/wheel.js"></script>
+<div class="scroll-space" aria-hidden="true"></div>
+
+<nav class="rail" aria-label="Capítulos de la historia">
+  <button type="button" data-beat-index="0" aria-label="Presentación"></button>
+  <button type="button" data-beat-index="1" aria-label="Se desarma"></button>
+  <button type="button" data-beat-index="2" aria-label="Sistemas"></button>
+  <button type="button" data-beat-index="3" aria-label="Ingeniería"></button>
+  <button type="button" data-beat-index="4" aria-label="Explorar"></button>
+</nav>
+
+<div class="part-chip glass" role="status" aria-live="polite" hidden></div>
+
+<section class="explore" aria-label="Explorar por sistemas" hidden></section>
+
+<script type="module" src="/src/pages/experience.js"></script>
 </body>
 </html>

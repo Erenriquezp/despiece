@@ -24,17 +24,17 @@ test('restricted development serves all entry module graphs and denies private f
       '/src/pages/suspension.js',
       '/src/pages/evaluation.js',
       '/src/pages/workshop.js',
-      '/src/pages/bike.js',
+      '/src/pages/experience.js',
       '/src/pages/lookdev.js',
     ];
     const visited = new Set();
     for (const page of [
       'index.html',
+      'rueda.html',
       'transmision.html',
       'suspension.html',
       'evaluacion.html',
       'taller.html',
-      'moto.html',
       'lookdev.html',
     ]) {
       const response = await fetch(`${origin}/${page}`);
@@ -43,13 +43,17 @@ test('restricted development serves all entry module graphs and denies private f
       assert.match(html, /<script type="module"/);
       const head = html.match(/<head>([\s\S]*?)<\/head>/)?.[1];
       assert.ok(head, page);
-      const stylesheet = page === 'lookdev.html' ? 'lookdev' : 'main';
+      const stylesheet = { 'lookdev.html': 'lookdev', 'index.html': 'experience' }[page] ?? 'main';
       assert.match(
         head,
         new RegExp(`<link rel="stylesheet" href="(?:\\./|/)src/styles/${stylesheet}\\.css">`),
         `CSS must load before JS: ${page}`,
       );
     }
+    // Client-side routes of the shell are served the shell itself (ADR 0008), with catalog facts filled in.
+    const shell = await (await fetch(`${origin}/explorar/motor`)).text();
+    assert.match(shell, /src\/pages\/experience\.js/);
+    assert.doesNotMatch(shell, /\{\{/);
     const stylesheet = await fetch(origin + '/src/styles/main.css', { headers: { Accept: 'text/css' } });
     assert.equal(stylesheet.status, 200);
     assert.match(stylesheet.headers.get('content-type'), /text\/css/);

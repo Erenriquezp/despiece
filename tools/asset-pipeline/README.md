@@ -12,6 +12,7 @@ Scripts that turn private authoring sources into the runtime assets in `apps/web
 ```bash
 npm run assets:lookdev   # moto_completa.blend → weighted normals, panel bevel, vertex AO bake → Meshopt GLB + manifest
 npm run assets:hero      # reference glTF → slot-merged hero GLB, part catalog, budget report and manifest
+npm run assets:poster    # experience shell → landscape and portrait loading posters and manifest
 ```
 
 Blender runs headless with `--factory-startup` and never saves the source file. It bakes and exports mesh objects visible in the active view layer that are enabled for rendering. A Blender failure aborts the pipeline and reports a nonzero exit code. Every output is registered in `apps/web/assets/runtime/manifest.json` with its size and SHA-256. The test suite checks that the manifest matches the runtime assets.
@@ -25,3 +26,9 @@ The build targets 590,000 triangles across up to three allocation passes, with a
 The first build records the source SHA-256 in `reports/hero.json`. To accept an intentional re-export, run `npm run hero --workspace @taller-moto/asset-pipeline -- --accept-new-source`. Part overrides in `hero/overrides.json` are keyed by the generated part id and can supply a curated `id`, `name`, `system` and `slot` (a material slot that replaces the palette transfer for every mesh of that part, for the low-confidence meshes listed in the private review). Add any curated systems to the same file.
 
 Run `npm test --workspace @taller-moto/asset-pipeline` to check the pipeline and verify the shipped outputs with no private source access.
+
+## Loading posters
+
+Run `npm run assets:poster` after changing the shell's opening camera, hero or lighting. It builds the web app and opens `/?poster` on a local Vite preview. This mode hides the overlays and locks the intro orbit at its starting angle. The script captures the converged frame at 1600 × 900 and 900 × 1600 and registers both WebP files in the runtime manifest. Each file is capped at 120 kB.
+
+Use `npx playwright install chromium` to install the capture browser, or set `PLAYWRIGHT_CHANNEL` to an installed browser channel such as `msedge`.

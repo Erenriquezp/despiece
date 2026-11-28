@@ -23,7 +23,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "assets:lookdev": "npm run lookdev --workspace @taller-moto/asset-pipeline",
-    "assets:hero": "npm run hero --workspace @taller-moto/asset-pipeline"
+    "assets:hero": "npm run hero --workspace @taller-moto/asset-pipeline",
+    "assets:poster": "npm run poster --workspace @taller-moto/asset-pipeline"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
