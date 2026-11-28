@@ -75,6 +75,7 @@ async function main() {
     return;
   }
   const params = new URLSearchParams(location.search);
+  const posterMode = params.has('poster');
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const [catalog, manifest] = await Promise.all([
@@ -108,6 +109,7 @@ async function main() {
     progress,
     navbar,
     reducedMotion,
+    posterMode,
     facts: heroBytes ? { bytes: heroBytes } : null,
     chip: NO_CHIP,
     navigate,
@@ -168,6 +170,15 @@ async function main() {
     return;
   }
   stage = scene.stage;
+  if (posterMode) {
+    // Capture must copy the canvas in the same task as the render.
+    window.__shell = {
+      renderOnce() {
+        stage.pipeline.render();
+        return stage.renderer.domElement;
+      },
+    };
+  }
   Object.assign(context, {
     stage,
     hero: scene.hero,

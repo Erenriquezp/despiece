@@ -32,7 +32,8 @@ const rotateY = ([x, y, z], angle) => [
  * @param {{ fromExplore?: boolean }} [options]
  */
 export function mountIntro(context, { fromExplore = false } = {}) {
-  const { stage, hero, catalog, progress, departures, table, facts, reducedMotion } = context;
+  const { stage, hero, catalog, progress, departures, table, facts, reducedMotion, posterMode } = context;
+  const canOrbit = !reducedMotion && !posterMode;
   const root = document.documentElement;
   root.dataset.act = 'intro';
   const beats = [...document.querySelectorAll('.beat')];
@@ -172,7 +173,7 @@ export function mountIntro(context, { fromExplore = false } = {}) {
       if (s.dim > 0) tinter.set(id, 'backdrop', s.dim);
       else tinter.set(id, 'system', tints[i]);
     });
-    if (s.orbit && !reducedMotion) azimuth += ORBIT_SPEED * dt;
+    if (s.orbit && canOrbit) azimuth += ORBIT_SPEED * dt;
     boundsAt(table, s.explode, bounds);
     const view = fitView(bounds, {
       fovDeg: stage.camera.fov,
@@ -205,7 +206,7 @@ export function mountIntro(context, { fromExplore = false } = {}) {
       apply3d(s, dt);
       sampling = applyFacts(s) === true;
     }
-    return moving || sampling || (Boolean(hero) && s.orbit && !reducedMotion);
+    return moving || sampling || (Boolean(hero) && s.orbit && canOrbit);
   }
 
   if (stage) {

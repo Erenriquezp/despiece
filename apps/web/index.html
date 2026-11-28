@@ -6,11 +6,12 @@
 <title>Taller Moto · Una moto de {{piezas}} piezas</title>
 <meta name="description" content="Una moto de construcción de {{piezas}} piezas que se desarma en tu navegador. Explórala por sistemas y entra al taller.">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="/src/styles/experience.css">
 <script>
+  if (new URLSearchParams(location.search).has('poster')) document.documentElement.dataset.poster = '';
   // The headline animation starts before any module loads: record the first motion from here.
   addEventListener('animationstart', () => performance.mark('first-motion'), { once: true });
 </script>
+<link rel="stylesheet" href="/src/styles/experience.css">
 </head>
 <body>
 <a class="skip-intro" href="#explorar">Saltar intro</a>
@@ -24,7 +25,10 @@
 </header>
 
 <div class="stage" id="stage">
-  <img class="poster" src="/assets/runtime/moto_estudio.webp" alt="" fetchpriority="high">
+  <picture class="poster">
+    <source media="(orientation: portrait)" srcset="/assets/runtime/hero-poster-portrait.webp">
+    <img src="/assets/runtime/hero-poster-landscape.webp" alt="" fetchpriority="high">
+  </picture>
   <div class="scene" id="scene"></div>
   <svg class="leaders" aria-hidden="true"></svg>
   <div class="labels" aria-hidden="true"></div>
