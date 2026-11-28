@@ -67,7 +67,6 @@ async function main() {
   }
   const params = new URLSearchParams(location.search);
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  history.scrollRestoration = 'manual';
 
   const [catalog, manifest] = await Promise.all([
     fetchJson(CATALOG_URL).then(parseHeroCatalog),
@@ -84,11 +83,13 @@ async function main() {
   const hero = scene?.hero ?? null;
   if (!scene) document.documentElement.dataset.gl = 'off';
 
+  // Acts receive copies of the context, so the scroll listener lives here in the closure.
+  let progressListener = null;
   const progress = createScrollProgress({
     reducedMotion,
     onChange: () => {
       stage?.request();
-      context.onProgressChange?.();
+      progressListener?.();
     },
   });
   const navbar = createNavbar(document.querySelector('.navbar'), { getProgress: () => progress.target });
@@ -105,7 +106,13 @@ async function main() {
     facts: heroBytes ? { bytes: heroBytes } : null,
     chip: null,
     navigate,
-    onProgressChange: null,
+    /** Run `listener` on every scroll; returns the unsubscribe function. */
+    onProgress(listener) {
+      progressListener = listener;
+      return () => {
+        if (progressListener === listener) progressListener = null;
+      };
+    },
   };
 
   if (stage) {

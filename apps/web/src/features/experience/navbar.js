@@ -28,7 +28,8 @@ export function createNavbar(element, { getProgress }) {
   window.addEventListener('scroll', onScroll, { passive: true });
   element.addEventListener('focusin', onFocusIn);
   element.addEventListener('focusout', onFocusOut);
-  render();
+  // The page may already be scrolled (a reload, or a scroll during a slow boot).
+  onScroll();
 
   return {
     setForced(value) {

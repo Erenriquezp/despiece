@@ -216,8 +216,7 @@ export function mountIntro(context, { fromExplore = false } = {}) {
       last = 0;
       requestAnimationFrame(loop);
     };
-    context.onProgressChange = start;
-    cleanups.push(() => (context.onProgressChange = null));
+    cleanups.push(context.onProgress(start));
     start();
   }
 
