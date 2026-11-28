@@ -52,3 +52,24 @@ test('offsets move what is picked', () => {
   assert.equal(picker.pick(new Ray(new Vector3(5.5, 0.5, 1), new Vector3(0, 0, -1)), offsets), 0);
   assert.equal(picker.pick(new Ray(new Vector3(0.5, 0.5, 1), new Vector3(0, 0, -1)), offsets), -1);
 });
+
+test('hidden parts are skipped and can be picked again once shown', () => {
+  const picker = createPartPicker(
+    [
+      quads([
+        { part: 0, x: 0, z: -1 },
+        { part: 1, x: 0, z: 0 },
+      ]),
+    ],
+    2,
+  );
+  const ray = new Ray(new Vector3(0.5, 0.5, 1), new Vector3(0, 0, -1));
+  const offsets = NO_OFFSETS.slice();
+  assert.equal(picker.pick(ray, offsets), 1);
+  offsets[7] = 1;
+  assert.equal(picker.pick(ray, offsets), 0);
+  offsets[3] = 1;
+  assert.equal(picker.pick(ray, offsets), -1);
+  offsets[7] = 0;
+  assert.equal(picker.pick(ray, offsets), 1);
+});

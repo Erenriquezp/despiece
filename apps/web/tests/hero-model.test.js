@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import {
+  Box3,
   BufferAttribute,
   BufferGeometry,
   Group,
@@ -135,11 +136,89 @@ test('setExplode then update uploads the offsets and the previous frame catches 
   assert.deepEqual([...previous.image.data], [...current.image.data]);
 });
 
+test('setPose writes the given offsets and update commits them', async () => {
+  const { hero } = await createHero();
+  const { current, previous } = hero.partOffsets;
+  const pose = [0, 0, 0, 0, 0.125, -0.25, 0.5, 0, -0.5, 0.25, 0, 0];
+  hero.setExplode(1);
+  hero.update();
+  const exploded = current.image.data.slice();
+
+  hero.setPose(out => {
+    assert.ok(out instanceof Float32Array);
+    out.set(pose);
+  });
+  assert.deepEqual(current.image.data, exploded);
+  hero.update();
+  assert.deepEqual([...current.image.data], pose);
+  assert.deepEqual(previous.image.data, exploded);
+});
+
+test('a hidden part stays hidden across setExplode', async () => {
+  const { hero } = await createHero();
+  const { current, previous } = hero.partOffsets;
+  hero.setHidden(new Set([2]), true);
+  assert.equal(current.image.data[11], 0, 'visibility is uploaded on update');
+  hero.update();
+  assert.equal(current.image.data[11], 1);
+  assert.equal(previous.image.data[11], 0);
+
+  hero.setExplode(1);
+  hero.update();
+  assert.deepEqual([...current.image.data.filter((_, i) => i % 4 === 3)], [0, 0, 1]);
+  assert.equal(previous.image.data[11], 1);
+  assert.ok(Math.abs(current.image.data[9] - 0.05) < 1e-6);
+});
+
+test('setHidden false restores visibility and picking without revealing other parts', async () => {
+  const { hero } = await createHero();
+  const { current, previous } = hero.partOffsets;
+  const steelHalf = rayDown(0.065, 0.009);
+  assert.equal(hero.pickPart(steelHalf), 'p-003');
+  hero.setHidden([1, 2], true);
+  hero.update();
+  assert.equal(hero.pickPart(steelHalf), null);
+
+  hero.setHidden([2], false);
+  hero.setPose(out => {
+    out.fill(0);
+    out[11] = 1; // Pose writes cannot set visibility either.
+  });
+  hero.update();
+  assert.equal(current.image.data[7], 1);
+  assert.equal(current.image.data[11], 0);
+  assert.equal(previous.image.data[11], 1);
+  assert.equal(hero.pickPart(steelHalf), 'p-003');
+});
+
+test('part pivots use the assembled bounds centres in hero-root metres', async () => {
+  const { hero } = await createHero();
+  const centres = new Float32Array([0, 0.01, 0, 0.03, 0.01, 0, 0.06, 0.01, 0]);
+  const { data } = hero.partOffsets.pivots.image;
+  assert.deepEqual(
+    data.filter((_, i) => i % 4 !== 3),
+    centres,
+  );
+});
+
 test('culling bounds cover the fully exploded pose', async () => {
   const { hero } = await createHero();
   const red = hero.root.children[0].geometry;
   assert.ok(red.boundingBox.max.y >= 0.02 + 0.05, `max.y ${red.boundingBox.max.y}`);
   assert.ok(red.boundingSphere.containsPoint(new Vector3(0.06, 0.065, 0)));
+});
+
+test('expandBounds grows the culling box and sphere of every slot', async () => {
+  const { hero } = await createHero();
+  const boxes = hero.root.children.map(mesh => mesh.geometry.boundingBox.clone());
+  const extra = new Box3(new Vector3(-1, 0.02, -0.1), new Vector3(2, 0.03, 0.1));
+  hero.expandBounds(extra);
+  hero.expandBounds(new Box3());
+  hero.root.children.forEach(({ geometry }, i) => {
+    assert.deepEqual(geometry.boundingBox, boxes[i].union(extra));
+    assert.ok(geometry.boundingSphere.containsPoint(extra.min));
+    assert.ok(geometry.boundingSphere.containsPoint(extra.max));
+  });
 });
 
 test('an exploded part is picked where it is drawn, through either of its slots', async () => {
@@ -167,6 +246,7 @@ test('dispose releases textures, materials and geometries', async () => {
   const track = (object, label) => object.addEventListener('dispose', () => disposed.push(label));
   track(hero.partOffsets.current, 'current');
   track(hero.partOffsets.previous, 'previous');
+  track(hero.partOffsets.pivots, 'pivots');
   track(hero.tints.texture, 'tints');
   hero.root.children.forEach((mesh, i) => {
     track(mesh.geometry, `geometry${i}`);
@@ -179,6 +259,7 @@ test('dispose releases textures, materials and geometries', async () => {
     'geometry1',
     'material0',
     'material1',
+    'pivots',
     'previous',
     'tints',
   ]);

@@ -113,9 +113,10 @@ function explodedBounds(geometry, catalog) {
  */
 export function createHeroModel(gltfScene, catalog, { createMaterial, writeOffsets }) {
   const partCount = catalog.byIndex.length;
-  const offsets = createPartOffsets(partCount);
+  const offsets = createPartOffsets(partCount, index => catalog.byIndex[index].bounds);
   const tints = createPartTints(partCount);
   const data = new Float32Array(partCount * 4);
+  const hiddenParts = new Uint8Array(partCount);
   const root = new Group();
   root.name = 'hero';
 
@@ -151,16 +152,39 @@ export function createHeroModel(gltfScene, catalog, { createMaterial, writeOffse
   const toLocal = new Matrix4();
   const ray = new Ray();
 
+  /** @param {(out: Float32Array) => void} write */
+  function setPose(write) {
+    write(data);
+  }
+
+  // Pose writers own xyz. Restore visibility before each upload or pick, since writers can clear w.
+  function applyVisibility() {
+    for (let index = 0; index < partCount; index++) data[index * 4 + 3] = hiddenParts[index];
+  }
+
   return {
     root,
     partOffsets: offsets,
     tints,
+    setPose,
     setExplode(t) {
-      writeOffsets(t, data);
+      setPose(out => writeOffsets(t, out));
+    },
+    /** @param {Iterable<number>} indices @param {boolean} hidden */
+    setHidden(indices, hidden) {
+      const flag = hidden ? 1 : 0;
+      for (const index of indices) hiddenParts[index] = flag;
+    },
+    /** @param {Box3} box Additional bounds in hero-root metres. */
+    expandBounds(box) {
+      for (const { geometry } of root.children) {
+        geometry.boundingBox.union(box).getBoundingSphere(geometry.boundingSphere);
+      }
     },
     // Run before every hero render (including TRAA convergence and profiler frames), even when the
     // explode did not change, so the previous-frame offsets catch up and motion vectors settle to zero.
     update() {
+      applyVisibility();
       offsets.commit(data);
       tints.commit();
     },
@@ -172,6 +196,7 @@ export function createHeroModel(gltfScene, catalog, { createMaterial, writeOffse
         root.children.map(mesh => mesh.geometry),
         partCount,
       );
+      applyVisibility();
       const index = picker.pick(ray, data);
       return index < 0 ? null : catalog.byIndex[index].id;
     },

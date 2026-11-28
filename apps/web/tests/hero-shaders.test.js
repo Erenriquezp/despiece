@@ -20,7 +20,7 @@ import { materialColor } from 'three/tsl';
 import { createPhysicalMaterial } from '../src/engine/render/physical-materials.js';
 
 function buildShaders({ forceWebGL }) {
-  const offsets = createPartOffsets(1025); // two texture rows: exercises the div/mod texel path
+  const offsets = createPartOffsets(1025, () => [0, 0, 0, 1, 1, 0]); // two rows exercise the div/mod texel path
   const geometry = new BufferGeometry();
   geometry.setAttribute('position', new BufferAttribute(new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]), 3));
   geometry.setAttribute('normal', new BufferAttribute(new Float32Array([0, 0, 1, 0, 0, 1, 0, 0, 1]), 3));
@@ -50,25 +50,30 @@ function buildShaders({ forceWebGL }) {
   return { vertex: builder.vertexShader, fragment: builder.fragmentShader };
 }
 
-test('WGSL: unsigned part ids, integer texel loads and a previous position for velocity', () => {
+function assertCollapsedPositions(vertex) {
+  const branches = [
+    ...vertex.matchAll(/if \( \( (\w+)\.w > 0\.5 \) \) \{\s*(\w+) = heroPartCenter;\s*\} else \{\s*\2 = position;/g),
+  ];
+  assert.equal(branches.length, 2, 'both frames select the bounds centre when their offset texel is hidden');
+  const [[, previousOffset, previousBase], [, currentOffset, currentBase]] = branches;
+  assert.notEqual(previousOffset, currentOffset);
+  assert.match(vertex, new RegExp(`positionPrevious = \\( ${previousBase} \\+ ${previousOffset}\\.xyz \\)`));
+  assert.match(vertex, new RegExp(`positionLocal = \\( ${currentBase} \\+ ${currentOffset}\\.xyz \\)`));
+}
+
+test('WGSL: unsigned part ids, integer texel loads and collapse in both poses', () => {
   const { vertex, fragment } = buildShaders({ forceWebGL: false });
   assert.match(vertex, /_part\s*:\s*u32/);
   assert.match(vertex, /textureLoad\(/);
-  assert.match(
-    vertex,
-    /positionPrevious = \( position \+ \w+\.xyz \)/,
-    'previous position = geometry + previous offset',
-  );
-  assert.match(vertex, /positionLocal = \( position \+ \w+\.xyz \)/, 'position = geometry + current offset');
+  assertCollapsedPositions(vertex);
   assert.match(fragment, /positionPrevious/, 'the velocity output reads it');
 });
 
-test('GLSL (WebGL2 fallback): unsigned part ids, texelFetch and a previous position for velocity', () => {
+test('GLSL (WebGL2 fallback): unsigned part ids, texelFetch and collapse in both poses', () => {
   const { vertex, fragment } = buildShaders({ forceWebGL: true });
   assert.match(vertex, /in\s+uint\s+_part/);
   assert.match(vertex, /texelFetch\(/);
-  assert.match(vertex, /positionPrevious = \( position \+ \w+\.xyz \)/);
-  assert.match(vertex, /positionLocal = \( position \+ \w+\.xyz \)/);
+  assertCollapsedPositions(vertex);
   assert.match(fragment, /positionPrevious/);
 });
 
@@ -80,7 +85,7 @@ test('part tints are read in the vertex stage and mixed into the colour in the f
     [true, /texelFetch\(/g],
   ]) {
     const { vertex, fragment } = buildShaders({ forceWebGL });
-    assert.equal(vertex.match(load).length, 3, 'offsets now, offsets before, tint');
+    assert.equal(vertex.match(load).length, 4, 'pivot, offsets now, offsets before, tint');
     assert.doesNotMatch(fragment, load);
     assert.match(fragment, /mix\([^;]*vHeroTint/, 'the tint varying feeds the colour mix');
   }
