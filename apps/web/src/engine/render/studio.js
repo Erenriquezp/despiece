@@ -101,7 +101,8 @@ export function invalidateShadows(light) {
 // dark parts against each other. No shadows, so it costs one light term per fragment.
 export const RIM_LIGHT = Object.freeze({
   color: '#cfe0ff',
-  intensity: 1.6,
+  // ×1.8 in the owner's 2026-11-27 review (variant D) so dark parts keep a readable outline.
+  intensity: 2.88,
   offset: Object.freeze([-0.45, 0.3, -0.55]),
 });
 

@@ -68,3 +68,13 @@ test('dark grey slot keeps the source mid-grey readable', () => {
   // Source "gris medio" is linear ~0.18 (#777C85); the slot stays close so the frame does not read as black.
   assert.equal(MATERIAL_SLOTS.absDarkGrey.color, '#6E747C');
 });
+
+// Owner review 2026-11-27 on the hero (variant D): dark parts were too dark, with little separation.
+test('dark slots are lifted and attenuate the baked vertex AO', () => {
+  assert.equal(MATERIAL_SLOTS.absBlack.color, '#565E67');
+  assert.equal(MATERIAL_SLOTS.chain.color, '#51575E');
+  assert.equal(MATERIAL_SLOTS.rubber.color, '#222428');
+  for (const id of ['absBlack', 'chain', 'rubber']) assert.equal(MATERIAL_SLOTS[id].aoStrength, 0.25, id);
+  for (const id of ['absRed', 'absLightGrey', 'absDarkGrey', 'absBlue', 'steel'])
+    assert.equal(MATERIAL_SLOTS[id].aoStrength ?? 1, 1, id);
+});

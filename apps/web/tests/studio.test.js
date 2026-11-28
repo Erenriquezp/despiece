@@ -81,3 +81,7 @@ test('rim light comes from behind the model, casts no shadow and aims at the tar
   assert.ok(rim.position.z < target.z, 'behind the bike (camera looks from +z)');
   assert.ok(rim.position.y > target.y, 'above the bike');
 });
+
+test('rim light is strong enough to outline dark parts (owner review 2026-11-27, variant D)', () => {
+  assert.equal(createRimLight({ x: 0, y: 0, z: 0 }).intensity, 2.88);
+});

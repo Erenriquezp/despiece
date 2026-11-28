@@ -1,6 +1,6 @@
 // TSL physical materials for the material slots — docs/design/visual-and-render-design.md §4.2.
 import { MeshPhysicalNodeMaterial } from 'three/webgpu';
-import { float, mx_noise_float, mx_noise_vec3, normalView, positionLocal, vertexColor } from 'three/tsl';
+import { float, mix, mx_noise_float, mx_noise_vec3, normalView, positionLocal, vertexColor } from 'three/tsl';
 import { MATERIAL_SLOTS } from './material-slots.js';
 
 // Amplitude of the rubber grain normal perturbation (view-space units).
@@ -28,7 +28,11 @@ export function createPhysicalMaterial(slotId, { vertexAO, hasUV = false, surfac
     const grain = mx_noise_vec3(surfacePosition.mul(slot.noiseScale * 4));
     material.normalNode = normalView.add(grain.mul(RUBBER_GRAIN)).normalize();
   }
-  if (vertexAO) material.aoNode = vertexColor().r;
+  if (vertexAO) {
+    // aoStrength < 1 blends the baked occlusion towards none (dark slots, owner review 2026-11-27).
+    const strength = slot.aoStrength ?? 1;
+    material.aoNode = strength < 1 ? mix(float(1), vertexColor().r, float(strength)) : vertexColor().r;
+  }
   material.userData.slot = slotId;
   return material;
 }

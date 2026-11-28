@@ -75,3 +75,9 @@ test('micro-surface noise samples the requested surface position', () => {
   assert.ok(reachable(material.normalNode).has(surfacePosition), 'rubber grain');
   assert.ok(!reachable(createPhysicalMaterial('rubber', { vertexAO: false }).roughnessNode).has(surfacePosition));
 });
+
+test('vertex AO is blended towards 1 by the slot AO strength', () => {
+  const values = node => [...reachable(node)].map(n => n.value);
+  assert.ok(values(createPhysicalMaterial('absBlack', { vertexAO: true }).aoNode).includes(0.25));
+  assert.ok(!values(createPhysicalMaterial('absRed', { vertexAO: true }).aoNode).includes(0.25));
+});
