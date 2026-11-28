@@ -119,6 +119,23 @@ test('closing a card goes back instead of stacking history, and Back/Forward sta
   expect(errors).toEqual([]);
 });
 
+test('keyboard focus survives the 3D arriving while Explore is already in use', async ({ page }) => {
+  const errors = collectErrors(page);
+  // Hold the hero back so the visitor reaches the dock before the 3D remounts the act.
+  let release;
+  const held = new Promise(resolve => (release = resolve));
+  await page.route('**/hero*.glb', async route => {
+    await held;
+    await route.continue();
+  });
+  await page.goto('/explorar');
+  await page.getByRole('button', { name: 'Transmisión' }).focus();
+  release();
+  await expect(page.locator('#stage')).toHaveClass(/ready/, { timeout: 60_000 });
+  await expect(page.getByRole('button', { name: 'Transmisión' })).toBeFocused();
+  expect(errors).toEqual([]);
+});
+
 test('if the 3D model fails to load the story still plays and nothing throws', async ({ page }) => {
   const errors = collectErrors(page);
   await page.route('**/hero*.glb', route => route.abort());

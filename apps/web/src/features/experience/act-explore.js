@@ -44,6 +44,7 @@ export function mountExplore(context, route) {
     systems.map(id => {
       const button = document.createElement('button');
       button.type = 'button';
+      button.dataset.focusKey = `system:${id}`;
       const dot = document.createElement('i');
       dot.style.background = SYSTEM_CONTENT[id].color;
       button.append(dot, catalog.systems.get(id).name);
@@ -78,6 +79,7 @@ export function mountExplore(context, route) {
     if (content.mission) {
       const mission = document.createElement('a');
       mission.className = 'pill ink';
+      mission.dataset.focusKey = 'card-mission';
       mission.href = content.mission;
       mission.textContent = 'Entrar al taller';
       actions.append(mission);
@@ -85,6 +87,7 @@ export function mountExplore(context, route) {
     const dismiss = document.createElement('button');
     dismiss.type = 'button';
     dismiss.className = 'pill glass';
+    dismiss.dataset.focusKey = 'card-close';
     dismiss.textContent = 'Cerrar';
     dismiss.addEventListener('click', close);
     actions.append(dismiss);

@@ -192,9 +192,15 @@ async function main() {
     }),
   });
   // Remount the current act (whatever the visitor navigated to meanwhile) with the 3D attached.
+  // Acts rebuild their controls, so carry keyboard focus over by its data-focus-key.
+  const focusKey = /** @type {HTMLElement | null} */ (document.activeElement)?.dataset?.focusKey;
   const current = parseRoute(location.pathname, location.search);
   acts.dispose();
   acts.show('redirect' in current ? { act: 'intro' } : current, { ...context, fromExplore: false });
+  if (focusKey)
+    /** @type {HTMLElement | null} */ (document.querySelector(`[data-focus-key="${CSS.escape(focusKey)}"]`))?.focus({
+      preventScroll: true,
+    });
 
   // Cross-fade from the poster once the hero has rendered and TRAA has converged.
   let frames = 0;
