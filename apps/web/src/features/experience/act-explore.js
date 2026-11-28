@@ -16,8 +16,7 @@ const ARRIVED = 1e-3; // metres
  */
 export function mountExplore(context, route) {
   const { stage, hero, catalog, table, navigate, navbar, chip, reducedMotion } = context;
-  const root = document.documentElement;
-  root.dataset.act = 'explore';
+  document.documentElement.dataset.act = 'explore';
   navbar.setForced(true);
   window.scrollTo({ top: 0, behavior: 'auto' });
   const section = document.querySelector('.explore');
@@ -25,11 +24,21 @@ export function mountExplore(context, route) {
   const cleanups = [];
   const systems = SYSTEM_ORDER.filter(id => catalog.parts.some(part => part.system === id));
   const pieces = id => catalog.parts.filter(part => part.system === id).length;
+  let current = null;
+
+  // History: opening a card from the overview pushes an entry (Back closes it); switching between
+  // systems replaces it; closing goes back to the overview entry instead of stacking a new one.
+  const open = id =>
+    navigate({ act: 'explore', system: id }, current ? { replace: true } : { state: { fromOverview: true } });
+  const close = () => {
+    if (history.state?.fromOverview) history.back();
+    else navigate({ act: 'explore', system: null }, { replace: true });
+  };
 
   // Dock: one button per system (colour dot + name; colour never alone).
   const dock = document.createElement('div');
   dock.className = 'dock glass';
-  dock.setAttribute('role', 'toolbar');
+  dock.setAttribute('role', 'group');
   dock.setAttribute('aria-label', 'Sistemas de la moto');
   const buttons = new Map(
     systems.map(id => {
@@ -38,7 +47,7 @@ export function mountExplore(context, route) {
       const dot = document.createElement('i');
       dot.style.background = SYSTEM_CONTENT[id].color;
       button.append(dot, catalog.systems.get(id).name);
-      button.addEventListener('click', () => navigate({ act: 'explore', system: current === id ? null : id }));
+      button.addEventListener('click', () => (current === id ? close() : open(id)));
       dock.append(button);
       return [id, button];
     }),
@@ -73,12 +82,12 @@ export function mountExplore(context, route) {
       mission.textContent = 'Entrar al taller';
       actions.append(mission);
     }
-    const close = document.createElement('button');
-    close.type = 'button';
-    close.className = 'pill glass';
-    close.textContent = 'Cerrar';
-    close.addEventListener('click', () => navigate({ act: 'explore', system: null }));
-    actions.append(close);
+    const dismiss = document.createElement('button');
+    dismiss.type = 'button';
+    dismiss.className = 'pill glass';
+    dismiss.textContent = 'Cerrar';
+    dismiss.addEventListener('click', close);
+    actions.append(dismiss);
     card.replaceChildren(title, count, summary, actions);
   }
 
@@ -97,15 +106,21 @@ export function mountExplore(context, route) {
     const size = Math.hypot(reach[3] - reach[0], reach[4] - reach[1], reach[5] - reach[2]);
     controls.minDistance = size * 0.25;
     controls.maxDistance = size * 3;
+    controls.target.fromArray(stage.rig.current().target);
     controls.addEventListener('start', () => {
-      // The visitor takes the camera: the rig lets go until the next flight.
+      // The visitor takes the camera: start from where it really looks, even mid-flight.
+      controls.target.fromArray(stage.rig.current().target);
       goal = null;
       stage.rig.release();
       chip.hide();
     });
     controls.addEventListener('change', () => stage.request());
     cleanups.push(() => {
+      // three r181's OrbitControls keeps a document keyup listener while Control is held and
+      // dispose() does not remove it; a synthetic keyup lets it remove itself.
+      document.dispatchEvent(new KeyboardEvent('keyup', { key: 'Control' }));
       controls.dispose();
+      // Hand the camera back to the rig exactly where the visitor left it.
       stage.rig.setView(
         { position: stage.camera.position.toArray(), target: controls.target.toArray() },
         { immediate: true },
@@ -113,61 +128,64 @@ export function mountExplore(context, route) {
     });
     cleanups.push(
       stage.onFrame(() => {
-        if (goal) {
+        if (!goal) return controls.update();
+        const [x, y, z] = goal.position;
+        if (stage.camera.position.distanceToSquared({ x, y, z }) < ARRIVED ** 2) {
           controls.target.fromArray(goal.target);
-          if (
-            stage.camera.position.distanceToSquared({ x: goal.position[0], y: goal.position[1], z: goal.position[2] }) <
-            ARRIVED ** 2
-          ) {
-            goal = null;
-            stage.rig.release();
-          }
-          return true;
+          goal = null;
+          stage.rig.release();
         }
-        return controls.update();
+        return true;
       }),
     );
+    cleanups.push(stage.onResize(() => frameSelection()));
   }
 
-  function flyTo(view) {
+  function frameSelection() {
     if (!stage) return;
-    goal = view;
-    stage.rig.setView(view, {
-      from: { position: stage.camera.position.toArray(), target: controls.target.toArray() },
-      halfLife: reducedMotion ? 0 : FLIGHT_HALF_LIFE,
+    const box = new Float32Array(6);
+    if (current) clusterBounds(catalog, current, 1, box);
+    else boundsAt(table, 1, box);
+    const view = fitView(box, {
+      fovDeg: stage.camera.fov,
+      aspect: stage.camera.aspect,
+      direction: VIEW_DIRECTION,
+      margin: current ? 1.35 : 1.12,
     });
+    // Never let the controls clamp a fitted view on arrival (portrait phones fit from further away).
+    controls.maxDistance = Math.max(controls.maxDistance, view.distance * 1.5);
+    // Fly from where the camera really is: the rig's state, or the controls' if the visitor orbited.
+    const from = goal
+      ? stage.rig.current()
+      : { position: stage.camera.position.toArray(), target: controls.target.toArray() };
+    goal = view;
+    stage.rig.setView(view, { from, halfLife: reducedMotion ? 0 : FLIGHT_HALF_LIFE });
     stage.request();
   }
 
-  let current;
   function select(requested) {
+    const previous = current;
     const id = requested && systems.includes(requested) ? requested : null;
     current = id;
     buttons.forEach((button, key) => button.setAttribute('aria-pressed', String(key === id)));
     // On narrow screens the dock scrolls sideways: keep the chosen system in view.
     if (id) buttons.get(id).scrollIntoView?.({ inline: 'center', block: 'nearest' });
+    const focusInCard = card.contains(document.activeElement);
     card.hidden = !id;
     if (id) fillCard(id);
+    // Closing the card must not drop keyboard focus on the floor.
+    if (!id && previous && (focusInCard || document.activeElement === document.body))
+      buttons.get(previous)?.focus({ preventScroll: true });
     if (!stage) return;
     systems.forEach(key => {
       if (!id || key === id) tinter.set(key, 'system', 1);
       else tinter.set(key, 'backdrop', DIMMED);
     });
-    const box = new Float32Array(6);
-    if (id) clusterBounds(catalog, id, 1, box);
-    else boundsAt(table, 1, box);
-    flyTo(
-      fitView(box, {
-        fovDeg: stage.camera.fov,
-        aspect: stage.camera.aspect,
-        direction: VIEW_DIRECTION,
-        margin: id ? 1.35 : 1.12,
-      }),
-    );
+    frameSelection();
   }
 
   const onKey = event => {
-    if (event.key === 'Escape' && current) navigate({ act: 'explore', system: null });
+    if (event.key === 'Escape' && current) close();
   };
   window.addEventListener('keydown', onKey);
   cleanups.push(() => window.removeEventListener('keydown', onKey));
@@ -181,7 +199,7 @@ export function mountExplore(context, route) {
       if (!down || Math.hypot(event.clientX - down.x, event.clientY - down.y) > 4) return;
       const id = chip.pickAt(event.clientX, event.clientY);
       const system = id && catalog.byId.get(id)?.system;
-      if (system) navigate({ act: 'explore', system });
+      if (system && system !== current) open(system);
       if (event.pointerType === 'touch') chip.showAt(event.clientX, event.clientY);
     };
     canvas.addEventListener('pointerdown', onDown);
@@ -198,6 +216,7 @@ export function mountExplore(context, route) {
     select,
     dispose() {
       navbar.setForced(false);
+      chip.hide();
       cleanups.forEach(cleanup => cleanup());
     },
   };

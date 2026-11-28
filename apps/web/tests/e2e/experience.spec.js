@@ -45,7 +45,7 @@ test('Explorar por sistemas switches act without reloading, and Back returns', a
   await scrollToProgress(page, 1);
   await page.getByRole('link', { name: 'Explorar por sistemas' }).click();
   await expect(page).toHaveURL(/\/explorar$/);
-  await expect(page.getByRole('toolbar', { name: 'Sistemas de la moto' })).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Sistemas de la moto' })).toBeVisible();
   expect(await page.evaluate(() => performance.getEntriesByType('navigation').length)).toBe(1);
   await page.goBack();
   await expect(page).toHaveURL(/\/$/);
@@ -72,7 +72,7 @@ test('a system with a mission links to its workshop page', async ({ page }) => {
 test('an unknown system falls back to the Explore overview', async ({ page }) => {
   const errors = collectErrors(page);
   await page.goto('/explorar/foo');
-  await expect(page.getByRole('toolbar', { name: 'Sistemas de la moto' })).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Sistemas de la moto' })).toBeVisible();
   await expect(page.locator('.system-card')).toBeHidden();
   expect(errors).toEqual([]);
 });
@@ -97,4 +97,36 @@ test.describe('reduced motion', () => {
     await expect.poll(() => opacityOf(page, 'explorar')).toBeGreaterThan(0.9);
     await expect(page.locator('.navbar')).toHaveAttribute('data-visible', 'true');
   });
+});
+
+test('closing a card goes back instead of stacking history, and Back/Forward stay consistent', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto('/explorar');
+  await page.getByRole('button', { name: 'Motor' }).click();
+  await expect(page).toHaveURL(/\/explorar\/motor$/);
+  await page.getByRole('button', { name: 'Transmisión' }).click();
+  await expect(page).toHaveURL(/\/explorar\/transmision$/);
+  await page.getByRole('button', { name: 'Cerrar' }).click();
+  await expect(page).toHaveURL(/\/explorar$/);
+  await expect(page.locator('.system-card')).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Transmisión' })).toBeFocused();
+  // Switching systems replaced the entry and closing went back: Forward reopens the last card.
+  await page.goForward();
+  await expect(page.locator('.system-card')).toContainText('Transmisión');
+  await page.goBack();
+  await expect(page).toHaveURL(/\/explorar$/);
+  await expect(page.locator('.dock')).toHaveCount(1);
+  expect(errors).toEqual([]);
+});
+
+test('if the 3D model fails to load the story still plays and nothing throws', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.route('**/hero*.glb', route => route.abort());
+  await page.goto('/');
+  await expect(page.locator('html')).toHaveAttribute('data-gl', 'off');
+  await scrollToProgress(page, 0.2);
+  await expect.poll(() => opacityOf(page, 'desarma')).toBeGreaterThan(0.9);
+  await expect(page.locator('[data-count]')).not.toHaveText('0');
+  // The aborted request itself is logged by the browser; nothing else may fail.
+  expect(errors.filter(error => !/Failed to load resource/.test(error))).toEqual([]);
 });

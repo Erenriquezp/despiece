@@ -1,5 +1,6 @@
 // Experience shell entry (ADR 0004, ADR 0008): one stage, one hero, acts mounted by route.
-// Poster and headline are already on screen from the HTML; this boots the 3D and the story.
+// The poster and the headline are already on screen from the HTML. The DOM story and routing start
+// first; the 3D joins when it is ready (or never, and the story still works).
 import { Box3, Vector3 } from 'three/webgpu';
 import { formatRoute, parseRoute } from '../domain/router.js';
 import { parseHeroCatalog } from '../domain/hero-catalog.js';
@@ -19,35 +20,13 @@ import { createScrollProgress } from '../features/experience/scroll-progress.js'
 const HERO_URL = new URL('../../assets/runtime/hero.glb', import.meta.url).href;
 const CATALOG_URL = new URL('../../assets/runtime/hero-parts.json', import.meta.url).href;
 const MANIFEST_URL = new URL('../../assets/runtime/manifest.json', import.meta.url).href;
+const NO_CHIP = Object.freeze({ hide() {}, pickAt: () => null, showAt() {} });
 
 const fetchJson = async url => {
   const response = await fetch(url);
   if (!response.ok) throw new Error(`${url}: HTTP ${response.status}`);
   return response.json();
 };
-
-document.addEventListener('animationstart', () => performance.mark('first-motion'), { once: true });
-
-async function createScene(catalog, params) {
-  if (params.has('nogl')) return null;
-  try {
-    const stage = await createStage({
-      container: document.getElementById('scene'),
-      canvasLabel: 'La moto de construcción, pieza a pieza',
-      forceWebGL: params.get('backend') === 'webgl',
-    });
-    const gltf = await createModelLoader().loadAsync(HERO_URL);
-    const hero = createHeroModel(gltf.scene, catalog, {
-      createMaterial: (slot, options) => createPhysicalMaterial(slot, options),
-      writeOffsets: (t, out) => writeExplodeOffsets(catalog, t, out),
-    });
-    return { stage, hero };
-  } catch (error) {
-    // No WebGPU or WebGL2, or the model failed: the poster and the story text still work.
-    console.warn('3D unavailable, keeping the poster:', error);
-    return null;
-  }
-}
 
 /** Box covering every sample of the table: all the room the hero may need. */
 function reachOf(table) {
@@ -57,6 +36,36 @@ function reachOf(table) {
     box.expandByPoint(new Vector3(table[i + 3], table[i + 4], table[i + 5]));
   }
   return box;
+}
+
+/** Stage + hero on screen, or null. Anything created before a failure is released. */
+async function createScene(catalog, table, params) {
+  if (params.has('nogl')) return null;
+  let stage = null;
+  let hero = null;
+  try {
+    stage = await createStage({
+      container: document.getElementById('scene'),
+      canvasLabel: 'La moto de construcción, pieza a pieza',
+      forceWebGL: params.get('backend') === 'webgl',
+    });
+    const gltf = await createModelLoader().loadAsync(HERO_URL);
+    hero = createHeroModel(gltf.scene, catalog, {
+      createMaterial: (slot, options) => createPhysicalMaterial(slot, options),
+      writeOffsets: (t, out) => writeExplodeOffsets(catalog, t, out),
+    });
+    const assembled = table.subarray(0, 6);
+    const modelSize = Math.hypot(assembled[3] - assembled[0], assembled[4] - assembled[1], assembled[5] - assembled[2]);
+    stage.setModel(hero.root, reachOf(table), { modelSize });
+    stage.onBeforeRender(() => hero.update());
+    return { stage, hero };
+  } catch (error) {
+    // No WebGPU or WebGL2, or the model failed: keep the poster; the story text still works.
+    console.warn('3D unavailable, keeping the poster:', error);
+    hero?.dispose();
+    stage?.dispose();
+    return null;
+  }
 }
 
 async function main() {
@@ -78,13 +87,9 @@ async function main() {
     .filter(item => /hero(\.glb|-parts\.json)$/.test(item.file))
     .reduce((sum, item) => sum + item.bytes, 0);
 
-  const scene = await createScene(catalog, params);
-  const stage = scene?.stage ?? null;
-  const hero = scene?.hero ?? null;
-  if (!scene) document.documentElement.dataset.gl = 'off';
-
-  // Acts receive copies of the context, so the scroll listener lives here in the closure.
+  // Acts receive copies of the context, so shared listeners live here in the closure.
   let progressListener = null;
+  let stage = null;
   const progress = createScrollProgress({
     reducedMotion,
     onChange: () => {
@@ -95,8 +100,8 @@ async function main() {
   const navbar = createNavbar(document.querySelector('.navbar'), { getProgress: () => progress.target });
 
   const context = {
-    stage,
-    hero,
+    stage: null,
+    hero: null,
     catalog,
     table,
     departures,
@@ -104,7 +109,7 @@ async function main() {
     navbar,
     reducedMotion,
     facts: heroBytes ? { bytes: heroBytes } : null,
-    chip: null,
+    chip: NO_CHIP,
     navigate,
     /** Run `listener` on every scroll; returns the unsubscribe function. */
     onProgress(listener) {
@@ -115,36 +120,27 @@ async function main() {
     },
   };
 
-  if (stage) {
-    const assembled = new Float32Array(table.subarray(0, 6));
-    const modelSize = Math.hypot(assembled[3] - assembled[0], assembled[4] - assembled[1], assembled[5] - assembled[2]);
-    stage.setModel(hero.root, reachOf(table), { modelSize });
-    stage.onBeforeRender(() => hero.update());
-    context.chip = createPartChip(document.querySelector('.part-chip'), {
-      canvas: stage.renderer.domElement,
-      camera: stage.camera,
-      hero,
-      catalog,
-      // In the story only when the scroll is at rest; in Explore whenever the pointer rests.
-      isEnabled: () => acts.current() === 'explore' || Math.abs(progress.value - progress.target) < 1e-3,
-    });
-  } else {
-    context.chip = { hide() {}, pickAt: () => null, showAt() {} };
-  }
-
   const acts = createActSwitcher({
-    intro: (ctx, _route) => mountIntro(ctx, { fromExplore: ctx.fromExplore }),
+    intro: ctx => mountIntro(ctx, { fromExplore: ctx.fromExplore }),
     explore: (ctx, next) => mountExplore(ctx, next),
   });
 
-  function show(next) {
-    acts.show(next, { ...context, fromExplore: acts.current() === 'explore' });
+  /** @param {{ act: string, system?: string | null }} next @param {{ traversal?: boolean }} [options] */
+  function show(next, { traversal = false } = {}) {
+    context.chip.hide();
+    // Coming back (Back) from Explore returns to the end of the story; a fresh visit starts at the top.
+    const fromExplore = traversal && acts.current() === 'explore' && next.act === 'intro';
+    if (next.act === 'intro' && acts.current() === 'explore' && !fromExplore)
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    acts.show(next, { ...context, fromExplore });
     navbar.setCurrent(formatRoute(next));
   }
 
-  function navigate(next) {
+  /** @param {{ replace?: boolean, state?: object }} [options] */
+  function navigate(next, { replace = false, state = null } = {}) {
     const path = formatRoute(next);
-    if (path !== location.pathname) history.pushState(null, '', path);
+    if (replace) history.replaceState(state, '', path);
+    else if (path !== location.pathname) history.pushState(state, '', path);
     show(next);
   }
 
@@ -160,23 +156,45 @@ async function main() {
   });
   window.addEventListener('popstate', () => {
     const next = parseRoute(location.pathname, location.search);
-    if (!('redirect' in next)) show(next);
+    if (!('redirect' in next)) show(next, { traversal: true });
   });
 
+  // The story and routing work right away, before (and without) the 3D.
   show(route);
 
-  if (stage) {
-    // Cross-fade from the poster once the first frames with the hero are on screen.
-    let frames = 0;
-    const unsubscribe = stage.onFrame(() => {
-      frames += 1;
-      if (frames < 3) return true;
-      document.getElementById('stage').classList.add('ready');
-      performance.mark('hero-interactive');
-      queueMicrotask(unsubscribe);
-      return false;
-    });
+  const scene = await createScene(catalog, table, params);
+  if (!scene) {
+    document.documentElement.dataset.gl = 'off';
+    return;
   }
+  stage = scene.stage;
+  Object.assign(context, {
+    stage,
+    hero: scene.hero,
+    chip: createPartChip(document.querySelector('.part-chip'), {
+      canvas: stage.renderer.domElement,
+      camera: stage.camera,
+      hero: scene.hero,
+      catalog,
+      // In the story only when the scroll is at rest; in Explore whenever the pointer rests.
+      isEnabled: () => acts.current() === 'explore' || Math.abs(progress.value - progress.target) < 1e-3,
+    }),
+  });
+  // Remount the current act (whatever the visitor navigated to meanwhile) with the 3D attached.
+  const current = parseRoute(location.pathname, location.search);
+  acts.dispose();
+  acts.show('redirect' in current ? { act: 'intro' } : current, { ...context, fromExplore: false });
+
+  // Cross-fade from the poster once the hero has rendered and TRAA has converged.
+  let frames = 0;
+  const unsubscribe = stage.onFrame(() => {
+    frames += 1;
+    if (frames < 3 + (stage.pipeline?.convergenceFrames ?? 0)) return true;
+    document.getElementById('stage').classList.add('ready');
+    performance.mark('hero-interactive');
+    queueMicrotask(unsubscribe);
+    return false;
+  });
 }
 
 main().catch(error => {

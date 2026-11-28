@@ -293,8 +293,13 @@ html[data-act='explore'] .scene canvas {
   opacity: var(--rail, 0);
   pointer-events: none;
 }
-.rail[data-active='true'] {
+.rail[data-active='true'],
+.rail:focus-within {
   pointer-events: auto;
+}
+/* Keyboard users reaching the rail see it even when the story has it faded out. */
+.rail:focus-within {
+  opacity: 1;
 }
 .rail button {
   width: 22px;
@@ -312,9 +317,7 @@ html[data-act='explore'] .scene canvas {
   height: 8px;
   border-radius: 50%;
   background: rgba(29, 33, 38, 0.28);
-  transition:
-    transform 200ms ease-out,
-    background 200ms ease-out;
+  transition: transform 200ms ease-out;
 }
 .rail button[aria-current='step']::before {
   background: var(--signal);

@@ -7,6 +7,10 @@
 <meta name="description" content="Una moto de construcción de {{piezas}} piezas que se desarma en tu navegador. Explórala por sistemas y entra al taller.">
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="/src/styles/experience.css">
+<script>
+  // The headline animation starts before any module loads: record the first motion from here.
+  addEventListener('animationstart', () => performance.mark('first-motion'), { once: true });
+</script>
 </head>
 <body>
 <a class="skip-intro" href="#explorar">Saltar intro</a>

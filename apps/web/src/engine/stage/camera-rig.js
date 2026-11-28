@@ -46,6 +46,13 @@ export function createCameraRig(camera, { halfLife = 0.12 } = {}) {
     orbit(radiansPerSecond) {
       orbitSpeed = radiansPerSecond;
     },
+    /** Where the camera is and looks right now (mid-flight included), as arrays. */
+    current() {
+      return {
+        position: springs.slice(0, 3).map(spring => spring.value),
+        target: springs.slice(3).map(spring => spring.value),
+      };
+    },
     /** Stop writing to the camera until the next setView (another controller owns it). */
     release() {
       released = true;

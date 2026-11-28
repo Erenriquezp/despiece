@@ -81,3 +81,14 @@ test('a flight can start from wherever the camera was left, without a jump', () 
   step(rig, 300);
   assert.ok(camera.position.distanceTo(new Vector3(0, 0.2, 1.5)) < 1e-4, 'and arrives');
 });
+
+test('current() reports where the camera is looking mid-flight, for a smooth hand-over', () => {
+  const camera = new PerspectiveCamera();
+  const rig = createCameraRig(camera);
+  rig.setView({ position: [0, 0, 2], target: [0, 0, 0] }, { immediate: true });
+  rig.setView({ position: [1, 0, 1], target: [0.4, 0, 0] });
+  rig.update(1 / 60);
+  const { position, target } = rig.current();
+  assert.deepEqual(position, camera.position.toArray());
+  assert.ok(target[0] > 0 && target[0] < 0.4, `mid-flight target ${target[0]}`);
+});

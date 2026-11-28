@@ -82,6 +82,6 @@ test('part tints are read in the vertex stage and mixed into the colour in the f
     const { vertex, fragment } = buildShaders({ forceWebGL });
     assert.equal(vertex.match(load).length, 3, 'offsets now, offsets before, tint');
     assert.doesNotMatch(fragment, load);
-    assert.match(fragment, /mix\(/);
+    assert.match(fragment, /mix\([^;]*vHeroTint/, 'the tint varying feeds the colour mix');
   }
 });

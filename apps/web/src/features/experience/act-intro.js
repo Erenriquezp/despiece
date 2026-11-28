@@ -54,7 +54,15 @@ export function mountIntro(context, { fromExplore = false } = {}) {
   const onSkip = event => {
     event.preventDefault();
     window.scrollTo({ top: maxScroll(), behavior: 'auto' });
-    document.querySelector('.cta a')?.focus({ preventScroll: true });
+    // Focus the first call to action once its beat is visible (hidden elements cannot take focus).
+    const cta = document.querySelector('.cta a');
+    const beat = cta?.closest('.beat');
+    let tries = 0;
+    const focusWhenVisible = () => {
+      if (beat?.dataset.visible === 'true' || tries++ > 90) cta?.focus({ preventScroll: true });
+      else requestAnimationFrame(focusWhenVisible);
+    };
+    focusWhenVisible();
   };
   skip.addEventListener('click', onSkip);
   cleanups.push(() => skip.removeEventListener('click', onSkip));
@@ -129,6 +137,9 @@ export function mountIntro(context, { fromExplore = false } = {}) {
       beat.dataset.visible = String(o > 0.001);
     });
     rail.update(s.rail, s.beat);
+    // The counter follows the story even without 3D (departure times come from the catalog).
+    const text = formatCount(separatedCount(departures, s.explode));
+    if (text !== lastCount) count.textContent = lastCount = text;
   }
 
   function applyFacts(s) {
@@ -137,10 +148,10 @@ export function mountIntro(context, { fromExplore = false } = {}) {
     // re-renders the static shadow map, which would double the numbers.
     if (!live) {
       samplingFrames += 1;
-      if (samplingFrames < 4) return;
+      if (samplingFrames < 4) return true; // keep frames coming until the sample is taken
       live = { draws: stage.renderer.info.render.drawCalls, triangles: stage.renderer.info.render.triangles };
     }
-    const k = s.beat === 3 ? easeOut(clamp01(s.local / 0.35)) : 1;
+    const k = s.beat === 3 && !reducedMotion ? easeOut(clamp01(s.local / 0.35)) : 1;
     if (finalBytes) {
       fact('bytes').textContent = formatMegabytes(SOURCE_BYTES + (finalBytes - SOURCE_BYTES) * k);
       bar.style.setProperty('--bar', (1 + (finalBytes / SOURCE_BYTES - 1) * k).toFixed(4));
@@ -155,8 +166,6 @@ export function mountIntro(context, { fromExplore = false } = {}) {
       hero.setExplode(s.explode);
       stage.studio?.invalidateShadows();
       lastExplode = s.explode;
-      const text = formatCount(separatedCount(departures, s.explode));
-      if (text !== lastCount) count.textContent = lastCount = text;
     }
     const tints = SYSTEM_ORDER.map((_, i) => s.systemTint(i));
     SYSTEM_ORDER.forEach((id, i) => {
@@ -191,11 +200,12 @@ export function mountIntro(context, { fromExplore = false } = {}) {
     const moving = progress.update(dt);
     const s = storyAt(progress.value, SYSTEM_ORDER.length);
     applyDom(s);
+    let sampling = false;
     if (hero) {
       apply3d(s, dt);
-      applyFacts(s);
+      sampling = applyFacts(s) === true;
     }
-    return moving || (Boolean(hero) && s.orbit && !reducedMotion);
+    return moving || sampling || (Boolean(hero) && s.orbit && !reducedMotion);
   }
 
   if (stage) {
@@ -204,21 +214,20 @@ export function mountIntro(context, { fromExplore = false } = {}) {
     cleanups.push(stage.onResize(onResize));
   } else {
     // No 3D (no WebGPU/WebGL2, or ?nogl): the story text still plays on scroll.
-    let running = false;
+    let frameId = 0;
     let last = 0;
     const loop = now => {
       const dt = last ? Math.min((now - last) / 1000, 0.1) : 1 / 60;
       last = now;
-      if (frame(dt)) requestAnimationFrame(loop);
-      else running = false;
+      frameId = frame(dt) ? requestAnimationFrame(loop) : 0;
     };
     const start = () => {
-      if (running) return;
-      running = true;
+      if (frameId) return;
       last = 0;
-      requestAnimationFrame(loop);
+      frameId = requestAnimationFrame(loop);
     };
     cleanups.push(context.onProgress(start));
+    cleanups.push(() => cancelAnimationFrame(frameId));
     start();
   }
 
