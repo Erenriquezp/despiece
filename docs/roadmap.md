@@ -15,30 +15,45 @@ From working prototype to portfolio flagship. Each phase ends with something dem
 
 ## Next session — start here
 
-**State on 2026-11-27 (end of session).** Branch `feat/hero` (not yet merged into `main`) holds Phase 2 Tasks 1–8 of the [hero pipeline plan](plans/2026-11-27-hero-pipeline.md): contract, revised ADR 0005, the pipeline (`npm run assets:hero`), `hero.glb` with vertex AO, the runtime (slot meshes moved by a part offset texture, CPU picking) and the look-dev preview (`/lookdev.html?model=hero`, explode slider, click to name a part). Lint, format, typecheck, all unit tests and the build pass. The repository still has **no Git remote**, so CI has never run.
+**State on 2026-11-28 (end of session).** `main` holds Phases 0–2 (hero pipeline merged). **Phase 3 (experience shell) is built on `feat/experience-shell`** and not yet merged: the scroll story in five beats on `/`, Explore by systems on `/explorar` and `/explorar/:sistema`, path routing with legacy redirects ([ADR 0008](adr/0008-path-routing-with-spa-fallback.md)), the front-wheel mission moved to `rueda.html`. On that branch lint, format, typecheck, all unit tests, the build and 38 Playwright cases pass; a read-only Codex review was addressed. The repository still has **no Git remote**, so CI has never run.
 
 **Start the session**
 
 ```bash
+git switch feat/experience-shell
 npm ci
 npm run lint && npm run format:check && npm run typecheck && npm test && npm run build
-npm run dev   # http://127.0.0.1:5173/lookdev.html?model=hero (&tier=, &explode=0–1, &profile, &backend=webgl)
+PLAYWRIGHT_CHANNEL=msedge npm run test:e2e   # 38 cases, ~3–5 min
+npm run dev   # http://127.0.0.1:5173/  ·  /explorar/motor  ·  /?nogl  ·  /lookdev.html?model=hero
 ```
+
+**Next, in order**
+
+1. **Owner look review of Phase 3.** Screenshots of the five beats, the phone layout, the system palette and the ten system sentences are on the private review page (`../private/.superpowers/brainstorm/391-1795831422/content/revision-fase3.html`, served by the brainstorming companion). Apply the owner's changes: copy lives in `apps/web/index.html` and `apps/web/src/domain/systems-content.js`, per-beat framing in `act-intro.js` (`BEAT_SHIFT`), beat timing in `domain/story.js`.
+2. **Posters (plan Task 11, last part).** `npm run assets:poster` should render the shell's first frame (landscape and portrait WebP, ≤ 120 kB each) so the poster-to-3D cross-fade is invisible; `index.html` still shows the old `moto_estudio.webp`. A Codex run was started on this at the end of the session (see the record below for whether it landed); if not, re-run the brief from the plan.
+3. **Merge `feat/experience-shell` into `main`** once 1–2 are done and all gates pass.
+4. **Phase 4** (missions migrated into the shell, final assembly, showroom): plan first, owner review before building.
+5. **At the end of the project (owner's call):** frame times in the owner's browser and on a mid-range phone (Medium p75 ≤ 33 ms while scrubbing, hero interactive ≤ 5 s on 4G), which also decides whether ADR 0005 moves to Accepted. The automation browser throttles rAF, so these numbers must come from the owner.
 
 **Waiting on the owner**
 
-- Look review of the hero next to today's bike (comparison image in the private workspace, `lookdev-evidence/2026-11-27-hero-vs-actual.jpg`): palette, simplification, explode.
-- Frame times in the owner's own browser and on a mid-range phone at `/lookdev.html?model=hero` (auto tier, p50/p75 at rest and while scrubbing). The phone gate (Medium p75 ≤ 33 ms) decides whether ADR 0005 moves to Accepted.
-- Publishing: create the GitHub remote and push so CI runs. History was rewritten on 2026-11-27 to the owner's GitHub noreply address (set in this repository's local Git config); the pre-rewrite history is kept as a bundle in the private `archive/`.
+- The Phase 3 look review (step 1).
+- Publishing: create the GitHub remote and push so CI runs. History was rewritten on 2026-11-27 to the owner's GitHub noreply address (set in this repository's local Git config); the pre-rewrite history is a bundle in the private `archive/`.
 
-**Next**
+**Known limits and polish**
 
-1. ✅ **Task 9 — part catalog curation** (2026-11-27): ten systems, every part named in Spanish and assigned; checked against a render coloured by system (private review in `../private/planning/hero-catalog-review/`). Open refinement: per-mesh material corrections where the palette transfer disagrees with today's bike (rear fairing graphite instead of red, fewer blue connectors); the owner accepted the palette as is, so this is polish. Mirrored left/right meshes that disagree are the cheapest systematic fix.
-   ✅ **Dark parts** (owner choice 2026-11-27, variant D of four): graphite `#565E67`, chain `#51575E`, rubber `#222428`, baked vertex AO at 25 % on those slots, rim light 2.88. Evidence in `../private/lookdev-evidence/2026-11-27-piezas-oscuras-*.jpg`.
-2. **Task 10 — decision.** With the owner's numbers and look review, accept ADR 0005 or apply the plan's fallback for the failed gate; record it here.
-3. ✅ `feat/hero` merged into `main` (2026-11-27). **Phase 3** is built on `feat/experience-shell` ([design](design/2026-11-27-experience-shell-design.md), [plan](plans/2026-11-27-experience-shell.md)): the scroll story in five beats, Explore by systems with deep links, path routing ([ADR 0008](adr/0008-path-routing-with-spa-fallback.md)), 38 Playwright cases green, a read-only Codex review addressed. Measured: first motion 154 ms on the production build (target ≤ 2 s). Left before merging: the owner's look review (screenshots, palette and system sentences), the poster script (plan Task 11, `npm run assets:poster`; until then the old `moto_estudio.webp` poster), and the phone measurement, which the owner moved to the end of the project. Known limits: WebGL2 does not report draw counts, so beat 4 keeps the HTML figures there; hover picking is gated to a resting pointer.
+- WebGL2 does not report draw counts in three r181, so beat 4 keeps the HTML figures on that backend.
+- Hover picking runs only when the pointer rests (about 40 ms per pick through the whole bike); a GPU id buffer would make it instant.
+- Palette: per-mesh corrections where the transfer disagrees with the old bike (rear fairing graphite instead of red, fewer blue connectors); mirrored left/right meshes that disagree are the cheapest systematic fix.
+- Self-hosted fonts (Schibsted Grotesk, Barlow Semi Condensed, SIL OFL) need a download the owner must approve; `system-ui` is used until then.
 
-**Working with Codex.** Parallel tasks work well when each brief names the paths it must not touch. Codex's Windows sandbox cannot write to `.git`, so it works in a scratch clone and Claude reviews, verifies and commits. Read-only Codex reviews of plans and branches have caught real bugs every time; budget its usage, since a limit hit mid-task leaves work half done.
+**Working with Codex.** Give each brief the paths it must not touch. Codex's Windows sandbox cannot write to `.git`, so it works in a scratch clone (`git clone --no-hardlinks`, `--skip-git-repo-check`) and Claude reviews, verifies outside the sandbox and commits. Read-only Codex reviews of plans and branches have caught real bugs every time. Run at most two high-effort tasks at once: a usage limit hit mid-task leaves work half done.
+
+## Record — experience shell (2026-11-28)
+
+- Owner decisions: native-scroll story (no scroll hijacking), own vanilla JS (no framework or animation library), cinematic centred composition mixing the best of three mock-ups, navbar hidden until needed, information only when needed, the five-beat storyboard.
+- Measured on the production build in the automation browser: first motion 154 ms (target ≤ 2 s). Hero-interactive cannot be measured there (throttled rAF).
+- Codex's read-only review found no blockers and six important issues (camera hand-over, teardown leaks, history stacking, 3D-dependent boot, reduced-motion counters, keyboard focus); all fixed with tests.
 
 ## Record — hero spike (2026-11-27)
 
