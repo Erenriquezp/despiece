@@ -11,8 +11,8 @@
     {
       "file": "assets/runtime/hero-parts.json",
       "origin": "private workspace: reference export (hero asset pipeline)",
-      "bytes": 357344,
-      "sha256": "4302557ed4b02a7ee777d6fb90b5a778847bd27635166adfc0d4d4bfe642f604"
+      "bytes": 359015,
+      "sha256": "54d422dcb6c8aa626f30a508d772cbb73b283c97b41331aeb04a8da15eb1dfc6"
     },
     {
       "file": "assets/runtime/hero.glb",

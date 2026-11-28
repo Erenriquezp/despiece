@@ -1,1 +1,1458 @@
-{ "parts": {}, "systems": [] }
+{
+  "systems": [
+    {
+      "id": "rueda-delantera",
+      "name": "Rueda delantera"
+    },
+    {
+      "id": "rueda-trasera",
+      "name": "Rueda trasera"
+    },
+    {
+      "id": "suspension-delantera",
+      "name": "Suspensión delantera"
+    },
+    {
+      "id": "suspension-trasera",
+      "name": "Suspensión trasera"
+    },
+    {
+      "id": "direccion",
+      "name": "Dirección"
+    },
+    {
+      "id": "motor",
+      "name": "Motor"
+    },
+    {
+      "id": "transmision",
+      "name": "Transmisión"
+    },
+    {
+      "id": "chasis",
+      "name": "Chasis"
+    },
+    {
+      "id": "carroceria",
+      "name": "Carrocería"
+    },
+    {
+      "id": "escape",
+      "name": "Escape"
+    }
+  ],
+  "parts": {
+    "p-001": {
+      "name": "Pieza de unión izquierda",
+      "system": "carroceria"
+    },
+    "p-002": {
+      "name": "Pieza de unión derecha",
+      "system": "carroceria"
+    },
+    "p-003": {
+      "name": "Viga izquierda",
+      "system": "carroceria"
+    },
+    "p-004": {
+      "name": "Viga derecha",
+      "system": "carroceria"
+    },
+    "p-005": {
+      "name": "Viga izquierda",
+      "system": "carroceria"
+    },
+    "p-006": {
+      "name": "Viga derecha",
+      "system": "carroceria"
+    },
+    "p-007": {
+      "name": "Carenado lateral izquierdo",
+      "system": "carroceria"
+    },
+    "p-008": {
+      "name": "Carenado lateral derecho",
+      "system": "carroceria"
+    },
+    "p-009": {
+      "name": "Conector izquierdo",
+      "system": "carroceria"
+    },
+    "p-010": {
+      "name": "Conector derecho",
+      "system": "carroceria"
+    },
+    "p-011": {
+      "name": "Viga izquierda",
+      "system": "carroceria"
+    },
+    "p-012": {
+      "name": "Viga derecha",
+      "system": "carroceria"
+    },
+    "p-013": {
+      "name": "Pasador izquierdo",
+      "system": "carroceria"
+    },
+    "p-014": {
+      "name": "Pasador derecho",
+      "system": "carroceria"
+    },
+    "p-015": {
+      "name": "Panel lateral inferior izquierdo",
+      "system": "carroceria"
+    },
+    "p-016": {
+      "name": "Panel lateral inferior derecho",
+      "system": "carroceria"
+    },
+    "p-017": {
+      "name": "Viga derecha",
+      "system": "direccion"
+    },
+    "p-018": {
+      "name": "Viga izquierda",
+      "system": "direccion"
+    },
+    "p-019": {
+      "name": "Viga derecha",
+      "system": "direccion"
+    },
+    "p-020": {
+      "name": "Viga izquierda",
+      "system": "direccion"
+    },
+    "p-021": {
+      "name": "Pieza de unión derecha",
+      "system": "carroceria"
+    },
+    "p-022": {
+      "name": "Pieza de unión izquierda",
+      "system": "carroceria"
+    },
+    "p-023": {
+      "name": "Soporte del carenado izquierdo",
+      "system": "carroceria"
+    },
+    "p-024": {
+      "name": "Soporte del carenado izquierdo",
+      "system": "carroceria"
+    },
+    "p-025": {
+      "name": "Soporte del carenado",
+      "system": "carroceria"
+    },
+    "p-026": {
+      "name": "Soporte del carenado izquierdo",
+      "system": "carroceria"
+    },
+    "p-027": {
+      "name": "Soporte del carenado",
+      "system": "carroceria"
+    },
+    "p-028": {
+      "name": "Manillar izquierdo",
+      "system": "direccion"
+    },
+    "p-029": {
+      "name": "Manillar derecho",
+      "system": "direccion"
+    },
+    "p-030": {
+      "name": "Conector en cruz izquierdo",
+      "system": "carroceria"
+    },
+    "p-031": {
+      "name": "Conector en cruz",
+      "system": "carroceria"
+    },
+    "p-032": {
+      "name": "Soporte del carenado izquierdo",
+      "system": "carroceria"
+    },
+    "p-033": {
+      "name": "Conector en cruz",
+      "system": "direccion"
+    },
+    "p-034": {
+      "name": "Conector en cruz izquierdo",
+      "system": "direccion"
+    },
+    "p-035": {
+      "name": "Soporte del carenado",
+      "system": "carroceria"
+    },
+    "p-036": {
+      "name": "Pieza de unión izquierda",
+      "system": "carroceria"
+    },
+    "p-037": {
+      "name": "Pieza de unión",
+      "system": "carroceria"
+    },
+    "p-038": {
+      "name": "Soporte del carenado",
+      "system": "carroceria"
+    },
+    "p-039": {
+      "name": "Conector en cruz izquierdo",
+      "system": "direccion"
+    },
+    "p-040": {
+      "name": "Conector en cruz izquierdo",
+      "system": "direccion"
+    },
+    "p-041": {
+      "name": "Viga",
+      "system": "direccion"
+    },
+    "p-042": {
+      "name": "Conector",
+      "system": "direccion"
+    },
+    "p-043": {
+      "name": "Pieza",
+      "system": "direccion"
+    },
+    "p-044": {
+      "name": "Pieza",
+      "system": "direccion"
+    },
+    "p-045": {
+      "name": "Pieza izquierda",
+      "system": "direccion"
+    },
+    "p-046": {
+      "name": "Pieza izquierda",
+      "system": "direccion"
+    },
+    "p-047": {
+      "name": "Eje",
+      "system": "direccion"
+    },
+    "p-048": {
+      "name": "Conector en cruz izquierdo",
+      "system": "direccion"
+    },
+    "p-049": {
+      "name": "Ángulo izquierdo",
+      "system": "direccion"
+    },
+    "p-050": {
+      "name": "Ángulo",
+      "system": "direccion"
+    },
+    "p-051": {
+      "name": "Ángulo",
+      "system": "direccion"
+    },
+    "p-052": {
+      "name": "Ángulo izquierdo",
+      "system": "direccion"
+    },
+    "p-053": {
+      "name": "Ángulo",
+      "system": "direccion"
+    },
+    "p-054": {
+      "name": "Carenado delantero izquierdo",
+      "system": "carroceria"
+    },
+    "p-055": {
+      "name": "Soporte del carenado izquierdo",
+      "system": "carroceria"
+    },
+    "p-056": {
+      "name": "Soporte del carenado",
+      "system": "carroceria"
+    },
+    "p-057": {
+      "name": "Conector izquierdo",
+      "system": "direccion"
+    },
+    "p-058": {
+      "name": "Soporte del carenado derecho",
+      "system": "carroceria"
+    },
+    "p-059": {
+      "name": "Eje",
+      "system": "direccion"
+    },
+    "p-060": {
+      "name": "Eje",
+      "system": "direccion"
+    },
+    "p-061": {
+      "name": "Pieza",
+      "system": "direccion"
+    },
+    "p-062": {
+      "name": "Pieza izquierda",
+      "system": "direccion"
+    },
+    "p-063": {
+      "name": "Viga",
+      "system": "direccion"
+    },
+    "p-064": {
+      "name": "Carenado delantero derecho",
+      "system": "carroceria"
+    },
+    "p-065": {
+      "name": "Soporte del carenado izquierdo",
+      "system": "carroceria"
+    },
+    "p-066": {
+      "name": "Soporte del carenado izquierdo",
+      "system": "carroceria"
+    },
+    "p-067": {
+      "name": "Soporte del carenado",
+      "system": "carroceria"
+    },
+    "p-068": {
+      "name": "Soporte del carenado",
+      "system": "carroceria"
+    },
+    "p-069": {
+      "name": "Eje del manillar",
+      "system": "direccion"
+    },
+    "p-070": {
+      "name": "Conector derecho",
+      "system": "motor"
+    },
+    "p-071": {
+      "name": "Conector derecho",
+      "system": "motor"
+    },
+    "p-072": {
+      "name": "Conector izquierdo",
+      "system": "motor"
+    },
+    "p-073": {
+      "name": "Conector izquierdo",
+      "system": "motor"
+    },
+    "p-074": {
+      "name": "Travesaño superior",
+      "system": "chasis"
+    },
+    "p-075": {
+      "name": "Conector en cruz",
+      "system": "carroceria"
+    },
+    "p-076": {
+      "name": "Conector",
+      "system": "direccion"
+    },
+    "p-077": {
+      "name": "Eje",
+      "system": "direccion"
+    },
+    "p-078": {
+      "name": "Pasador",
+      "system": "direccion"
+    },
+    "p-079": {
+      "name": "Pieza",
+      "system": "direccion"
+    },
+    "p-080": {
+      "name": "Conector",
+      "system": "direccion"
+    },
+    "p-081": {
+      "name": "Conector",
+      "system": "direccion"
+    },
+    "p-082": {
+      "name": "Conector en cruz",
+      "system": "direccion"
+    },
+    "p-083": {
+      "name": "Tija de la dirección",
+      "system": "direccion"
+    },
+    "p-084": {
+      "name": "Tija de la dirección",
+      "system": "direccion"
+    },
+    "p-085": {
+      "name": "Conector en cruz izquierdo",
+      "system": "direccion"
+    },
+    "p-086": {
+      "name": "Conector en cruz",
+      "system": "direccion"
+    },
+    "p-087": {
+      "name": "Casquillo del eje delantero",
+      "system": "rueda-delantera"
+    },
+    "p-088": {
+      "name": "Casquillo del eje delantero",
+      "system": "rueda-delantera"
+    },
+    "p-089": {
+      "name": "Conector derecho",
+      "system": "motor"
+    },
+    "p-090": {
+      "name": "Conector",
+      "system": "chasis"
+    },
+    "p-091": {
+      "name": "Eje",
+      "system": "direccion"
+    },
+    "p-092": {
+      "name": "Eje",
+      "system": "direccion"
+    },
+    "p-093": {
+      "name": "Eje delantero",
+      "system": "rueda-delantera"
+    },
+    "p-094": {
+      "name": "Pieza",
+      "system": "direccion"
+    },
+    "p-095": {
+      "name": "Conector",
+      "system": "suspension-delantera"
+    },
+    "p-096": {
+      "name": "Conector",
+      "system": "suspension-delantera"
+    },
+    "p-097": {
+      "name": "Pieza de unión",
+      "system": "suspension-delantera"
+    },
+    "p-098": {
+      "name": "Eje",
+      "system": "direccion"
+    },
+    "p-099": {
+      "name": "Eje",
+      "system": "suspension-delantera"
+    },
+    "p-100": {
+      "name": "Pasador",
+      "system": "direccion"
+    },
+    "p-101": {
+      "name": "Pieza de unión",
+      "system": "suspension-delantera"
+    },
+    "p-102": {
+      "name": "Conector en cruz",
+      "system": "suspension-delantera"
+    },
+    "p-103": {
+      "name": "Conector en cruz izquierdo",
+      "system": "suspension-delantera"
+    },
+    "p-104": {
+      "name": "Conector en cruz izquierdo",
+      "system": "suspension-delantera"
+    },
+    "p-105": {
+      "name": "Conector en cruz",
+      "system": "suspension-delantera"
+    },
+    "p-106": {
+      "name": "Conector en cruz",
+      "system": "suspension-delantera"
+    },
+    "p-107": {
+      "name": "Conector en cruz derecho",
+      "system": "suspension-delantera"
+    },
+    "p-108": {
+      "name": "Eje de la horquilla",
+      "system": "suspension-delantera"
+    },
+    "p-109": {
+      "name": "Eje",
+      "system": "chasis"
+    },
+    "p-110": {
+      "name": "Ángulo",
+      "system": "chasis"
+    },
+    "p-111": {
+      "name": "Ángulo derecho",
+      "system": "chasis"
+    },
+    "p-112": {
+      "name": "Conector izquierdo",
+      "system": "chasis"
+    },
+    "p-113": {
+      "name": "Conector derecho",
+      "system": "chasis"
+    },
+    "p-114": {
+      "name": "Conector",
+      "system": "chasis"
+    },
+    "p-115": {
+      "name": "Travesaño rojo",
+      "system": "chasis"
+    },
+    "p-116": {
+      "name": "Eje",
+      "system": "chasis"
+    },
+    "p-117": {
+      "name": "Conector en cruz",
+      "system": "chasis"
+    },
+    "p-118": {
+      "name": "Ángulo",
+      "system": "direccion"
+    },
+    "p-119": {
+      "name": "Ángulo",
+      "system": "chasis"
+    },
+    "p-120": {
+      "name": "Ángulo",
+      "system": "chasis"
+    },
+    "p-121": {
+      "name": "Viga",
+      "system": "chasis"
+    },
+    "p-122": {
+      "name": "Viga derecha",
+      "system": "chasis"
+    },
+    "p-123": {
+      "name": "Conector",
+      "system": "chasis"
+    },
+    "p-124": {
+      "name": "Conector derecho",
+      "system": "chasis"
+    },
+    "p-125": {
+      "name": "Conector",
+      "system": "chasis"
+    },
+    "p-126": {
+      "name": "Conector derecho",
+      "system": "chasis"
+    },
+    "p-127": {
+      "name": "Conector en cruz izquierdo",
+      "system": "chasis"
+    },
+    "p-128": {
+      "name": "Conector en cruz derecho",
+      "system": "chasis"
+    },
+    "p-129": {
+      "name": "Viga izquierda",
+      "system": "chasis"
+    },
+    "p-130": {
+      "name": "Viga derecha",
+      "system": "chasis"
+    },
+    "p-131": {
+      "name": "Pieza izquierda",
+      "system": "chasis"
+    },
+    "p-132": {
+      "name": "Pieza derecha",
+      "system": "chasis"
+    },
+    "p-133": {
+      "name": "Eje izquierdo",
+      "system": "chasis"
+    },
+    "p-134": {
+      "name": "Eje derecho",
+      "system": "chasis"
+    },
+    "p-135": {
+      "name": "Panel izquierdo",
+      "system": "chasis"
+    },
+    "p-136": {
+      "name": "Panel derecho",
+      "system": "chasis"
+    },
+    "p-137": {
+      "name": "Conector",
+      "system": "chasis"
+    },
+    "p-138": {
+      "name": "Conector izquierdo",
+      "system": "chasis"
+    },
+    "p-139": {
+      "name": "Conector",
+      "system": "chasis"
+    },
+    "p-140": {
+      "name": "Conector derecho",
+      "system": "chasis"
+    },
+    "p-141": {
+      "name": "Conector izquierdo",
+      "system": "chasis"
+    },
+    "p-142": {
+      "name": "Conector izquierdo",
+      "system": "chasis"
+    },
+    "p-143": {
+      "name": "Conector izquierdo",
+      "system": "chasis"
+    },
+    "p-144": {
+      "name": "Conector",
+      "system": "chasis"
+    },
+    "p-145": {
+      "name": "Depósito, panel derecho",
+      "system": "carroceria"
+    },
+    "p-146": {
+      "name": "Depósito, panel izquierdo",
+      "system": "carroceria"
+    },
+    "p-147": {
+      "name": "Depósito, panel trasero derecho",
+      "system": "carroceria"
+    },
+    "p-148": {
+      "name": "Depósito, panel trasero izquierdo",
+      "system": "carroceria"
+    },
+    "p-149": {
+      "name": "Pasador derecho",
+      "system": "chasis"
+    },
+    "p-150": {
+      "name": "Pasador izquierdo",
+      "system": "chasis"
+    },
+    "p-151": {
+      "name": "Eje izquierdo",
+      "system": "chasis"
+    },
+    "p-152": {
+      "name": "Pieza de unión derecha",
+      "system": "chasis"
+    },
+    "p-153": {
+      "name": "Pieza de unión derecha",
+      "system": "chasis"
+    },
+    "p-154": {
+      "name": "Pieza de unión izquierda",
+      "system": "chasis"
+    },
+    "p-155": {
+      "name": "Pasador derecho",
+      "system": "chasis"
+    },
+    "p-156": {
+      "name": "Pasador izquierdo",
+      "system": "chasis"
+    },
+    "p-157": {
+      "name": "Pasador izquierdo",
+      "system": "chasis"
+    },
+    "p-158": {
+      "name": "Conector derecho",
+      "system": "motor"
+    },
+    "p-159": {
+      "name": "Conector derecho",
+      "system": "motor"
+    },
+    "p-160": {
+      "name": "Conector derecho",
+      "system": "motor"
+    },
+    "p-161": {
+      "name": "Conector derecho",
+      "system": "transmision"
+    },
+    "p-162": {
+      "name": "Conector derecho",
+      "system": "transmision"
+    },
+    "p-163": {
+      "name": "Tapa lateral derecha",
+      "system": "carroceria"
+    },
+    "p-164": {
+      "name": "Pieza derecha",
+      "system": "motor"
+    },
+    "p-165": {
+      "name": "Pieza izquierda",
+      "system": "motor"
+    },
+    "p-166": {
+      "name": "Tapa lateral izquierda",
+      "system": "carroceria"
+    },
+    "p-167": {
+      "name": "Pasador izquierdo",
+      "system": "transmision"
+    },
+    "p-168": {
+      "name": "Conector izquierdo",
+      "system": "transmision"
+    },
+    "p-169": {
+      "name": "Conector izquierdo",
+      "system": "transmision"
+    },
+    "p-170": {
+      "name": "Eje izquierdo",
+      "system": "transmision"
+    },
+    "p-171": {
+      "name": "Viga izquierda",
+      "system": "transmision"
+    },
+    "p-172": {
+      "name": "Cadena",
+      "system": "transmision"
+    },
+    "p-173": {
+      "name": "Eslabón de la cadena",
+      "system": "transmision"
+    },
+    "p-174": {
+      "name": "Eslabón de la cadena",
+      "system": "transmision"
+    },
+    "p-175": {
+      "name": "Conector",
+      "system": "suspension-trasera"
+    },
+    "p-176": {
+      "name": "Conector",
+      "system": "suspension-trasera"
+    },
+    "p-177": {
+      "name": "Conector derecho",
+      "system": "suspension-trasera"
+    },
+    "p-178": {
+      "name": "Conector derecho",
+      "system": "suspension-trasera"
+    },
+    "p-179": {
+      "name": "Eje trasero",
+      "system": "rueda-trasera"
+    },
+    "p-180": {
+      "name": "Casquillo del eje trasero",
+      "system": "rueda-trasera"
+    },
+    "p-181": {
+      "name": "Casquillos del eje trasero",
+      "system": "rueda-trasera"
+    },
+    "p-182": {
+      "name": "Neumático delantero",
+      "system": "rueda-delantera"
+    },
+    "p-183": {
+      "name": "Llanta delantera",
+      "system": "rueda-delantera"
+    },
+    "p-184": {
+      "name": "Buje delantero",
+      "system": "rueda-delantera"
+    },
+    "p-185": {
+      "name": "Neumático trasero",
+      "system": "rueda-trasera"
+    },
+    "p-186": {
+      "name": "Llanta trasera",
+      "system": "rueda-trasera"
+    },
+    "p-187": {
+      "name": "Pasador izquierdo",
+      "system": "chasis"
+    },
+    "p-188": {
+      "name": "Conector izquierdo",
+      "system": "chasis"
+    },
+    "p-189": {
+      "name": "Viga izquierda",
+      "system": "chasis"
+    },
+    "p-190": {
+      "name": "Conector",
+      "system": "chasis"
+    },
+    "p-191": {
+      "name": "Pasador",
+      "system": "chasis"
+    },
+    "p-192": {
+      "name": "Pieza de unión izquierda",
+      "system": "carroceria"
+    },
+    "p-193": {
+      "name": "Pieza de unión",
+      "system": "carroceria"
+    },
+    "p-194": {
+      "name": "Pieza de unión izquierda",
+      "system": "carroceria"
+    },
+    "p-195": {
+      "name": "Pieza de unión derecha",
+      "system": "carroceria"
+    },
+    "p-196": {
+      "name": "Eje",
+      "system": "chasis"
+    },
+    "p-197": {
+      "name": "Conector",
+      "system": "chasis"
+    },
+    "p-198": {
+      "name": "Conector",
+      "system": "chasis"
+    },
+    "p-199": {
+      "name": "Conector",
+      "system": "chasis"
+    },
+    "p-200": {
+      "name": "Viga",
+      "system": "chasis"
+    },
+    "p-201": {
+      "name": "Viga",
+      "system": "chasis"
+    },
+    "p-202": {
+      "name": "Viga",
+      "system": "carroceria"
+    },
+    "p-203": {
+      "name": "Pasador derecho",
+      "system": "motor"
+    },
+    "p-204": {
+      "name": "Soporte del depósito",
+      "system": "chasis"
+    },
+    "p-205": {
+      "name": "Pasador izquierdo",
+      "system": "motor"
+    },
+    "p-206": {
+      "name": "Conector en cruz derecho",
+      "system": "motor"
+    },
+    "p-207": {
+      "name": "Conector en cruz izquierdo",
+      "system": "motor"
+    },
+    "p-208": {
+      "name": "Conector en cruz derecho",
+      "system": "motor"
+    },
+    "p-209": {
+      "name": "Conector en cruz izquierdo",
+      "system": "motor"
+    },
+    "p-210": {
+      "name": "Conector en cruz derecho",
+      "system": "motor"
+    },
+    "p-211": {
+      "name": "Conector en cruz izquierdo",
+      "system": "motor"
+    },
+    "p-212": {
+      "name": "Conector en cruz derecho",
+      "system": "motor"
+    },
+    "p-213": {
+      "name": "Conector en cruz izquierdo",
+      "system": "motor"
+    },
+    "p-214": {
+      "name": "Conector en cruz derecho",
+      "system": "motor"
+    },
+    "p-215": {
+      "name": "Conector en cruz izquierdo",
+      "system": "motor"
+    },
+    "p-216": {
+      "name": "Conector en cruz derecho",
+      "system": "motor"
+    },
+    "p-217": {
+      "name": "Conector en cruz izquierdo",
+      "system": "motor"
+    },
+    "p-218": {
+      "name": "Pasador derecho",
+      "system": "motor"
+    },
+    "p-219": {
+      "name": "Pasador izquierdo",
+      "system": "motor"
+    },
+    "p-220": {
+      "name": "Pasador derecho",
+      "system": "motor"
+    },
+    "p-221": {
+      "name": "Cilindro",
+      "system": "motor"
+    },
+    "p-222": {
+      "name": "Cilindro",
+      "system": "motor"
+    },
+    "p-223": {
+      "name": "Cilindro",
+      "system": "motor"
+    },
+    "p-224": {
+      "name": "Cilindro",
+      "system": "motor"
+    },
+    "p-225": {
+      "name": "Pieza izquierda",
+      "system": "motor"
+    },
+    "p-226": {
+      "name": "Pieza derecha",
+      "system": "motor"
+    },
+    "p-227": {
+      "name": "Pieza derecha",
+      "system": "motor"
+    },
+    "p-228": {
+      "name": "Pieza izquierda",
+      "system": "motor"
+    },
+    "p-229": {
+      "name": "Pasador izquierdo",
+      "system": "motor"
+    },
+    "p-230": {
+      "name": "Pasador derecho",
+      "system": "motor"
+    },
+    "p-231": {
+      "name": "Pasador derecho",
+      "system": "motor"
+    },
+    "p-232": {
+      "name": "Pasador izquierdo",
+      "system": "motor"
+    },
+    "p-233": {
+      "name": "Pasador derecho",
+      "system": "motor"
+    },
+    "p-234": {
+      "name": "Pieza",
+      "system": "motor"
+    },
+    "p-235": {
+      "name": "Pieza",
+      "system": "motor"
+    },
+    "p-236": {
+      "name": "Pieza derecha",
+      "system": "motor"
+    },
+    "p-237": {
+      "name": "Pieza izquierda",
+      "system": "motor"
+    },
+    "p-238": {
+      "name": "Eje",
+      "system": "motor"
+    },
+    "p-239": {
+      "name": "Eje",
+      "system": "motor"
+    },
+    "p-240": {
+      "name": "Eje",
+      "system": "motor"
+    },
+    "p-241": {
+      "name": "Conector",
+      "system": "motor"
+    },
+    "p-242": {
+      "name": "Tapa lateral del motor derecha",
+      "system": "motor"
+    },
+    "p-243": {
+      "name": "Engranaje pequeño del motor",
+      "system": "motor"
+    },
+    "p-244": {
+      "name": "Conector",
+      "system": "motor"
+    },
+    "p-245": {
+      "name": "Eje",
+      "system": "motor"
+    },
+    "p-246": {
+      "name": "Eje",
+      "system": "motor"
+    },
+    "p-247": {
+      "name": "Conector",
+      "system": "motor"
+    },
+    "p-248": {
+      "name": "Conector",
+      "system": "motor"
+    },
+    "p-249": {
+      "name": "Conector",
+      "system": "motor"
+    },
+    "p-250": {
+      "name": "Conector",
+      "system": "motor"
+    },
+    "p-251": {
+      "name": "Pasador",
+      "system": "motor"
+    },
+    "p-252": {
+      "name": "Tapa lateral del motor izquierda",
+      "system": "motor"
+    },
+    "p-253": {
+      "name": "Conector derecho",
+      "system": "chasis"
+    },
+    "p-254": {
+      "name": "Conector izquierdo",
+      "system": "chasis"
+    },
+    "p-255": {
+      "name": "Pasador",
+      "system": "chasis"
+    },
+    "p-256": {
+      "name": "Pasador",
+      "system": "chasis"
+    },
+    "p-257": {
+      "name": "Colín lateral derecho",
+      "system": "carroceria"
+    },
+    "p-258": {
+      "name": "Colín lateral izquierdo",
+      "system": "carroceria"
+    },
+    "p-259": {
+      "name": "Pieza",
+      "system": "motor"
+    },
+    "p-260": {
+      "name": "Ángulo",
+      "system": "motor"
+    },
+    "p-261": {
+      "name": "Eje izquierdo",
+      "system": "motor"
+    },
+    "p-262": {
+      "name": "Engranaje rojo",
+      "system": "transmision"
+    },
+    "p-263": {
+      "name": "Engranaje",
+      "system": "transmision"
+    },
+    "p-264": {
+      "name": "Silenciador",
+      "system": "escape"
+    },
+    "p-265": {
+      "name": "Silenciador",
+      "system": "escape"
+    },
+    "p-266": {
+      "name": "Salida del escape",
+      "system": "escape"
+    },
+    "p-267": {
+      "name": "Conector izquierdo",
+      "system": "escape"
+    },
+    "p-268": {
+      "name": "Remate del escape",
+      "system": "escape"
+    },
+    "p-269": {
+      "name": "Tapa del silenciador",
+      "system": "escape"
+    },
+    "p-270": {
+      "name": "Soporte del escape",
+      "system": "escape"
+    },
+    "p-271": {
+      "name": "Soporte del escape",
+      "system": "escape"
+    },
+    "p-272": {
+      "name": "Salida del escape",
+      "system": "escape"
+    },
+    "p-273": {
+      "name": "Bastidor trasero",
+      "system": "chasis"
+    },
+    "p-274": {
+      "name": "Viga izquierda",
+      "system": "motor"
+    },
+    "p-275": {
+      "name": "Pieza izquierda",
+      "system": "motor"
+    },
+    "p-276": {
+      "name": "Bastidor principal",
+      "system": "chasis"
+    },
+    "p-277": {
+      "name": "Viga",
+      "system": "chasis"
+    },
+    "p-278": {
+      "name": "Viga",
+      "system": "chasis"
+    },
+    "p-279": {
+      "name": "Viga",
+      "system": "chasis"
+    },
+    "p-280": {
+      "name": "Viga derecha",
+      "system": "chasis"
+    },
+    "p-281": {
+      "name": "Viga derecha",
+      "system": "chasis"
+    },
+    "p-282": {
+      "name": "Viga derecha",
+      "system": "chasis"
+    },
+    "p-283": {
+      "name": "Viga",
+      "system": "chasis"
+    },
+    "p-284": {
+      "name": "Viga",
+      "system": "chasis"
+    },
+    "p-285": {
+      "name": "Viga",
+      "system": "chasis"
+    },
+    "p-286": {
+      "name": "Viga",
+      "system": "chasis"
+    },
+    "p-287": {
+      "name": "Viga derecha",
+      "system": "suspension-trasera"
+    },
+    "p-288": {
+      "name": "Viga",
+      "system": "chasis"
+    },
+    "p-289": {
+      "name": "Soporte del escape",
+      "system": "escape"
+    },
+    "p-290": {
+      "name": "Soporte del colín",
+      "system": "chasis"
+    },
+    "p-291": {
+      "name": "Barra de horquilla izquierda",
+      "system": "suspension-delantera"
+    },
+    "p-292": {
+      "name": "Barra de horquilla derecha",
+      "system": "suspension-delantera"
+    },
+    "p-293": {
+      "name": "Amortiguador trasero",
+      "system": "suspension-trasera"
+    },
+    "p-294": {
+      "name": "Pieza izquierda",
+      "system": "motor"
+    },
+    "p-295": {
+      "name": "Pieza derecha",
+      "system": "motor"
+    },
+    "p-296": {
+      "name": "Pieza",
+      "system": "direccion"
+    },
+    "p-297": {
+      "name": "Pieza derecha",
+      "system": "suspension-trasera"
+    },
+    "p-298": {
+      "name": "Piñón",
+      "system": "transmision"
+    },
+    "p-299": {
+      "name": "Tren de engranajes",
+      "system": "transmision"
+    },
+    "p-300": {
+      "name": "Engranaje",
+      "system": "transmision"
+    },
+    "p-301": {
+      "name": "Eje derecho",
+      "system": "transmision"
+    },
+    "p-302": {
+      "name": "Pasador derecho",
+      "system": "transmision"
+    },
+    "p-303": {
+      "name": "Corona",
+      "system": "transmision"
+    },
+    "p-304": {
+      "name": "Pieza",
+      "system": "motor"
+    },
+    "p-305": {
+      "name": "Pieza",
+      "system": "motor"
+    },
+    "p-306": {
+      "name": "Pasador derecho",
+      "system": "chasis"
+    },
+    "p-307": {
+      "name": "Pasador izquierdo",
+      "system": "chasis"
+    },
+    "p-308": {
+      "name": "Eje derecho",
+      "system": "chasis"
+    },
+    "p-309": {
+      "name": "Eje derecho",
+      "system": "chasis"
+    },
+    "p-310": {
+      "name": "Eje derecho",
+      "system": "chasis"
+    },
+    "p-311": {
+      "name": "Eje izquierdo",
+      "system": "chasis"
+    },
+    "p-312": {
+      "name": "Pasador",
+      "system": "chasis"
+    },
+    "p-313": {
+      "name": "Eje",
+      "system": "chasis"
+    },
+    "p-314": {
+      "name": "Eje",
+      "system": "chasis"
+    },
+    "p-315": {
+      "name": "Eje",
+      "system": "direccion"
+    },
+    "p-316": {
+      "name": "Eje",
+      "system": "direccion"
+    },
+    "p-317": {
+      "name": "Conector en cruz",
+      "system": "chasis"
+    },
+    "p-318": {
+      "name": "Eje",
+      "system": "motor"
+    },
+    "p-319": {
+      "name": "Conector en cruz",
+      "system": "chasis"
+    },
+    "p-320": {
+      "name": "Eje",
+      "system": "motor"
+    },
+    "p-321": {
+      "name": "Viga",
+      "system": "direccion"
+    },
+    "p-322": {
+      "name": "Viga",
+      "system": "chasis"
+    },
+    "p-323": {
+      "name": "Viga",
+      "system": "chasis"
+    },
+    "p-324": {
+      "name": "Basculante",
+      "system": "suspension-trasera"
+    },
+    "p-325": {
+      "name": "Extremo del basculante",
+      "system": "suspension-trasera"
+    },
+    "p-326": {
+      "name": "Brazos del basculante",
+      "system": "suspension-trasera"
+    },
+    "p-327": {
+      "name": "Ángulo",
+      "system": "motor"
+    },
+    "p-328": {
+      "name": "Ángulo",
+      "system": "motor"
+    },
+    "p-329": {
+      "name": "Ángulo",
+      "system": "motor"
+    },
+    "p-330": {
+      "name": "Viga",
+      "system": "direccion"
+    },
+    "p-331": {
+      "name": "Viga",
+      "system": "direccion"
+    },
+    "p-332": {
+      "name": "Viga",
+      "system": "direccion"
+    },
+    "p-333": {
+      "name": "Subchasis trasero",
+      "system": "chasis"
+    },
+    "p-334": {
+      "name": "Viga derecha",
+      "system": "suspension-trasera"
+    },
+    "p-335": {
+      "name": "Viga",
+      "system": "motor"
+    },
+    "p-336": {
+      "name": "Viga",
+      "system": "motor"
+    },
+    "p-337": {
+      "name": "Viga",
+      "system": "chasis"
+    },
+    "p-338": {
+      "name": "Viga",
+      "system": "chasis"
+    },
+    "p-339": {
+      "name": "Brazo del basculante derecho",
+      "system": "suspension-trasera"
+    },
+    "p-340": {
+      "name": "Viga",
+      "system": "suspension-trasera"
+    },
+    "p-341": {
+      "name": "Brazo del basculante izquierdo",
+      "system": "suspension-trasera"
+    },
+    "p-342": {
+      "name": "Refuerzo del basculante",
+      "system": "suspension-trasera"
+    },
+    "p-343": {
+      "name": "Viga curva del bastidor",
+      "system": "chasis"
+    },
+    "p-344": {
+      "name": "Viga curva del bastidor",
+      "system": "chasis"
+    },
+    "p-345": {
+      "name": "Pieza izquierda",
+      "system": "direccion"
+    },
+    "p-346": {
+      "name": "Soporte del carenado",
+      "system": "carroceria"
+    },
+    "p-347": {
+      "name": "Separador de la rueda delantera",
+      "system": "rueda-delantera"
+    },
+    "p-348": {
+      "name": "Separador de la rueda delantera",
+      "system": "rueda-delantera"
+    },
+    "p-349": {
+      "name": "Pieza derecha",
+      "system": "transmision"
+    },
+    "p-350": {
+      "name": "Colín",
+      "system": "carroceria"
+    },
+    "p-351": {
+      "name": "Pieza izquierda",
+      "system": "motor"
+    },
+    "p-352": {
+      "name": "Pieza",
+      "system": "chasis"
+    },
+    "p-353": {
+      "name": "Pieza derecha",
+      "system": "suspension-trasera"
+    }
+  }
+}
