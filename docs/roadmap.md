@@ -9,21 +9,21 @@ From working prototype to portfolio flagship. Each phase ends with something dem
 | **1 — Engineering baseline** ✅ (CI e2e run pending) | Code a senior reviewer trusts | TypeScript (strict, incremental), ESLint + Prettier, Vitest, Playwright smoke per page, `packages/assembly-core` with storage port, save-format migrations, bundle split (Three.js in its own chunk) | Domain 100 % typed and unit-tested; e2e smoke green; lint gate in CI |
 | **2 — Hero asset pipeline** 🟡 spike measured on desktop, catalog curated, dark-part look chosen; phone measurement pending (deferred to the end by the owner) | The whole bike as movable, pickable parts | `tools/asset-pipeline/` (Blender + glTF-Transform), part catalog with systems, `hero.glb`, budget report in CI, spike on a mid-range phone | Budgets met (≤ 10 MB, ≤ 600 k tris, ≤ 60 draw calls); ADR 0005 accepted |
 | **3 — Experience shell** ✅ merged 2026-11-28 (owner approved the look); phone measurement pending | Acts 1–2 live: opening + explore | Single-renderer SPA shell, router, scroll-driven explode, system tinting and focus, loading choreography, quality tiers, old URLs redirected | First motion ≤ 2 s desktop; hero interactive ≤ 5 s on 4G phone; 60/30 fps |
-| **4 — Missions & showroom** | Acts 3–4 complete | Existing missions migrated into acts with a shared mission framework, new *Ensamblaje final* mission, showroom with turntable and "Arrancar", photo mode, audio + haptics, reduced-motion path | Every mission completable by mouse, touch and keyboard; a11y audit passed |
+| **4 — Missions & showroom** 🟡 4a (framework + front wheel in the shell, workshop hub) done | Acts 3–4 complete | Existing missions migrated into acts with a shared mission framework, new *Ensamblaje final* mission, showroom with turntable and "Arrancar", photo mode, audio + haptics, reduced-motion path | Every mission completable by mouse, touch and keyboard; a11y audit passed |
 | **5 — Backend** | Full-stack proof | `apps/api` (Hono, Workers, D1): global records, share links, anonymous step analytics; shared Zod contracts; contract tests | API deployed; web degrades gracefully when offline; ADR 0006 accepted |
 | **6 — Case study & launch** | Act 5 and a polished public launch | "Cómo se hizo" page with live metrics, README media (GIF, screenshots), OG images, custom domain, Lighthouse ≥ 90 | Public URL shared in the portfolio |
 
 ## Next session — start here
 
-**State on 2026-11-28.** `main` holds Phases 0–3. **Phase 3 (experience shell) was approved by the owner and merged**: the scroll story in five beats on `/`, Explore by systems on `/explorar` and `/explorar/:sistema`, path routing with legacy redirects ([ADR 0008](adr/0008-path-routing-with-spa-fallback.md)), the front-wheel mission moved to `rueda.html`. Lint, format, typecheck, all unit tests, the build and 40 Playwright cases pass; a read-only Codex review was addressed. The repository still has **no Git remote**, so CI has never run.
+**State on 2026-11-28.** `main` holds Phases 0–3 and **Phase 4a** (a read-only Codex review of the whole branch was addressed: 10 fixes with tests, 7 minors deferred below) ([plan](plans/2026-11-28-missions-wheel-slice.md), [design](design/2026-11-28-missions-showroom-design.md)): the mission framework in `assembly-core` (run reducer, records v2, persistence v2 with legacy migration, backup v2), registered bench models, cancellable act hand-overs, and the **front-wheel mission played inside the shell** at `/taller/rueda` (hand-over from the hero, bottom-bar HUD, drag/button/keyboard placement, Guiado and Reto) plus the **workshop hub** at `/taller`. `rueda.html` and `taller.html` are retired with 301s. Transmission and suspension still live on their legacy pages. The repository still has **no Git remote**, so CI has never run.
 
 **Start the session**
 
 ```bash
 npm ci
 npm run lint && npm run format:check && npm run typecheck && npm test && npm run build
-PLAYWRIGHT_CHANNEL=msedge npm run test:e2e   # 40 cases, ~4–5 min
-npm run dev   # http://127.0.0.1:5173/  ·  /explorar/motor  ·  /?nogl  ·  /lookdev.html?model=hero
+PLAYWRIGHT_CHANNEL=msedge npm run test:e2e   # 90 cases, ~23 min (gameplay runs with reduced motion)
+npm run dev   # http://127.0.0.1:5173/  ·  /explorar/motor  ·  /taller  ·  /taller/rueda  ·  /?nogl  ·  /lookdev.html?model=hero
 ```
 
 **Next, in order**
@@ -31,14 +31,17 @@ npm run dev   # http://127.0.0.1:5173/  ·  /explorar/motor  ·  /?nogl  ·  /lo
 1. ✅ **Owner look review of Phase 3** (approved as is, 2026-11-28). Screenshots of the five beats, the phone layout, the system palette and the ten system sentences are on the private review page (`../private/.superpowers/brainstorm/391-1795831422/content/revision-fase3.html`, served by the brainstorming companion). Apply the owner's changes: copy lives in `apps/web/index.html` and `apps/web/src/domain/systems-content.js`, per-beat framing in `act-intro.js` (`BEAT_SHIFT`), beat timing in `domain/story.js`.
 2. ✅ **Posters (plan Task 11)** (2026-11-28): `npm run assets:poster` renders the shell's first frame in landscape and portrait (≈ 33 kB WebP each) through the production build; `index.html` serves them with `<picture>` and `object-fit: contain`, which scales like the live framing. Re-run it whenever the look, the framing or the hero changes.
 3. ✅ **Merged `feat/experience-shell` into `main`** (2026-11-28). The full run surfaced one intermittent e2e failure: the shell remounts the act when the 3D arrives, which dropped keyboard focus in the Explore dock; fixed by restoring focus through `data-focus-key`, with a deterministic test.
-4. **Phase 4** (missions migrated into the shell, final assembly, showroom): plan first, owner review before building.
-5. **At the end of the project (owner's call):** frame times in the owner's browser and on a mid-range phone (Medium p75 ≤ 33 ms while scrubbing, hero interactive ≤ 5 s on 4G), which also decides whether ADR 0005 moves to Accepted. The automation browser throttles rAF, so these numbers must come from the owner.
+4. ✅ **Phase 4a** (2026-11-28): framework and the front wheel in the shell, workshop hub. Owner choices: hand-over gathers the parts in place with a 150 ms dip, HUD option B (bottom bar), hub option A (cards).
+5. **Phase 4b — transmission and suspension on the framework** (design §11 step 3): write the plan first. Their definitions, poses and legacy keys are already in `assembly-core/src/missions/`; what is missing is a presentation each (`features/missions/presentations.js`: chips, details, reward), the chain swap for the transmission reward (the instanced links from the rotation spike), moving them to v2 keys (`V2_MISSIONS`), then retiring `transmision.html` and `suspension.html` with 301s as was done for the wheel.
+6. **Then:** Ensamblaje final, the showroom (turntable, Arrancar, photo mode), and the audio, haptics and accessibility pass, each with its own plan.
+7. **At the end of the project (owner's call):** frame times in the owner's browser and on a mid-range phone (Medium p75 ≤ 33 ms while scrubbing, hero interactive ≤ 5 s on 4G), which also decides whether ADR 0005 moves to Accepted. The automation browser throttles rAF, so these numbers must come from the owner.
 
 **Waiting on the owner**
 
 - Publishing: create the GitHub remote and push so CI runs. History was rewritten on 2026-11-27 to the owner's GitHub noreply address (set in this repository's local Git config); the pre-rewrite history is a bundle in the private `archive/`.
 
 **Known limits and polish**
+- Deferred from the Phase 4a review: a run open in one tab overwrites a backup imported in another; the run clock is not flushed on completion, hide or reset (sub-second); a quota that saves the v2 run but refuses the legacy completion key leaves the hub showing the wheel unfinished; entering from an exploded Explore collapses the bike before the dip; `/taller/transmision` uses `location.assign`, so Back bounces forward; `/taller/` then «Taller» pushes a duplicate history entry; route lookups should use `Object.hasOwn` (`/taller/constructor`).
 
 - WebGL2 does not report draw counts in three r181, so beat 4 keeps the HTML figures on that backend.
 - Hover picking runs only when the pointer rests (about 40 ms per pick through the whole bike); a GPU id buffer would make it instant.
