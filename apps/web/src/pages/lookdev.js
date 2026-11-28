@@ -40,12 +40,21 @@ import {
 import { formatProfile, runLookdevProfile } from './lookdev-profile.js';
 import afterUrl from '../../assets/runtime/moto_completa_ao.glb?url';
 import beforeUrl from '../../assets/runtime/moto_completa.glb?url';
+import benchRuedaUrl from '../../assets/runtime/bench-rueda.glb?url';
+import benchTransmisionUrl from '../../assets/runtime/bench-transmision.glb?url';
+import benchSuspensionUrl from '../../assets/runtime/bench-suspension.glb?url';
 
 const get = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 const MEASURE_FRAMES = 120;
 // ?model=hero previews the Phase 2 hero (ADR 0005): every part movable and pickable.
 const HERO = params.get('model') === 'hero';
+// ?model=bench-rueda|bench-transmision|bench-suspension previews a mission bench with the hero palette.
+const BENCH_URLS = {
+  'bench-rueda': benchRuedaUrl,
+  'bench-transmision': benchTransmisionUrl,
+  'bench-suspension': benchSuspensionUrl,
+};
 // ?explode=<0–1> sets the starting explode amount (hero only), e.g. to profile a mid-explode frame.
 const START_EXPLODE = Math.min(Math.max(Number(params.get('explode')) || 0, 0), 1);
 // ?profile enables GPU timestamp queries and the one-variable profiling run.
@@ -243,7 +252,7 @@ async function main() {
   status('Cargando modelos…');
   const loader = createModelLoader();
   const [after, before, hero] = await Promise.all([
-    HERO ? null : loader.loadAsync(afterUrl),
+    HERO ? null : loader.loadAsync(BENCH_URLS[params.get('model')] ?? afterUrl),
     loader.loadAsync(beforeUrl),
     HERO ? loadHero(loader) : null,
   ]);

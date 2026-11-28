@@ -3,6 +3,24 @@
   "authorization": "© 2026 Erenriquezp, all rights reserved. Derived from the owner's source models kept in a private workspace. Not covered by the MIT code license; see docs/assets.md.",
   "resources": [
     {
+      "file": "assets/runtime/bench-rueda.glb",
+      "origin": "built from assets/runtime/rueda_delantera.glb and the hero palette (tools/asset-pipeline/scripts/build-benches.mjs)",
+      "bytes": 808920,
+      "sha256": "0d9c984c04aa8ab88f25d5b602f2385b66b1fbe1f38631845ab496ca0898f5ef"
+    },
+    {
+      "file": "assets/runtime/bench-suspension.glb",
+      "origin": "built from assets/runtime/suspension.glb and the hero palette (tools/asset-pipeline/scripts/build-benches.mjs)",
+      "bytes": 311900,
+      "sha256": "9ed9615d55f79e93a08d13d0142270d7c61a9fde7536243894cde515991774ae"
+    },
+    {
+      "file": "assets/runtime/bench-transmision.glb",
+      "origin": "built from assets/runtime/transmision.glb and the hero palette (tools/asset-pipeline/scripts/build-benches.mjs)",
+      "bytes": 1511572,
+      "sha256": "069f70ae0b888a5a55c274182fec444fc5aa94795a1b167d8d09e0830e1e47d1"
+    },
+    {
       "file": "assets/runtime/eslabon.glb",
       "origin": "private workspace: source-assets/reference-gltf (object 879, extracted in Blender)",
       "bytes": 63996,

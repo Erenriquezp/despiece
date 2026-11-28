@@ -6,13 +6,16 @@ import { createModelLoader } from '../src/engine/model-loader.js';
 
 const root = new URL('../', import.meta.url);
 
-test('all five GLBs decode through the production loader, including Meshopt', async () => {
+test('every GLB decodes through the production loader, including Meshopt', async () => {
   const expected = {
     rueda_delantera: ['neumatico', 'rin', 'eje', 'horquilla', 'seguro', 'separador_izquierdo', 'separador_derecho'],
     transmision: ['cadena', 'corona', 'pinon', 'rin_trasero', 'rueda_trasera', 'soporte'],
     suspension: ['pata_derecha', 'pata_izquierda', 'resorte_derecho', 'resorte_izquierdo'],
     moto_completa: ['conectores', 'estructura', 'goma', 'paneles', 'rin', 'suspension', 'transmision'],
     eslabon: [],
+    'bench-rueda': ['neumatico', 'rin', 'eje', 'horquilla', 'seguro', 'separador_izquierdo', 'separador_derecho'],
+    'bench-transmision': ['cadena', 'corona', 'pinon', 'rin_trasero', 'rueda_trasera', 'soporte'],
+    'bench-suspension': ['pata_derecha', 'pata_izquierda', 'resorte_derecho', 'resorte_izquierdo'],
   };
   for (const [name, nodes] of Object.entries(expected)) {
     const bytes = await readFile(new URL(`assets/runtime/${name}.glb`, root));
@@ -42,7 +45,7 @@ test('all five GLBs decode through the production loader, including Meshopt', as
 
 test('runtime derivatives match the manifest without requiring private sources', async () => {
   const manifest = JSON.parse(await readFile(new URL('assets/runtime/manifest.json', root), 'utf8'));
-  assert.equal(manifest.resources.length, 14);
+  assert.equal(manifest.resources.length, 17);
   const actual = (await readdir(new URL('assets/runtime/', root))).filter(name => name !== 'manifest.json').sort();
   assert.deepEqual(actual, manifest.resources.map(item => item.file.split('/').at(-1)).sort());
   for (const item of manifest.resources) {
