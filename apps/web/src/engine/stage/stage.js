@@ -26,6 +26,7 @@ export async function createStage({ container, canvasLabel, forceWebGL = false, 
   const rig = createCameraRig(camera);
   const frameCallbacks = new Set();
   const resizeCallbacks = new Set();
+  const beforeRenderCallbacks = new Set();
   let tier =
     forcedTier ??
     initialTier({
@@ -59,6 +60,7 @@ export async function createStage({ container, canvasLabel, forceWebGL = false, 
     let wants = false;
     for (const callback of frameCallbacks) if (callback(dt)) wants = true;
     if (rig.update(dt)) wants = true;
+    for (const callback of beforeRenderCallbacks) callback();
     renderer.info.reset();
     pipeline?.render();
     const convergence = pipeline?.convergenceFrames ?? 0;
@@ -134,6 +136,11 @@ export async function createStage({ container, canvasLabel, forceWebGL = false, 
       request();
       return () => frameCallbacks.delete(callback);
     },
+    /** cb() after the frame callbacks and the rig, right before rendering (e.g. upload part offsets). */
+    onBeforeRender(callback) {
+      beforeRenderCallbacks.add(callback);
+      return () => beforeRenderCallbacks.delete(callback);
+    },
     /** cb(aspect) after every resize. Returns an unsubscribe function. */
     onResize(callback) {
       resizeCallbacks.add(callback);
@@ -145,6 +152,7 @@ export async function createStage({ container, canvasLabel, forceWebGL = false, 
       observer.disconnect();
       frameCallbacks.clear();
       resizeCallbacks.clear();
+      beforeRenderCallbacks.clear();
       pipeline?.dispose();
       studio?.dispose();
       renderer.dispose();
