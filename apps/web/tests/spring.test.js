@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { springStep } from '../src/domain/spring.js';
+import { springStep } from '../src/engine/spring.js';
 
 const run = (state, target, halfLife, seconds, dt = 1 / 60) => {
   const values = [];
