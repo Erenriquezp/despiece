@@ -43,6 +43,7 @@ async function createScene(catalog, table, params) {
   if (params.has('nogl')) return null;
   let stage = null;
   let hero = null;
+  let explode = 0;
   try {
     stage = await createStage({
       container: document.getElementById('scene'),
@@ -52,13 +53,32 @@ async function createScene(catalog, table, params) {
     const gltf = await createModelLoader().loadAsync(HERO_URL);
     hero = createHeroModel(gltf.scene, catalog, {
       createMaterial: (slot, options) => createPhysicalMaterial(slot, options),
-      writeOffsets: (t, out) => writeExplodeOffsets(catalog, t, out),
+      writeOffsets(t, out) {
+        writeExplodeOffsets(catalog, t, out);
+        explode = t;
+      },
     });
     const assembled = table.subarray(0, 6);
     const modelSize = Math.hypot(assembled[3] - assembled[0], assembled[4] - assembled[1], assembled[5] - assembled[2]);
     stage.setModel(hero.root, reachOf(table), { modelSize });
     stage.onBeforeRender(() => hero.update());
-    return { stage, hero };
+    return {
+      stage,
+      hero,
+      captureHeroAppearance() {
+        const pose = explode;
+        const tints = hero.tints.texture.image.data.slice();
+        return () => {
+          hero.setExplode(pose);
+          for (let index = 0; index < catalog.byIndex.length; index++) {
+            const row = index * 4;
+            hero.tints.set(index, tints[row], tints[row + 1], tints[row + 2], tints[row + 3]);
+          }
+          stage.studio?.invalidateShadows();
+          stage.request();
+        };
+      },
+    };
   } catch (error) {
     // No WebGPU or WebGL2, or the model failed: keep the poster; the story text still works.
     console.warn('3D unavailable, keeping the poster:', error);
@@ -103,6 +123,7 @@ async function main() {
   const context = {
     stage: null,
     hero: null,
+    captureHeroAppearance: null,
     catalog,
     table,
     departures,
@@ -123,19 +144,36 @@ async function main() {
   };
 
   const acts = createActSwitcher({
-    intro: ctx => mountIntro(ctx, { fromExplore: ctx.fromExplore }),
-    explore: (ctx, next) => mountExplore(ctx, next),
+    intro(ctx, _route, { signal }) {
+      if (signal.aborted) return null;
+      const restoreHero = ctx.captureHeroAppearance?.();
+      if (ctx.resetStoryScroll) window.scrollTo({ top: 0, behavior: 'auto' });
+      const intro = mountIntro(ctx, { fromExplore: ctx.fromExplore });
+      return {
+        dispose() {
+          intro.dispose();
+          restoreHero?.();
+        },
+      };
+    },
+    explore: mountExplore,
   });
 
-  /** @param {{ act: string, system?: string | null }} next @param {{ traversal?: boolean }} [options] */
+  /** @param {import('../domain/router.js').Route} next @param {{ traversal?: boolean }} [options] */
   function show(next, { traversal = false } = {}) {
     context.chip.hide();
     // Coming back (Back) from Explore returns to the end of the story; a fresh visit starts at the top.
-    const fromExplore = traversal && acts.current() === 'explore' && next.act === 'intro';
-    if (next.act === 'intro' && acts.current() === 'explore' && !fromExplore)
-      window.scrollTo({ top: 0, behavior: 'auto' });
-    acts.show(next, { ...context, fromExplore });
+    const returningToStory = acts.current() === 'explore' && next.act === 'intro';
     navbar.setCurrent(formatRoute(next));
+    return acts.show(next, {
+      ...context,
+      fromExplore: returningToStory && traversal,
+      resetStoryScroll: returningToStory && !traversal,
+    });
+  }
+
+  function reportTransitionError(error) {
+    console.error('Act transition failed:', error);
   }
 
   /** @param {{ replace?: boolean, state?: object }} [options] */
@@ -143,7 +181,7 @@ async function main() {
     const path = formatRoute(next);
     if (replace) history.replaceState(state, '', path);
     else if (path !== location.pathname) history.pushState(state, '', path);
-    show(next);
+    show(next).catch(reportTransitionError);
   }
 
   // Internal links switch acts without reloading.
@@ -158,11 +196,11 @@ async function main() {
   });
   window.addEventListener('popstate', () => {
     const next = parseRoute(location.pathname, location.search);
-    if (!('redirect' in next)) show(next, { traversal: true });
+    if (!('redirect' in next)) show(next, { traversal: true }).catch(reportTransitionError);
   });
 
   // The story and routing work right away, before (and without) the 3D.
-  show(route);
+  await show(route);
 
   const scene = await createScene(catalog, table, params);
   if (!scene) {
@@ -182,6 +220,7 @@ async function main() {
   Object.assign(context, {
     stage,
     hero: scene.hero,
+    captureHeroAppearance: scene.captureHeroAppearance,
     chip: createPartChip(document.querySelector('.part-chip'), {
       canvas: stage.renderer.domElement,
       camera: stage.camera,
@@ -191,16 +230,9 @@ async function main() {
       isEnabled: () => acts.current() === 'explore' || Math.abs(progress.value - progress.target) < 1e-3,
     }),
   });
-  // Remount the current act (whatever the visitor navigated to meanwhile) with the 3D attached.
-  // Acts rebuild their controls, so carry keyboard focus over by its data-focus-key.
-  const focusKey = /** @type {HTMLElement | null} */ (document.activeElement)?.dataset?.focusKey;
+  // Use the same transition and focus path when 3D joins the visitor's current route.
   const current = parseRoute(location.pathname, location.search);
-  acts.dispose();
-  acts.show('redirect' in current ? { act: 'intro' } : current, { ...context, fromExplore: false });
-  if (focusKey)
-    /** @type {HTMLElement | null} */ (document.querySelector(`[data-focus-key="${CSS.escape(focusKey)}"]`))?.focus({
-      preventScroll: true,
-    });
+  await show('redirect' in current ? { act: 'intro' } : current);
 
   // Cross-fade from the poster once the hero has rendered and TRAA has converged.
   let frames = 0;
