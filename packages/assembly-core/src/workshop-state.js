@@ -8,8 +8,14 @@ import { loadSuspension, springCount, springs } from './suspension-level.js';
 /** @typedef {import('./storage-port.js').StoragePort} StoragePort */
 const recentKey = 'taller-moto:ultimo-nivel:v1';
 const levels = [
-  { id: 'montaje', suffix: '', href: './', name: 'Montar', total: stages.length },
-  { id: 'desmontaje', suffix: ':desmontaje', href: './?nivel=desmontaje', name: 'Desmontar', total: stages.length },
+  { id: 'montaje', suffix: '', href: './rueda.html', name: 'Montar', total: stages.length },
+  {
+    id: 'desmontaje',
+    suffix: ':desmontaje',
+    href: './rueda.html?nivel=desmontaje',
+    name: 'Desmontar',
+    total: stages.length,
+  },
   {
     id: 'transmision',
     suffix: ':transmision',

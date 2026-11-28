@@ -1,0 +1,3 @@
+# Cloudflare Pages: the experience shell owns these paths (ADR 0008).
+/explorar    /index.html  200
+/explorar/*  /index.html  200

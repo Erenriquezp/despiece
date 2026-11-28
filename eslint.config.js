@@ -41,6 +41,7 @@ export default [
       'tools/**/*.{js,mjs}',
       '*.config.js',
       'apps/web/*.config.js',
+      'apps/web/vite-*.js',
       'packages/*/vitest.config.js',
     ],
     languageOptions: { globals: globals.node },

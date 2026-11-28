@@ -1,0 +1,118 @@
+﻿<!doctype html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Taller Moto · Rueda delantera</title>
+  <link rel="stylesheet" href="./src/styles/main.css">
+</head>
+<body data-area="wheel">
+  <a class="skip-link" href="#contenido">Saltar al contenido</a>
+  <header class="bar">
+    <div class="bar-inner">
+      <a class="brand" href="./taller.html" aria-label="Taller Moto, inicio"><i aria-hidden="true"></i>TALLER<span>MOTO</span></a>
+      <nav class="site-nav" aria-label="Navegación principal">
+        <a href="./taller.html">Tu taller</a>
+        <a href="/explorar">Explorar</a>
+        <a href="./evaluacion.html">Evaluación</a>
+      </nav>
+    </div>
+  </header>
+<main id="contenido" tabindex="-1">
+  <div class="heading level-heading">
+    <div>
+      <p class="kicker" id="level-caption">NIVEL 01 · TREN DELANTERO</p>
+      <h1 id="level-title">Rueda delantera</h1>
+    </div>
+    <div class="heading-tools">
+      <span class="manual">MANUAL / PASO 70</span>
+      <button class="reset-button" id="reset" type="button" disabled>Reiniciar nivel</button>
+    </div>
+  </div>
+  <nav class="levels level-switcher" aria-label="Niveles">
+    <a id="assembly-link" href="./rueda.html">Montar<span class="level-done" hidden>✓<span class="sr-only"> completado</span></span></a>
+    <a id="removal-link" href="./rueda.html?nivel=desmontaje">Desmontar<span class="level-done" hidden>✓<span class="sr-only"> completado</span></span></a>
+    <a href="./transmision.html">Transmisión<span id="transmission-done" class="level-done" hidden>✓<span class="sr-only"> completado</span></span></a>
+    <a href="./suspension.html">Suspensión</a>
+  </nav>
+  <div class="workbench">
+    <section class="viewport" aria-label="Banco de montaje 3D">
+      <div id="scene"></div>
+      <div class="view-top">
+        <span id="view-label"><b></b> <span id="view-name">VISTA 3D</span></span>
+        <div class="view-actions">
+          <button id="reference" type="button" aria-pressed="false" disabled>Ver montaje</button>
+          <button id="camera" type="button" disabled>Centrar vista</button>
+        </div>
+      </div>
+      <div class="view-bottom">
+        <span id="part-name" hidden></span>
+        <span class="pointer-help">Arrastra el fondo para girar · Pellizca o usa la rueda para acercar</span>
+        <span id="view-keyboard" class="keyboard-help">Flechas para girar · + y − para acercar o alejar · Inicio para centrar</span>
+      </div>
+      <div class="camera-views" role="group" aria-label="Ángulos de cámara">
+        <button id="front-view" type="button" disabled>Frontal</button>
+        <button id="side-view" type="button" disabled>Lateral</button>
+      </div>
+    </section>
+    <aside class="panel" aria-label="Instrucciones de montaje">
+      <div class="mode">
+        <label for="mode">Modo de juego</label>
+        <select id="mode" disabled>
+          <option value="guided">Guiado</option>
+          <option value="challenge">Reto</option>
+        </select>
+      </div>
+      <div class="progress-label"><span id="operation">MONTAJE</span><span id="count">0 / 6</span></div>
+      <progress id="progress" max="6" value="0" aria-label="Pasos completados"></progress>
+      <div class="instruction">
+        <p class="kicker" id="stage">PREPARANDO EL BANCO</p>
+        <h2 id="step-title">Cargando modelo</h2>
+        <p id="description">En cuanto esté listo podrás mover la primera pieza.</p>
+      </div>
+      <p class="score" id="score" hidden></p>
+      <p class="record" id="record" hidden></p>
+      <div class="actions">
+        <button id="hint" type="button" aria-pressed="true" disabled>Ocultar guía</button>
+        <button class="primary" id="advance" type="button" disabled>Acercar pieza</button>
+      </div>
+      <p class="status step-status" id="status" role="status"></p>
+      <details class="step-sequence">
+        <summary>Secuencia de pasos</summary>
+      <ol id="steps" aria-label="Pasos"></ol>
+      </details>
+      <button class="undo" id="undo" type="button" hidden>↶ Deshacer paso</button>
+      <button class="undo" id="spin" type="button" aria-pressed="false" hidden>Probar giro</button>
+      <details class="catalog" id="catalog" hidden>
+        <summary>Catálogo de piezas</summary>
+        <label class="explode-label" for="explode">
+          Vista explotada <output id="exploded-amount" for="explode">0 %</output>
+        </label>
+        <input id="explode" type="range" min="0" max="100" value="0">
+        <label for="catalog-part">Pieza para inspeccionar</label>
+        <select id="catalog-part" aria-describedby="part-function">
+          <option value="">Vista del conjunto</option>
+        </select>
+        <p id="part-function" aria-live="polite"></p>
+        <label class="isolate-option" for="isolate-part">
+          <input id="isolate-part" type="checkbox" disabled> Aislar pieza
+        </label>
+        <button id="frame-part" type="button" disabled>Centrar pieza</button>
+      </details>
+      <a class="continue" id="continue" href="./rueda.html?nivel=desmontaje" hidden>Continuar a desmontaje →</a>
+      <button class="undo" id="quiz-start" type="button" hidden>Practicar identificación</button>
+            <section class="quiz" id="quiz" aria-labelledby="quiz-title" hidden>
+        <p class="kicker" id="quiz-round"></p>
+        <h2 id="quiz-title" tabindex="-1"></h2>
+        <div class="quiz-choices" id="quiz-choices"></div>
+        <p id="quiz-feedback" role="status"></p>
+        <button class="primary" id="quiz-next" type="button" hidden>Siguiente pieza</button>
+        <button class="undo" id="quiz-exit" type="button">Salir de la práctica</button>
+      </section>
+    </aside>
+  </div>
+</main>
+<script type="module" src="/src/pages/wheel.js"></script>
+</body>
+</html>
