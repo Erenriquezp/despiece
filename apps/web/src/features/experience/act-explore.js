@@ -144,6 +144,8 @@ export function mountExplore(context, route) {
     const id = requested && systems.includes(requested) ? requested : null;
     current = id;
     buttons.forEach((button, key) => button.setAttribute('aria-pressed', String(key === id)));
+    // On narrow screens the dock scrolls sideways: keep the chosen system in view.
+    if (id) buttons.get(id).scrollIntoView?.({ inline: 'center', block: 'nearest' });
     card.hidden = !id;
     if (id) fillCard(id);
     if (!stage) return;

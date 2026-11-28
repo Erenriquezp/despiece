@@ -357,6 +357,7 @@ html[data-act='explore'] .scene canvas {
   color: #fff;
 }
 .brand {
+  white-space: nowrap;
   font-weight: 700;
   letter-spacing: -0.02em;
 }
@@ -526,9 +527,20 @@ html[data-act='explore'] .scroll-space {
   cursor: pointer;
 }
 @media (max-width: 600px) {
+  /* One scrollable row of systems at the bottom; the card sits under the navbar. */
+  .dock {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .dock button {
+    flex: none;
+  }
   .system-card {
-    top: auto;
-    bottom: 120px;
+    top: 76px;
+    left: 12px;
     transform: none;
+    padding: 16px;
   }
 }

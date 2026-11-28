@@ -172,7 +172,9 @@ export function mountIntro(context, { fromExplore = false } = {}) {
     });
     // Make room for the beat's text: slide the view along the camera's up axis.
     const total = s.beatOpacity.reduce((a, b) => a + b, 0) || 1;
-    const shift = s.beatOpacity.reduce((sum, o, i) => sum + o * BEAT_SHIFT[i], 0) / total;
+    // Portrait screens frame by width, leaving vertical room already: shift half as much.
+    const portrait = stage.camera.aspect < 1 ? 0.5 : 1;
+    const shift = (portrait * s.beatOpacity.reduce((sum, o, i) => sum + o * BEAT_SHIFT[i], 0)) / total;
     const lift = shift * view.distance * Math.tan((stage.camera.fov * Math.PI) / 360);
     stage.camera.getWorldDirection(forward);
     up.copy(stage.camera.up).addScaledVector(forward, -forward.dot(stage.camera.up)).normalize();
