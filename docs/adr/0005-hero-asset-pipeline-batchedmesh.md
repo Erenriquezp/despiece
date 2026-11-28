@@ -1,7 +1,7 @@
 # 0005 — Reproducible hero asset pipeline rendered as slot-merged meshes
 
 - **Status:** Proposed
-- **Date:** 2026-11-23, revised 2026-11-27
+- **Date:** 2026-11-23, revised 2026-11-27, amended 2026-11-28
 - **Revision note:** the first version rendered the hero with one `THREE.BatchedMesh` per material. A read-only inventory of the reference export and a check of three r181 showed that this would cost hundreds of draws per pass on WebGPU and smear moving parts under TRAA, so the runtime decision below replaces it. The filename keeps the original slug so existing links still work. Plan: [2026-11-27-hero-pipeline](../plans/2026-11-27-hero-pipeline.md).
 
 ## Context
@@ -44,4 +44,13 @@ The status moves to Accepted when the spike (plan Task 10) shows: budgets pass; 
 - Eight draws per pass regardless of part count; the explode costs one small texture upload per frame and no per-part matrices.
 - Materials need a vertex function (engine code we own) instead of a stock three feature; the WebGL2 fallback must be tested explicitly.
 - The part catalog becomes the single source of truth for names, systems and piece counts shown in the UI.
-- Per-part rotation is not supported. The source explode does not need it; a future rotating part would need a quaternion row in the texture.
+- Per-part rotation is not supported by the explode itself. See the amendment below.
+
+## Amendment — per-part rotation and visibility (2026-11-28)
+
+Phase 4's showroom spins the wheels, crown and pinion and runs the chain on the hero ([missions design](../design/2026-11-28-missions-showroom-design.md) §7). A throwaway spike (plan [2026-11-28-missions-wheel-slice](../plans/2026-11-28-missions-wheel-slice.md), Task 5) tested the texture route and it is **adopted**:
+
+- Each part gets a rotation quaternion in a second pair of RGBA32F textures (current and previous) and a pivot in a static texture. The vertex function computes `R(q)(p − pivot) + pivot + offset` for the current and the previous position and rotates the normal, so TRAA keeps exact motion vectors.
+- The `w` of the offset texel is a hidden flag: 1 collapses the part onto its pivot in colour, depth and shadow passes, and the CPU picker skips it.
+- The chain runs as 32 instances of the link mesh. three r181's instancing does not write `positionPrevious`, so the link material reads each instance's previous matrix from an interleaved instanced buffer (four `vec4` columns; a single `mat4` vertex attribute is not a valid WebGPU format).
+- Measured on the desktop reference (High, 2560 × 1337, WebGPU, first chain of each page load): GPU median 34.64 → 35.16 ms per frame (+1.5 %, gate ≤ +10 %), one extra draw call per pass, +35 k triangles for the links. WebGPU and the WebGL2 fallback render with no errors; spokes and links stay sharp under TRAA while spinning.

@@ -47,6 +47,19 @@ npm run dev   # http://127.0.0.1:5173/  ·  /explorar/motor  ·  /?nogl  ·  /lo
 
 **Working with Codex.** Give each brief the paths it must not touch. A scratch clone does not inherit this repository's local Git identity: before committing Codex's work in a clone, run `git config user.email 105371589+Erenriquezp@users.noreply.github.com` there (or cherry-pick into this repository with `--reset-author`). Codex's Windows sandbox cannot write to `.git`, so it works in a scratch clone (`git clone --no-hardlinks`, `--skip-git-repo-check`) and Claude reviews, verifies outside the sandbox and commits. Read-only Codex reviews of plans and branches have caught real bugs every time. Run at most two high-effort tasks at once: a usage limit hit mid-task leaves work half done.
 
+## Record — hero rotation spike (2026-11-28)
+
+Phase 4a Task 5, throwaway branch `spike/hero-rotation`. On `lookdev.html?model=hero&spin` the front and rear wheels, the crown and the pinion turn through a per-part rotation texture, the static chain is hidden through the offset texel's `w`, and 32 instanced links run along the drive bench's link curve registered in hero space (similarity from the pinion and crown centres, scale 1.0003).
+
+| Check | Result |
+| --- | --- |
+| WebGPU and WebGL2 | Render with no console errors |
+| TRAA while spinning | Spokes, gears and links stay sharp (links need previous instance matrices) |
+| GPU median per frame, High, 2560 × 1337 | 34.64 ms static hero → 35.16 ms with the rotation shader and links (+1.5 %; gate ≤ +10 %) |
+| Draw calls / triangles | +1 per pass / +35 k |
+
+Decision: the texture route is adopted for the showroom ([ADR 0005 amendment](adr/0005-hero-asset-pipeline-batchedmesh.md#amendment--per-part-rotation-and-visibility-2026-11-28)); separate meshes are not needed.
+
 ## Record — experience shell (2026-11-28)
 
 - Owner decisions: native-scroll story (no scroll hijacking), own vanilla JS (no framework or animation library), cinematic centred composition mixing the best of three mock-ups, navbar hidden until needed, information only when needed, the five-beat storyboard.
