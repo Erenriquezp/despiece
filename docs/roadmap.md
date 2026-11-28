@@ -29,7 +29,7 @@ npm run dev   # http://127.0.0.1:5173/lookdev.html?model=hero (&tier=, &explode=
 
 - Look review of the hero next to today's bike (comparison image in the private workspace, `lookdev-evidence/2026-11-27-hero-vs-actual.jpg`): palette, simplification, explode.
 - Frame times in the owner's own browser and on a mid-range phone at `/lookdev.html?model=hero` (auto tier, p50/p75 at rest and while scrubbing). The phone gate (Medium p75 ≤ 33 ms) decides whether ADR 0005 moves to Accepted.
-- Publishing: create the GitHub remote and push so CI runs. Every commit carries the institutional e-mail from the global Git config; changing it (and rewriting history) is the owner's call, before the first push.
+- Publishing: create the GitHub remote and push so CI runs. History was rewritten on 2026-11-27 to the owner's GitHub noreply address (set in this repository's local Git config); the pre-rewrite history is kept as a bundle in the private `archive/`.
 
 **Next**
 
