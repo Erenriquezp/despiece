@@ -25,19 +25,11 @@ import { createRenderer } from '../engine/render/renderer.js';
 import { createPostPipeline } from '../engine/render/post-pipeline.js';
 import { applySlots, createPhysicalMaterial } from '../engine/render/physical-materials.js';
 import { createHeroModel } from '../engine/hero/hero-model.js';
+import { createStudioScene } from '../engine/stage/studio-scene.js';
 import { parseHeroCatalog } from '../domain/hero-catalog.js';
 import { writeExplodeOffsets } from '../domain/explode-path.js';
 import { slotForSourceMaterial } from '../engine/render/material-slots.js';
-import {
-  STUDIO_ENVIRONMENT_INTENSITY,
-  createBackdropNode,
-  createContactShadow,
-  createFloor,
-  createKeyLight,
-  createRimLight,
-  createStudioEnvironment,
-  invalidateShadows,
-} from '../engine/render/studio.js';
+import { createStudioEnvironment, invalidateShadows } from '../engine/render/studio.js';
 import {
   createTierController,
   effectivePixelRatio,
@@ -116,36 +108,17 @@ function createBeforeScene(model, bounds, renderer) {
 // "Después": premium scale model in the procedural studio.
 // The hero arrives with its slot materials already built (hero-model.js); applySlots would replace them.
 function createAfterScene(model, bounds, renderer, settings, { materialsReady = false } = {}) {
-  const scene = new Scene();
-  scene.backgroundNode = createBackdropNode();
-  scene.environment = createStudioEnvironment(renderer);
-  scene.environmentIntensity = STUDIO_ENVIRONMENT_INTENSITY;
   if (!materialsReady) applySlots(model, name => slotForSourceMaterial(name));
   model.traverse(object => {
     if (object.isMesh) object.castShadow = object.receiveShadow = true;
   });
-  const size = bounds.getSize(new Vector3());
-  const contact = createContactShadow(size.x * 1.15, size.z * 1.9);
-  contact.position.set(bounds.getCenter(new Vector3()).x, bounds.min.y + 0.0004, bounds.getCenter(new Vector3()).z);
-  const floorRadius = size.x;
-  const floor = createFloor(floorRadius);
-  floor.position.y = bounds.min.y;
-  const rim = createRimLight(bounds.getCenter(new Vector3()));
-  scene.add(model, contact, floor, rim, rim.target);
-  const rig = { scene, floor, rim, key: null };
-  rig.setShadows = shadowMapSize => {
-    if (rig.key) {
-      scene.remove(rig.key, rig.key.target);
-      rig.key.dispose();
-    }
-    rig.key = createKeyLight(shadowMapSize, floorRadius * 1.1);
-    rig.key.target.position.copy(bounds.getCenter(new Vector3()));
-    rig.key.position.add(rig.key.target.position);
-    scene.add(rig.key, rig.key.target);
-    floor.visible = shadowMapSize > 0;
-  };
-  rig.setShadows(settings.shadowMapSize);
-  return rig;
+  const studio = createStudioScene({
+    bounds,
+    environment: createStudioEnvironment(renderer),
+    shadowMapSize: settings.shadowMapSize,
+  });
+  studio.scene.add(model);
+  return studio;
 }
 
 function frameCamera(camera, orbit, bounds) {
