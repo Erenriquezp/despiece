@@ -2,44 +2,49 @@
 // then only that part's triangles. Rays are in the hero-root frame (metres, assembled pose + offsets).
 import { Box3, Ray, Vector3 } from 'three/webgpu';
 
-// Triangles of every part, gathered once from the slot geometries. A part spanning several slots
-// collects triangles from each, so it picks as one part.
+// Per part and per slot geometry, the vertex indices of that part's triangles (a part spanning
+// several slots collects triangles from each, so it picks as one part). Indices, not copied
+// coordinates: about a third of the memory at the 600 k-triangle budget.
 function collectTriangles(geometries, partCount) {
-  const counts = new Uint32Array(partCount);
   const each = (geometry, visit) => {
     const ids = geometry.attributes._part.array;
     const index = geometry.index?.array;
-    const triangles = (index ? index.length : geometry.attributes.position.count) / 3;
-    for (let t = 0; t < triangles; t++) {
-      const a = index ? index[t * 3] : t * 3;
-      visit(ids[a], a, index ? index[t * 3 + 1] : a + 1, index ? index[t * 3 + 2] : a + 2);
+    const count = index ? index.length : geometry.attributes.position.count;
+    for (let i = 0; i < count; i += 3) {
+      const a = index ? index[i] : i;
+      visit(ids[a], a, index ? index[i + 1] : i + 1, index ? index[i + 2] : i + 2);
     }
   };
-  for (const geometry of geometries) each(geometry, part => counts[part]++);
-  const triangles = Array.from(counts, count => new Float32Array(count * 9));
-  const filled = new Uint32Array(partCount);
-  for (const geometry of geometries) {
-    const position = geometry.attributes.position.array;
+  return geometries.map(geometry => {
+    const counts = new Uint32Array(partCount);
+    each(geometry, part => counts[part]++);
+    const lists = Array.from(counts, count => (count ? new Uint32Array(count * 3) : null));
+    const filled = new Uint32Array(partCount);
     each(geometry, (part, a, b, c) => {
-      const target = triangles[part];
-      let offset = filled[part]++ * 9;
-      for (const vertex of [a, b, c]) {
-        target[offset++] = position[vertex * 3];
-        target[offset++] = position[vertex * 3 + 1];
-        target[offset++] = position[vertex * 3 + 2];
-      }
+      const offset = filled[part]++ * 3;
+      lists[part][offset] = a;
+      lists[part][offset + 1] = b;
+      lists[part][offset + 2] = c;
+    });
+    return { positions: geometry.attributes.position.array, lists };
+  });
+}
+
+function partBounds(slots, partCount) {
+  const bounds = Array.from({ length: partCount }, () => new Box3());
+  const point = new Vector3();
+  for (const { positions, lists } of slots) {
+    lists.forEach((list, part) => {
+      if (!list) return;
+      for (const vertex of list) bounds[part].expandByPoint(point.fromArray(positions, vertex * 3));
     });
   }
-  return triangles;
+  return bounds;
 }
 
 export function createPartPicker(geometries, partCount) {
-  const triangles = collectTriangles(geometries, partCount);
-  const bounds = triangles.map(list => {
-    const box = new Box3();
-    for (let i = 0; i < list.length; i += 3) box.expandByPoint(new Vector3(list[i], list[i + 1], list[i + 2]));
-    return box;
-  });
+  let slots = collectTriangles(geometries, partCount);
+  let bounds = partBounds(slots, partCount);
   const local = new Ray();
   const a = new Vector3();
   const b = new Vector3();
@@ -51,28 +56,40 @@ export function createPartPicker(geometries, partCount) {
     let best = -1;
     let bestDistance = Infinity;
     for (let part = 0; part < partCount; part++) {
-      if (bounds[part].isEmpty()) continue;
+      const box = bounds[part];
+      if (box.isEmpty()) continue;
       // Move the ray instead of the part: same hit, no per-part geometry copies.
       local.copy(ray);
       local.origin.x -= offsets[part * 4];
       local.origin.y -= offsets[part * 4 + 1];
       local.origin.z -= offsets[part * 4 + 2];
-      if (!local.intersectBox(bounds[part], hit) || hit.distanceTo(local.origin) >= bestDistance) continue;
-      const list = triangles[part];
-      for (let i = 0; i < list.length; i += 9) {
-        a.fromArray(list, i);
-        b.fromArray(list, i + 3);
-        c.fromArray(list, i + 6);
-        if (!local.intersectTriangle(a, b, c, false, hit)) continue;
-        const distance = hit.distanceTo(local.origin);
-        if (distance < bestDistance) {
-          bestDistance = distance;
-          best = part;
+      // intersectBox returns the exit point when the origin is inside the box, so that is no lower bound.
+      if (!box.containsPoint(local.origin)) {
+        if (!local.intersectBox(box, hit) || hit.distanceTo(local.origin) >= bestDistance) continue;
+      }
+      for (const { positions, lists } of slots) {
+        const list = lists[part];
+        if (!list) continue;
+        for (let i = 0; i < list.length; i += 3) {
+          a.fromArray(positions, list[i] * 3);
+          b.fromArray(positions, list[i + 1] * 3);
+          c.fromArray(positions, list[i + 2] * 3);
+          if (!local.intersectTriangle(a, b, c, false, hit)) continue;
+          const distance = hit.distanceTo(local.origin);
+          if (distance < bestDistance) {
+            bestDistance = distance;
+            best = part;
+          }
         }
       }
     }
     return best;
   }
 
-  return { pick };
+  function dispose() {
+    slots = [];
+    bounds = [];
+  }
+
+  return { pick, dispose };
 }

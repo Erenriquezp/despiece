@@ -126,13 +126,15 @@ export function createHeroModel(gltfScene, catalog, { createMaterial, writeOffse
       offsets.commit(data);
     },
     pickPart(raycaster) {
-      root.updateMatrixWorld();
+      // An ancestor may have moved since the last render.
+      root.updateWorldMatrix(true, false);
       ray.copy(raycaster.ray).applyMatrix4(toLocal.copy(root.matrixWorld).invert());
       const index = picker.pick(ray, data);
       return index < 0 ? null : catalog.byIndex[index].id;
     },
     dispose() {
       offsets.dispose();
+      picker.dispose();
       for (const mesh of root.children) {
         mesh.geometry.dispose();
         mesh.material.dispose();
