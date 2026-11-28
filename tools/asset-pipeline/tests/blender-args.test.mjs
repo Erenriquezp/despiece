@@ -22,6 +22,22 @@ test('Blender propagates Python failures and receives script arguments separatel
   ]);
 });
 
+test('passes the intermediate GLB to the hero script for import', () => {
+  assert.deepEqual(blenderBakeArgs('assembled bike.glb', 'hero bake.py', 'baked bike.glb', { importGlb: true }), [
+    '--background',
+    '--factory-startup',
+    '--python-exit-code',
+    '1',
+    '--python',
+    'hero bake.py',
+    '--',
+    '--in',
+    'assembled bike.glb',
+    '--out',
+    'baked bike.glb',
+  ]);
+});
+
 test('the pipeline reports the Blender process error and returns its exit status', t => {
   const sourceRoot = mkdtempSync(join(tmpdir(), 'taller-blender-test-'));
   t.after(() => rmSync(sourceRoot, { recursive: true, force: true }));
