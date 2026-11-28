@@ -23,13 +23,44 @@ test('an unknown system id passes through: the Explore act validates it against 
   assert.deepEqual(parseRoute('/explorar/foo'), { act: 'explore', system: 'foo' });
 });
 
+test('parses and formats the workshop with an optional trailing slash', () => {
+  const route = { act: 'workshop' };
+  assert.deepEqual(parseRoute('/taller'), route);
+  assert.deepEqual(parseRoute('/taller/'), route);
+  assert.equal(formatRoute(route), '/taller');
+});
+
+test('parses and formats the wheel mission with an optional trailing slash', () => {
+  const route = { act: 'mission', mission: 'rueda' };
+  assert.deepEqual(parseRoute('/taller/rueda'), route);
+  assert.deepEqual(parseRoute('/taller/rueda/'), route);
+  assert.equal(formatRoute(route), '/taller/rueda');
+});
+
+test('an unknown mission slug passes through to the mission act', () => {
+  const route = { act: 'mission', mission: 'unknown-42' };
+  assert.deepEqual(parseRoute('/taller/unknown-42'), route);
+  assert.equal(formatRoute(route), '/taller/unknown-42');
+});
+
 test('anything else opens the intro', () => {
   assert.deepEqual(parseRoute('/nada'), { act: 'intro' });
   assert.deepEqual(parseRoute('/explorar/motor/extra'), { act: 'intro' });
+  assert.deepEqual(parseRoute('/taller/Rueda'), { act: 'intro' });
+  assert.deepEqual(parseRoute('/taller/rueda_extra'), { act: 'intro' });
+  assert.deepEqual(parseRoute('/taller/rueda/extra'), { act: 'intro' });
+  assert.deepEqual(parseRoute('/taller.html'), { act: 'intro' });
+  assert.deepEqual(parseRoute('/rueda.html', '?nivel=montaje'), { act: 'intro' });
 });
 
 test('formatRoute round-trips every act', () => {
-  for (const route of [{ act: 'intro' }, { act: 'explore', system: null }, { act: 'explore', system: 'motor' }]) {
+  for (const route of [
+    { act: 'intro' },
+    { act: 'explore', system: null },
+    { act: 'explore', system: 'motor' },
+    { act: 'workshop' },
+    { act: 'mission', mission: 'rueda' },
+  ]) {
     assert.deepEqual(parseRoute(formatRoute(route)), route);
   }
   assert.equal(formatRoute({ act: 'explore', system: 'rueda-delantera' }), '/explorar/rueda-delantera');

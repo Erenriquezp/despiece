@@ -1,12 +1,13 @@
-// Routes of the experience shell (ADR 0008): '/' intro, '/explorar' and '/explorar/:sistema'.
+// Routes of the experience shell (ADR 0008).
 // Pure: no DOM; the page applies redirects with location.replace and history.pushState.
 
 /**
- * @typedef {{ act: 'intro' } | { act: 'explore', system: string | null }} Route
+ * @typedef {{ act: 'intro' } | { act: 'explore', system: string | null } | { act: 'workshop' } | { act: 'mission', mission: string }} Route
  * @typedef {Route | { redirect: string }} RouteResult
  */
 
 const EXPLORE = /^\/explorar(?:\/([a-z0-9-]+))?\/?$/;
+const WORKSHOP = /^\/taller(?:\/([a-z0-9-]+))?\/?$/;
 
 /**
  * @param {string} pathname
@@ -21,6 +22,8 @@ export function parseRoute(pathname, search = '') {
   }
   const explore = EXPLORE.exec(pathname);
   if (explore) return { act: 'explore', system: explore[1] ?? null };
+  const workshop = WORKSHOP.exec(pathname);
+  if (workshop) return workshop[1] ? { act: 'mission', mission: workshop[1] } : { act: 'workshop' };
   return { act: 'intro' };
 }
 
@@ -30,5 +33,7 @@ export function parseRoute(pathname, search = '') {
  */
 export function formatRoute(route) {
   if (route.act === 'explore') return route.system ? `/explorar/${route.system}` : '/explorar';
+  if (route.act === 'workshop') return '/taller';
+  if (route.act === 'mission') return `/taller/${route.mission}`;
   return '/';
 }
