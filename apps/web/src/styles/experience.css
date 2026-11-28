@@ -184,7 +184,7 @@ html[data-act='explore'] .scene canvas {
 }
 .facts {
   list-style: none;
-  margin: 0 0 min(18vh, 160px);
+  margin: 0 0 clamp(16px, 6vh, 64px);
   padding: 0;
   display: grid;
   gap: 12px;
@@ -332,7 +332,7 @@ html[data-act='explore'] .scene canvas {
   align-items: center;
   padding: 8px 10px 8px 18px;
   border-radius: 999px;
-  transform: translate(-50%, calc(-100% - 24px));
+  transform: translate(-50%, calc(-100% - 48px)); /* far enough that its shadow is off-screen too */
   transition: transform 260ms ease-out;
   z-index: 10;
 }
@@ -432,5 +432,103 @@ html[data-act='explore'] .story {
   .scene,
   .navbar {
     transition: none;
+  }
+}
+
+/* Act 2 — Explore: dock of systems and the card of the selected one. */
+html[data-act='explore'] .scroll-space {
+  display: none;
+}
+.explore {
+  position: fixed;
+  inset: auto 0 0 0;
+  display: grid;
+  gap: 12px;
+  justify-items: center;
+  padding: 0 16px 20px;
+  pointer-events: none;
+}
+.explore > * {
+  pointer-events: auto;
+}
+.dock {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+  max-width: min(980px, 100%);
+  padding: 6px;
+  border-radius: 22px;
+}
+.dock button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 560;
+  cursor: pointer;
+}
+.dock button i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+.dock button[aria-pressed='true'] {
+  background: var(--ink);
+  color: #fff;
+}
+.dock button:focus-visible,
+.system-card button:focus-visible {
+  outline: 2px solid var(--signal);
+  outline-offset: 2px;
+}
+.system-card {
+  position: fixed;
+  left: clamp(12px, 3vw, 40px);
+  top: 50%;
+  transform: translateY(-50%);
+  width: min(320px, calc(100vw - 24px));
+  padding: 20px;
+  border-radius: var(--radius-panel);
+}
+.system-card h2 {
+  margin: 0;
+  font-size: 1.4rem;
+  letter-spacing: -0.02em;
+}
+.card-count {
+  margin: 4px 0 10px;
+  font-family: var(--font-count);
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+.system-card p {
+  line-height: 1.45;
+}
+.card-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+}
+.card-actions .pill {
+  min-height: 40px;
+  border: 0;
+  font: inherit;
+  font-weight: 620;
+  cursor: pointer;
+}
+@media (max-width: 600px) {
+  .system-card {
+    top: auto;
+    bottom: 120px;
+    transform: none;
   }
 }
