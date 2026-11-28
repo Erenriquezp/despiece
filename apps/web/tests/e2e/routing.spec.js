@@ -1,9 +1,9 @@
 import { expect, test } from '@playwright/test';
 
 // ADR 0008: shell routes resolve on reload, and old links land where their content now lives.
-test('old front-wheel links reach the mission at rueda.html', async ({ page }) => {
+test('old front-wheel links reach the wheel mission in the shell', async ({ page }) => {
   await page.goto('/?nivel=desmontaje');
-  await expect(page).toHaveURL(/\/rueda\.html\?nivel=desmontaje$/);
+  await expect(page).toHaveURL(/\/taller\/rueda$/);
   await expect(page.locator('#scene canvas')).toBeVisible();
 });
 

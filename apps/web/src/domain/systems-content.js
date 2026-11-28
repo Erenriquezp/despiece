@@ -21,7 +21,7 @@ export const SYSTEM_CONTENT = Object.freeze({
   'rueda-delantera': {
     color: '#2F6DB5',
     summary: 'Neumático, llanta y eje: la rueda que gira y que la horquilla dirige.',
-    mission: '/rueda.html',
+    mission: '/taller/rueda',
   },
   'suspension-delantera': {
     color: '#E07B24',

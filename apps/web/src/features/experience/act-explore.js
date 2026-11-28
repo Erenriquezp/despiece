@@ -86,6 +86,8 @@ export function mountExplore(context, route, { signal }) {
       mission.className = 'pill ink';
       mission.dataset.focusKey = 'card-mission';
       mission.href = content.mission;
+      // Shell routes switch acts in place (the hand-over); legacy pages load normally.
+      if (content.mission.startsWith('/taller/')) mission.dataset.route = content.mission;
       mission.textContent = 'Entrar al taller';
       actions.append(mission);
     }

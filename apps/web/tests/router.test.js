@@ -7,9 +7,9 @@ test('the root and /index.html open the intro', () => {
   assert.deepEqual(parseRoute('/index.html'), { act: 'intro' });
 });
 
-test('old front-wheel links (/?nivel=…) redirect to the mission page', () => {
-  assert.deepEqual(parseRoute('/', '?nivel=desmontaje'), { redirect: '/rueda.html?nivel=desmontaje' });
-  assert.deepEqual(parseRoute('/index.html', '?nivel=montaje'), { redirect: '/rueda.html?nivel=montaje' });
+test('old front-wheel links (/?nivel=…) redirect to the wheel mission in the shell', () => {
+  assert.deepEqual(parseRoute('/', '?nivel=desmontaje'), { redirect: '/taller/rueda' });
+  assert.deepEqual(parseRoute('/index.html', '?nivel=montaje'), { redirect: '/taller/rueda' });
 });
 
 test('explore with and without a system, trailing slash tolerated', () => {
@@ -49,8 +49,6 @@ test('anything else opens the intro', () => {
   assert.deepEqual(parseRoute('/taller/Rueda'), { act: 'intro' });
   assert.deepEqual(parseRoute('/taller/rueda_extra'), { act: 'intro' });
   assert.deepEqual(parseRoute('/taller/rueda/extra'), { act: 'intro' });
-  assert.deepEqual(parseRoute('/taller.html'), { act: 'intro' });
-  assert.deepEqual(parseRoute('/rueda.html', '?nivel=montaje'), { act: 'intro' });
 });
 
 test('formatRoute round-trips every act', () => {
@@ -64,4 +62,10 @@ test('formatRoute round-trips every act', () => {
     assert.deepEqual(parseRoute(formatRoute(route)), route);
   }
   assert.equal(formatRoute({ act: 'explore', system: 'rueda-delantera' }), '/explorar/rueda-delantera');
+});
+
+test('the retired wheel and workshop pages redirect into the shell', () => {
+  assert.deepEqual(parseRoute('/rueda.html', '?nivel=montaje'), { redirect: '/taller/rueda' });
+  assert.deepEqual(parseRoute('/rueda.html'), { redirect: '/taller/rueda' });
+  assert.deepEqual(parseRoute('/taller.html'), { redirect: '/taller' });
 });

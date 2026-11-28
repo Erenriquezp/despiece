@@ -17,9 +17,12 @@ const WORKSHOP = /^\/taller(?:\/([a-z0-9-]+))?\/?$/;
 export function parseRoute(pathname, search = '') {
   if (pathname === '/' || pathname === '/index.html') {
     // The front-wheel mission used to live at the root (?nivel=montaje|desmontaje).
-    if (new URLSearchParams(search).has('nivel')) return { redirect: `/rueda.html${search}` };
+    if (new URLSearchParams(search).has('nivel')) return { redirect: '/taller/rueda' };
     return { act: 'intro' };
   }
+  // Retired pages (Phase 4): the wheel mission and the workshop now live in the shell.
+  if (pathname === '/rueda.html') return { redirect: '/taller/rueda' };
+  if (pathname === '/taller.html') return { redirect: '/taller' };
   const explore = EXPLORE.exec(pathname);
   if (explore) return { act: 'explore', system: explore[1] ?? null };
   const workshop = WORKSHOP.exec(pathname);

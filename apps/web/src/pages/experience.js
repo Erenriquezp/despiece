@@ -13,6 +13,9 @@ import { createStage } from '../engine/stage/stage.js';
 import { createActSwitcher } from '../features/experience/acts.js';
 import { mountIntro } from '../features/experience/act-intro.js';
 import { mountExplore } from '../features/experience/act-explore.js';
+import { mountMission } from '../features/missions/act-mission.js';
+import { mountWorkshop } from '../features/missions/act-workshop.js';
+import { browserStorage } from '../storage.js';
 import { createNavbar } from '../features/experience/navbar.js';
 import { createPartChip } from '../features/experience/part-chip.js';
 import { createScrollProgress } from '../features/experience/scroll-progress.js';
@@ -65,6 +68,7 @@ async function createScene(catalog, table, params) {
     return {
       stage,
       hero,
+      heroExplode: () => explode,
       captureHeroAppearance() {
         const pose = explode;
         const tints = hero.tints.texture.image.data.slice();
@@ -124,6 +128,8 @@ async function main() {
     stage: null,
     hero: null,
     captureHeroAppearance: null,
+    heroExplode: null,
+    storage: browserStorage,
     catalog,
     table,
     departures,
@@ -157,6 +163,8 @@ async function main() {
       };
     },
     explore: mountExplore,
+    mission: mountMission,
+    workshop: mountWorkshop,
   });
 
   /** @param {import('../domain/router.js').Route} next @param {{ traversal?: boolean }} [options] */
@@ -221,6 +229,7 @@ async function main() {
     stage,
     hero: scene.hero,
     captureHeroAppearance: scene.captureHeroAppearance,
+    heroExplode: scene.heroExplode,
     chip: createPartChip(document.querySelector('.part-chip'), {
       canvas: stage.renderer.domElement,
       camera: stage.camera,

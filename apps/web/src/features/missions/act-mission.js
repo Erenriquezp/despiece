@@ -1,0 +1,604 @@
+// Act 3 — one mission on its bench in the shared stage (missions design §5). Driven by the mission
+// definition (assembly-core): the reducer decides, this act shows it, saves it and animates it.
+import { MeshBasicNodeMaterial, Raycaster, Vector2, Vector3 } from 'three/webgpu';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import {
+  MISSIONS,
+  availableMoves,
+  beatsMissionRecord,
+  loadMissionRecord,
+  loadMode,
+  loadRun,
+  markCompleted,
+  missionPose,
+  recordOf,
+  reduceRun,
+  saveMissionRecord,
+  saveMode,
+  saveRun,
+} from '@taller-moto/assembly-core';
+import { BENCHES } from '../../domain/bench-crosswalk.js';
+import { fitView } from '../../domain/framing.js';
+import { SYSTEM_CONTENT, SYSTEM_ORDER } from '../../domain/systems-content.js';
+import { createSystemTinter } from '../experience/system-tints.js';
+import { VIEW_DIRECTION } from '../experience/act-intro.js';
+import { loadBench } from './bench.js';
+import { projectOnPath, releaseOutcome } from './drag-placement.js';
+import { DIP_MS, animate, createVeil, enterBench, leaveBench } from './hand-over.js';
+import { createHud } from './hud.js';
+import { LEGACY_MISSION_PAGES, MISSION_PRESENTATIONS } from './presentations.js';
+import { createRunClock } from './run-clock.js';
+import { createWheelSpin } from './wheel-spin.js';
+
+const PLACE_MS = 380;
+const INPUT_LOCK_MS = 300; // after a placement, even an instant one: a double click places once
+const SPREAD_MS = 600;
+const GRAB_RADIUS = 48; // px around a part's centre that also grabs it (tyres and rims have holes)
+const DIMMED = 0.75;
+const FLIGHT_HALF_LIFE = 0.25;
+const ARRIVED = 1e-3;
+const KEEP_LIT = new Set(['rueda-delantera', 'suspension-delantera', 'direccion']);
+const COMPLETION_SUFFIX = { rueda: '', transmision: ':transmision', suspension: ':suspension' };
+const REJECTIONS = {
+  order: next => (next ? `Todavía no: primero «${next}».` : 'Esa pieza aún no va.'),
+  target: () => 'Ese no es su sitio.',
+};
+
+function missingCard(section, text) {
+  const card = document.createElement('article');
+  card.className = 'mission-missing glass';
+  const heading = document.createElement('h2');
+  heading.textContent = text;
+  const back = document.createElement('a');
+  back.className = 'pill ink';
+  back.href = '/taller';
+  back.dataset.route = '/taller';
+  back.dataset.autofocus = '';
+  back.textContent = 'Volver al taller';
+  card.append(heading, back);
+  section.replaceChildren(card);
+}
+
+function staticCard(section, presentation, def) {
+  const card = document.createElement('article');
+  card.className = 'mission-static glass';
+  const image = document.createElement('img');
+  image.src = presentation.poster;
+  image.alt = `${def.title}: render del banco de la misión`;
+  const loading = document.createElement('p');
+  loading.className = 'mission-loading';
+  loading.textContent = 'Cargando el banco…';
+  const off = document.createElement('p');
+  off.className = 'mission-nogl';
+  off.textContent = 'Esta misión necesita 3D, que tu navegador no ha podido iniciar.';
+  const back = document.createElement('a');
+  back.className = 'pill glass';
+  back.href = '/taller';
+  back.dataset.route = '/taller';
+  back.textContent = 'Volver al taller';
+  card.append(image, loading, off, back);
+  section.replaceChildren(card);
+}
+
+/**
+ * @param {object} context  see pages/experience.js
+ * @param {{ act: 'mission', mission: string }} route
+ * @param {{ signal: AbortSignal }} options
+ */
+export async function mountMission(context, route, { signal }) {
+  const { stage, hero, catalog, navbar, reducedMotion, storage } = context;
+  const id = route.mission;
+  if (LEGACY_MISSION_PAGES[id]) {
+    location.assign(LEGACY_MISSION_PAGES[id]);
+    return { dispose() {} };
+  }
+  const root = document.documentElement;
+  const previousAct = root.dataset.act;
+  root.dataset.act = 'mission';
+  navbar.setForced(true);
+  window.scrollTo({ top: 0, behavior: 'auto' });
+  const section = document.querySelector('.mission');
+  section.hidden = false;
+  const cleanups = [
+    () => {
+      section.replaceChildren();
+      section.hidden = true;
+      navbar.setForced(false);
+      if (previousAct == null) delete root.dataset.act;
+      else root.dataset.act = previousAct;
+    },
+  ];
+  const dispose = () => {
+    while (cleanups.length) cleanups.pop()();
+  };
+
+  const def = MISSIONS[id];
+  const presentation = MISSION_PRESENTATIONS[id];
+  if (!def || !presentation) {
+    missingCard(section, 'No encontramos esa misión.');
+    return { dispose };
+  }
+  if (!stage) {
+    staticCard(section, presentation, def);
+    return { dispose };
+  }
+
+  // Everything below changes the shared stage: dispose() puts it back (rollback contract, Task 8).
+  const restoreHero = context.captureHeroAppearance?.();
+  cleanups.push(() => restoreHero?.());
+  const explodeFrom = context.heroExplode?.() ?? 0;
+  const bench = await loadBench(presentation.asset, { fit: BENCHES[id].fit, catalog });
+  cleanups.push(() => bench.dispose());
+  if (signal.aborted) {
+    dispose();
+    return null;
+  }
+
+  const lift = BENCHES[id].lift.map(partId => catalog.byId.get(partId).index);
+  const tinter = createSystemTinter(hero, catalog, SYSTEM_ORDER, SYSTEM_CONTENT);
+  for (const system of SYSTEM_ORDER) tinter.set(system, 'backdrop', KEEP_LIT.has(system) ? 0 : DIMMED);
+  let removeBench = null;
+  const showBench = () => {
+    hero.setHidden(lift, true);
+    removeBench ??= stage.addContent(bench.root);
+  };
+  const hideBench = () => {
+    hero.setHidden(lift, false);
+    removeBench?.();
+    removeBench = null;
+  };
+  cleanups.push(hideBench);
+  const veil = createVeil();
+  cleanups.push(() => veil.dispose());
+
+  // Debug handle for tests and the console (read-only views of the act's state).
+  const state = { phase: 'entering', busy: true, selected: null, ghostShown: false, lockedUntil: 0 };
+  let run = loadRun(storage, def, loadMode(storage, id));
+  let record = loadMissionRecord(storage, id);
+  const debug = {
+    get phase() {
+      return state.phase;
+    },
+    get busy() {
+      return state.busy || performance.now() < state.lockedUntil;
+    },
+    get run() {
+      return run;
+    },
+    handOverMs: reducedMotion ? 0 : DIP_MS,
+    pathOnScreen: () => screenPath(currentMove()),
+  };
+  window.__mission = debug;
+  cleanups.push(() => {
+    if (window.__mission === debug) delete window.__mission;
+  });
+
+  // Camera: the rig flies, then orbit controls take over between flights (as in Explore).
+  const controls = new OrbitControls(stage.camera, stage.renderer.domElement);
+  controls.enableDamping = true;
+  controls.enablePan = false;
+  controls.enabled = false;
+  let goal = null;
+  cleanups.push(() => {
+    document.dispatchEvent(new KeyboardEvent('keyup', { key: 'Control' }));
+    controls.dispose();
+    stage.rig.setView(
+      { position: stage.camera.position.toArray(), target: controls.target.toArray() },
+      { immediate: true },
+    );
+  });
+  cleanups.push(
+    stage.onFrame(() => {
+      if (!goal) return controls.enabled ? controls.update() : false;
+      const [x, y, z] = goal.position;
+      if (stage.camera.position.distanceToSquared({ x, y, z }) < ARRIVED ** 2) {
+        controls.target.fromArray(goal.target);
+        goal = null;
+        stage.rig.release();
+        controls.enabled = true;
+      }
+      return true;
+    }),
+  );
+  const frame = (box, margin) => {
+    const view = fitView([...box.min.toArray(), ...box.max.toArray()], {
+      fovDeg: stage.camera.fov,
+      aspect: stage.camera.aspect,
+      direction: VIEW_DIRECTION,
+      margin,
+    });
+    const size = box.getSize(new Vector3()).length();
+    controls.minDistance = size * 0.3;
+    controls.maxDistance = Math.max(size * 4, view.distance * 1.5);
+    const from = goal
+      ? stage.rig.current()
+      : { position: stage.camera.position.toArray(), target: controls.target.toArray() };
+    goal = view;
+    controls.enabled = false;
+    stage.rig.setView(view, { from, halfLife: reducedMotion ? 0 : FLIGHT_HALF_LIFE });
+    stage.request();
+  };
+  // Frame the bench with every part at its start, so the whole mission fits the screen.
+  const missionBounds = () => {
+    bench.setPose(missionPose(def, [], null));
+    const box = bench.bounds();
+    bench.setPose(missionPose(def, run.done, null));
+    return box;
+  };
+  cleanups.push(stage.onResize(() => state.phase === 'playing' && frame(missionBounds(), 1.08)));
+
+  // Hand-over in: the bike assembles, the rest dims, the dip swaps in the bench.
+  bench.setPose(
+    missionPose(
+      def,
+      def.moves.map(move => move.id),
+      null,
+    ),
+  );
+  const wheelBox = bench.bounds();
+  frame(wheelBox, 1.6);
+  await enterBench({ stage, hero, explodeFrom, reducedMotion, veil, showBench, signal });
+  if (signal.aborted) {
+    dispose();
+    return null;
+  }
+  await animate(
+    stage,
+    reducedMotion ? 0 : SPREAD_MS,
+    t => {
+      const from = missionPose(
+        def,
+        def.moves.map(move => move.id),
+        null,
+      );
+      const to = missionPose(def, run.done, null);
+      const pose = {};
+      for (const name of bench.names) {
+        const a = from[name] ?? [0, 0, 0];
+        const b = to[name] ?? [0, 0, 0];
+        pose[name] = a.map((value, axis) => value + (b[axis] - value) * t);
+      }
+      bench.setPose(pose);
+      stage.markShadowsDirty();
+    },
+    signal,
+  );
+  if (signal.aborted) {
+    dispose();
+    return null;
+  }
+  frame(missionBounds(), 1.08);
+
+  // Ghost of the selected move at its target (Guiado, or Reto after a hint).
+  const ghostMaterial = new MeshBasicNodeMaterial({
+    color: '#2f7fc1',
+    transparent: true,
+    opacity: 0.28,
+    depthWrite: false,
+  });
+  const ghosts = new Map();
+  for (const move of def.moves) {
+    const copies = move.parts.map(name => {
+      const original = bench.nodeObject(name);
+      const copy = original.clone();
+      copy.traverse(object => {
+        if (object.isMesh) {
+          object.material = ghostMaterial;
+          object.castShadow = object.receiveShadow = false;
+        }
+      });
+      copy.position.copy(original.position); // replaced on show
+      copy.visible = false;
+      original.parent.add(copy);
+      return { copy, name };
+    });
+    ghosts.set(move.id, copies);
+  }
+  cleanups.push(() => {
+    for (const copies of ghosts.values()) for (const { copy } of copies) copy.removeFromParent();
+    ghostMaterial.dispose();
+  });
+  const assembledPose = missionPose(
+    def,
+    def.moves.map(move => move.id),
+    null,
+  );
+  function showGhost(moveId) {
+    for (const [id2, copies] of ghosts)
+      for (const { copy, name } of copies) {
+        copy.visible = id2 === moveId;
+        if (copy.visible) {
+          copy.position.copy(bench.restOf(name)).add(new Vector3(...(assembledPose[name] ?? [0, 0, 0])));
+        }
+      }
+    stage.request();
+  }
+
+  // HUD and the run.
+  const hud = createHud(section, def, presentation, {
+    onSelect: moveId => {
+      if (state.busy) return;
+      state.selected = moveId;
+      state.ghostShown = false;
+      refresh();
+    },
+    onPlace: () => placeWithButton(),
+    onHint: () => {
+      if (state.busy || run.mode !== 'reto') return;
+      dispatch({ type: 'hint' });
+      state.selected = availableMoves(def, run)[0] ?? null;
+      state.ghostShown = true;
+      refresh();
+    },
+    onUndo: () => {
+      if (state.busy) return;
+      dispatch({ type: 'undo' });
+      hud.hideDone();
+      spin.dispose();
+      clock.start();
+      bench.setPose(missionPose(def, run.done, null));
+      stage.markShadowsDirty();
+      refresh();
+    },
+    onReset: () => {
+      if (state.busy) return;
+      dispatch({ type: 'reset' });
+      hud.hideDone();
+      spin.dispose();
+      clock.start();
+      bench.setPose(missionPose(def, run.done, null));
+      stage.markShadowsDirty();
+      refresh();
+    },
+    onMode: mode => {
+      if (state.busy || mode === run.mode) return;
+      clock.stop();
+      saveMode(storage, id, mode);
+      run = loadRun(storage, def, mode);
+      state.selected = null;
+      state.ghostShown = false;
+      hud.hideDone();
+      spin.dispose();
+      bench.setPose(missionPose(def, run.done, null));
+      stage.markShadowsDirty();
+      if (!run.completed) clock.start();
+      else hud.showDone(run, false);
+      hud.say('');
+      refresh();
+    },
+    onSpin: () => hud.showDone(run, spin.toggle()),
+  });
+  cleanups.push(() => hud.dispose());
+  const spinParts = ['neumatico', 'rin'].map(name => bench.nodeObject(name)).filter(Boolean);
+  const spin = createWheelSpin(stage, spinParts);
+  cleanups.push(() => spin.dispose());
+  const clock = createRunClock({
+    now: () => performance.now(),
+    isHidden: () => document.hidden,
+    onTick: ms => {
+      ({ run } = reduceRun(def, run, { type: 'tick', ms }));
+      saveRun(storage, run);
+    },
+  });
+  cleanups.push(() => clock.dispose());
+
+  function currentMove() {
+    return state.selected ?? (run.mode === 'guiado' || state.ghostShown ? (availableMoves(def, run)[0] ?? null) : null);
+  }
+
+  function refresh() {
+    const available = availableMoves(def, run);
+    if (state.selected && run.done.includes(state.selected)) state.selected = null;
+    hud.render({
+      run,
+      selected: currentMove(),
+      available,
+      busy: state.busy,
+      showNext: run.mode === 'guiado' || state.ghostShown,
+    });
+    const ghost = run.completed ? null : run.mode === 'guiado' || state.ghostShown ? currentMove() : null;
+    showGhost(ghost);
+  }
+
+  function dispatch(action) {
+    const result = reduceRun(def, run, action);
+    run = result.run;
+    saveRun(storage, run);
+    return result.outcome;
+  }
+
+  function finish() {
+    clock.stop();
+    markCompleted(storage, COMPLETION_SUFFIX[id] ?? `:${id}`);
+    if (run.mode === 'reto') {
+      const result = recordOf(run);
+      if (beatsMissionRecord(result, record)) {
+        record = result;
+        saveMissionRecord(storage, id, result);
+      }
+    }
+    hud.say('');
+    hud.showDone(run, spin.running);
+  }
+
+  function afterOutcome(outcome) {
+    state.lockedUntil = performance.now() + INPUT_LOCK_MS;
+    if (outcome.accepted) {
+      state.selected = null;
+      state.ghostShown = false;
+      hud.say('');
+      if (outcome.completed) finish();
+    } else if (outcome.reason === 'order' || outcome.reason === 'target') {
+      const next = def.moves.find(move => move.id === availableMoves(def, run)[0]);
+      hud.say(REJECTIONS[outcome.reason](run.mode === 'guiado' ? next?.label : null));
+    }
+    refresh();
+  }
+
+  /** Animate a move from `from` to `to` (0…1) with the pose function, then resolve. */
+  function animateMove(moveId, from, to, ms) {
+    return animate(stage, reducedMotion ? 0 : ms, t => {
+      bench.setPose(missionPose(def, run.done, { move: moveId, amount: from + (to - from) * t }));
+      stage.markShadowsDirty();
+    });
+  }
+
+  async function placeWithButton() {
+    if (state.busy || run.completed || performance.now() < state.lockedUntil) return;
+    const moveId = currentMove();
+    if (!moveId) {
+      hud.say('Elige primero una pieza.');
+      return;
+    }
+    state.busy = true;
+    refresh();
+    if (availableMoves(def, run).includes(moveId)) await animateMove(moveId, 0, 1, PLACE_MS);
+    const outcome = dispatch({ type: 'place', move: moveId });
+    bench.setPose(missionPose(def, run.done, null));
+    stage.markShadowsDirty();
+    state.busy = false;
+    afterOutcome(outcome);
+  }
+
+  // Drag: grab a part (or near its centre), slide it along its path, release to snap or return.
+  const canvas = stage.renderer.domElement;
+  const raycaster = new Raycaster();
+  const pointer = new Vector2();
+  function project(point) {
+    const v = point.clone().project(stage.camera);
+    const rect = canvas.getBoundingClientRect();
+    return [rect.left + ((v.x + 1) / 2) * rect.width, rect.top + ((1 - v.y) / 2) * rect.height];
+  }
+  function screenPath(moveId) {
+    if (!moveId) return null;
+    const move = def.moves.find(candidate => candidate.id === moveId);
+    const name = move.parts[0];
+    const startPose = missionPose(def, run.done, { move: moveId, amount: 0 });
+    const endPose = missionPose(def, run.done, { move: moveId, amount: 1 });
+    return {
+      move: moveId,
+      start: project(bench.centreOf(name, startPose[name] ?? [0, 0, 0])),
+      end: project(bench.centreOf(name, endPose[name] ?? [0, 0, 0])),
+    };
+  }
+  function grab(event) {
+    const rect = canvas.getBoundingClientRect();
+    pointer.set(
+      ((event.clientX - rect.left) / rect.width) * 2 - 1,
+      -((event.clientY - rect.top) / rect.height) * 2 + 1,
+    );
+    raycaster.setFromCamera(pointer, stage.camera);
+    const hit = raycaster.intersectObjects(bench.meshes, false)[0];
+    const name = hit && bench.nodeOf(hit.object);
+    const pending = def.moves.filter(move => !run.done.includes(move.id));
+    let move = name && pending.find(candidate => candidate.parts.includes(name));
+    if (!move) {
+      // Near the centre of a pending part (rims and tyres are rings).
+      let best = GRAB_RADIUS;
+      for (const candidate of pending) {
+        const path = screenPath(candidate.id);
+        const distance = Math.hypot(event.clientX - path.start[0], event.clientY - path.start[1]);
+        if (distance < best) {
+          best = distance;
+          move = candidate;
+        }
+      }
+    }
+    return move ?? null;
+  }
+  let drag = null;
+  const onDown = event => {
+    if (state.busy || run.completed || state.phase !== 'playing' || event.button > 0) return;
+    const move = grab(event);
+    if (!move) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if (!availableMoves(def, run).includes(move.id)) {
+      // Reto: grabbing the wrong part is a wrong placement; Guiado just explains.
+      afterOutcome(dispatch({ type: 'place', move: move.id }));
+      return;
+    }
+    state.selected = move.id;
+    drag = { move: move.id, path: screenPath(move.id), amount: 0, pointerId: event.pointerId };
+    canvas.setPointerCapture(event.pointerId);
+    controls.enabled = false;
+    refresh();
+  };
+  const onMove = event => {
+    if (!drag || event.pointerId !== drag.pointerId) return;
+    drag.amount = projectOnPath([event.clientX, event.clientY], drag.path.start, drag.path.end);
+    bench.setPose(missionPose(def, run.done, { move: drag.move, amount: drag.amount }));
+    stage.markShadowsDirty();
+  };
+  const onUp = async event => {
+    if (!drag || event.pointerId !== drag.pointerId) return;
+    const { move, amount } = drag;
+    drag = null;
+    canvas.releasePointerCapture?.(event.pointerId);
+    state.busy = true;
+    if (releaseOutcome(amount) === 'snap') {
+      await animateMove(move, amount, 1, PLACE_MS * (1 - amount));
+      const outcome = dispatch({ type: 'place', move });
+      bench.setPose(missionPose(def, run.done, null));
+      state.busy = false;
+      controls.enabled = !goal;
+      afterOutcome(outcome);
+    } else {
+      await animateMove(move, amount, 0, PLACE_MS * amount);
+      state.busy = false;
+      controls.enabled = !goal;
+      refresh();
+    }
+  };
+  // Capture phase so a grab wins over orbit controls.
+  canvas.addEventListener('pointerdown', onDown, { capture: true });
+  canvas.addEventListener('pointermove', onMove);
+  canvas.addEventListener('pointerup', onUp);
+  canvas.addEventListener('pointercancel', onUp);
+  cleanups.push(() => {
+    canvas.removeEventListener('pointerdown', onDown, { capture: true });
+    canvas.removeEventListener('pointermove', onMove);
+    canvas.removeEventListener('pointerup', onUp);
+    canvas.removeEventListener('pointercancel', onUp);
+  });
+
+  state.phase = 'playing';
+  state.busy = false;
+  if (run.completed) hud.showDone(run, false);
+  else clock.start();
+  refresh();
+
+  return {
+    async leave(_next, { signal: leaving }) {
+      state.phase = 'leaving';
+      state.busy = true;
+      clock.stop();
+      spin.dispose();
+      await animate(
+        stage,
+        reducedMotion ? 0 : 300,
+        t => {
+          const from = missionPose(def, run.done, null);
+          const pose = {};
+          for (const name of bench.names) {
+            const a = from[name] ?? [0, 0, 0];
+            const b = assembledPose[name] ?? [0, 0, 0];
+            pose[name] = a.map((value, axis) => value + (b[axis] - value) * t);
+          }
+          bench.setPose(pose);
+        },
+        leaving,
+      );
+      if (leaving.aborted) {
+        // Staying: back to the run's pose.
+        bench.setPose(missionPose(def, run.done, null));
+        state.phase = 'playing';
+        state.busy = false;
+        if (!run.completed) clock.start();
+        return;
+      }
+      await leaveBench({ stage, reducedMotion, veil, hideBench, signal: leaving });
+    },
+    dispose,
+  };
+}
