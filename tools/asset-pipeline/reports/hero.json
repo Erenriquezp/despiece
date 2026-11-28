@@ -22,7 +22,9 @@
   "triangles": {
     "source": 3846449,
     "target": 590000,
-    "achieved": 591602,
+    "achieved": 591551,
+    "simplified": 591602,
+    "droppedDegenerate": 51,
     "buckets": [
       {
         "minInclusive": 0,
@@ -70,15 +72,15 @@
     "slots": {
       "absRed": {
         "source": 192380,
-        "achieved": 39915
+        "achieved": 39914
       },
       "absLightGrey": {
         "source": 852928,
-        "achieved": 117820
+        "achieved": 117785
       },
       "absDarkGrey": {
         "source": 1254007,
-        "achieved": 290986
+        "achieved": 290972
       },
       "absBlue": {
         "source": 46635,
@@ -86,7 +88,7 @@
       },
       "absBlack": {
         "source": 1083017,
-        "achieved": 109618
+        "achieved": 109617
       },
       "rubber": {
         "source": 328850,
@@ -117,9 +119,9 @@
     }
   ],
   "bytes": {
-    "glb": 5193068,
+    "glb": 7260696,
     "catalog": 357344,
-    "total": 5550412
+    "total": 7618040
   },
   "tools": {
     "node": "24.19.0",
