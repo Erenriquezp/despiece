@@ -79,14 +79,14 @@ All materials are `MeshPhysicalNodeMaterial` (TSL). Parts are mapped from the re
 | ABS light grey (beams) | `#A7AEB5` | 0 | 0.42 | — |
 | ABS dark grey (frame, "gris medio") | `#6E747C` | 0 | 0.45 | — |
 | ABS blue (pins) | `#1F3F8F` | 0 | 0.38 | — |
-| ABS black (rims) | `#2E3339` | 0 | 0.34 | — |
-| Rubber (tyres) | `#141517` | 0 | 0.86 | sheen 0.35 (soft rim), no clearcoat |
+| ABS black (rims) | `#565E67` | 0 | 0.34 | vertex AO at 25 % |
+| Rubber (tyres) | `#222428` | 0 | 0.86 | sheen 0.35 (soft rim), no clearcoat, vertex AO at 25 % |
 | Steel (axles, springs) | `#8C939B` | 1 | 0.32 | anisotropy 0.3 only on meshes with UVs (tangents); none on the current kit meshes |
-| Chain | `#2A2D31` | 0.9 | 0.45 | — |
+| Chain | `#51575E` | 0.9 | 0.45 | vertex AO at 25 % |
 
 Tuned in the look-dev spike (§7): dark grey raised from `#3D4349` to `#6E747C` because the source "gris medio" (linear ≈ 0.18) made the frame read as black; micro-surface noise frequency 300 per metre for plastics and rubber, 400 for metals (≈ 3 mm features on a 0.34 m model); studio environment intensity 1.4.
 
-**Micro-surface without UVs.** The source meshes have no UVs, and unwrapping ~1,000 parts is out of scope. Surface detail is procedural in TSL: 3D noise sampled in each part's local space (no UVs, moves with the part) modulates roughness (moulded plastic sheen variation, ±0.04) and, for rubber, a fine grain normal perturbation. Zero texture downloads; resolution-independent.
+**Micro-surface without UVs.** The runtime meshes carry no UVs (the reference export has UVs on most primitives, but the hero pipeline strips them), and unwrapping ~350 parts for textures is out of scope. Surface detail is procedural in TSL: 3D noise sampled in each part's local space (no UVs, moves with the part) modulates roughness (moulded plastic sheen variation, ±0.04) and, for rubber, a fine grain normal perturbation. Zero texture downloads; resolution-independent.
 
 **Ambient occlusion baked to vertex colours.** In Blender (Cycles, `bake_type='AO'`, target *Color Attributes*), per part in assembled pose, stored as a single-channel vertex attribute and multiplied into indirect light. No UVs required. Runtime GTAO adds dynamic contact darkening when parts move.
 
@@ -114,7 +114,7 @@ Tuned in the look-dev spike (§7): dark grey raised from `#3D4349` to `#6E747C` 
 ### 5.2 Pipeline
 
 ```
-scene (BatchedMesh per material, TSL physical materials, vertex AO)
+scene (one mesh per material slot moved by a part offset texture, TSL physical materials, vertex AO)
   └─▶ pass(scene, camera) ── MRT: colour, normal, depth, velocity
         ├─▶ GTAO (half-res on Medium)
         ├─▶ composite AO × indirect
@@ -138,7 +138,7 @@ Start tier from the backend (WebGPU vs WebGL2) and device hints; then sample fra
 
 ### 5.4 Interaction with the experience shell
 
-One renderer for the whole SPA ([ADR 0004](../adr/0004-layered-app-and-single-renderer-shell.md)); the post-processing chain is configured per act (DOF only in showroom; callout projection only in missions). Picking uses BatchedMesh instance ids; hover never triggers a full post-processing re-render on Low.
+One renderer for the whole SPA ([ADR 0004](../adr/0004-layered-app-and-single-renderer-shell.md)); the post-processing chain is configured per act (DOF only in showroom; callout projection only in missions). Picking resolves a part index on the CPU (part bounds, then that part's triangles; [ADR 0005](../adr/0005-hero-asset-pipeline-batchedmesh.md)); hover never triggers a full post-processing re-render on Low.
 
 ## 6. Asset pipeline additions (to ADR 0005)
 
@@ -163,6 +163,7 @@ Before building the full pipeline, a throwaway spike renders the existing `moto_
 - GTAO reach is scale-aware: 6 % of the model size (≈ 2.5 cm), instead of the 0.25-unit default that darkened half the bike.
 - Issues found and fixed during tuning: transparent shadow catchers wrote depth (dark ring through GTAO); disposing the previous post chain before the new one rendered left meshes undrawn on tier change; steel anisotropy requested tangents from missing UVs.
 - **Owner review (2026-11-23):** look approved as a clear improvement and the branch merged. Follow-ups: black parts do not read well against each other (tyres, rims, swingarm merge into one dark mass), and small details need refinement.
+- **Owner review (2026-11-27), dark parts on the 353-part hero (variant D of four):** still too dark, with little separation between small black pieces. Dark slots lifted (graphite `#565E67`, chain `#51575E`, rubber `#222428`), baked vertex AO kept at 25 % on them (`aoStrength`), rim light 1.6 → 2.88. Evidence in the private workspace.
 - **Owner review (2026-11-25), dark parts:** chose variant C of three renders — ABS black lifted to graphite `#2E3339` with roughness 0.34, tyre sheen 0.2 → 0.35, and the cool rim light. Evidence kept in the private workspace.
 - **Owner measurements, desktop reference (owner's browser, WebGPU):** High p50 33.8 ms / p75 50.1 ms; Medium 49.8 ms (single figure reported). **Targets not met** (High p75 ≤ 16.7 ms). Mid-range phone: not measured yet. The Medium figure being no better than High suggests the cost is not in the AO/AA tier differences — see the performance pass in the [roadmap](../roadmap.md#next-session--start-here).
 - The automation browser used during development throttles requestAnimationFrame to ~1.3 fps, so all frame-time numbers must come from the owner's browser.
@@ -183,7 +184,7 @@ UV-textured wear and dirt; a dark stage; photoreal real-motorcycle reinterpretat
 
 ## 10. Calls already made (builder may revisit with evidence)
 
-- A part that uses several material slots becomes several BatchedMesh instances that share one part id; picking and animation address the part id, never the instance.
+- A part that uses several material slots appears in several slot meshes with one shared part index; picking and animation address the part, never a mesh (revised 2026-11-27 with ADR 0005).
 - Fonts are SIL OFL (Schibsted Grotesk, Barlow Semi Condensed); license files ship next to the WOFF2 files.
 - The spike lives on a `spike/lookdev` branch as a separate Vite entry and is not merged; only the tuned constants move to `main`.
 - `three` is pinned to an exact version (currently `0.181.2`) when the spike starts.

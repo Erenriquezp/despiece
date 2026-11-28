@@ -1,13 +1,15 @@
 // TSL physical materials for the material slots — docs/design/visual-and-render-design.md §4.2.
 import { MeshPhysicalNodeMaterial } from 'three/webgpu';
-import { float, mx_noise_float, mx_noise_vec3, normalView, positionLocal, vertexColor } from 'three/tsl';
+import { float, mix, mx_noise_float, mx_noise_vec3, normalView, positionLocal, vertexColor } from 'three/tsl';
 import { MATERIAL_SLOTS } from './material-slots.js';
 
 // Amplitude of the rubber grain normal perturbation (view-space units).
 const RUBBER_GRAIN = 0.12;
 
 // Anisotropy needs tangents, which three derives from UVs; the kit meshes ship without UVs.
-export function createPhysicalMaterial(slotId, { vertexAO, hasUV = false }) {
+// surfacePosition: where the micro-surface noise is sampled. The hero passes positionGeometry so the
+// noise stays attached to parts that its vertex function moves.
+export function createPhysicalMaterial(slotId, { vertexAO, hasUV = false, surfacePosition = positionLocal }) {
   const slot = MATERIAL_SLOTS[slotId];
   if (!slot) throw new RangeError(`Unknown material slot: ${slotId}`);
   const material = new MeshPhysicalNodeMaterial({
@@ -20,13 +22,17 @@ export function createPhysicalMaterial(slotId, { vertexAO, hasUV = false }) {
     anisotropy: hasUV ? (slot.anisotropy ?? 0) : 0,
   });
   // Procedural micro-surface: 3D noise in local space, so it needs no UVs and moves with the part.
-  const noise = mx_noise_float(positionLocal.mul(slot.noiseScale));
+  const noise = mx_noise_float(surfacePosition.mul(slot.noiseScale));
   material.roughnessNode = float(slot.roughness).add(noise.mul(slot.roughnessJitter));
   if (slotId === 'rubber') {
-    const grain = mx_noise_vec3(positionLocal.mul(slot.noiseScale * 4));
+    const grain = mx_noise_vec3(surfacePosition.mul(slot.noiseScale * 4));
     material.normalNode = normalView.add(grain.mul(RUBBER_GRAIN)).normalize();
   }
-  if (vertexAO) material.aoNode = vertexColor().r;
+  if (vertexAO) {
+    // aoStrength < 1 blends the baked occlusion towards none (dark slots, owner review 2026-11-27).
+    const strength = slot.aoStrength ?? 1;
+    material.aoNode = strength < 1 ? mix(float(1), vertexColor().r, float(strength)) : vertexColor().r;
+  }
   material.userData.slot = slotId;
   return material;
 }

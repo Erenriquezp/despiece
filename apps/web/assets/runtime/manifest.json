@@ -9,6 +9,18 @@
       "sha256": "71cc67331672e9ddb5fcfd0cb5fa10b5cfe13a19ab53f93c81ee5d543b72cd4f"
     },
     {
+      "file": "assets/runtime/hero-parts.json",
+      "origin": "private workspace: reference export (hero asset pipeline)",
+      "bytes": 359015,
+      "sha256": "54d422dcb6c8aa626f30a508d772cbb73b283c97b41331aeb04a8da15eb1dfc6"
+    },
+    {
+      "file": "assets/runtime/hero.glb",
+      "origin": "private workspace: reference export (hero asset pipeline)",
+      "bytes": 7260696,
+      "sha256": "c60aca3386e607188e5a014a2324202eaf2235211290ecdd3e537060654ba6b3"
+    },
+    {
       "file": "assets/runtime/moto_completa_ao.glb",
       "origin": "private workspace: source-assets/blender/moto_completa.blend (vertex AO bake via tools/asset-pipeline)",
       "bytes": 4262020,

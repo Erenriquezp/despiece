@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://taller-moto.local/schemas/hero-parts.schema.json",
+  "title": "Hero parts catalog",
+  "description": "Runtime catalog shipped next to hero.glb (docs/plans/2026-11-27-hero-pipeline.md, contract section). Cross-record rules (unique ids, contiguous index, declared systems) are semantic validation, not part of this schema.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "clip", "slots", "systems", "parts"],
+  "properties": {
+    "version": { "const": 1 },
+    "clip": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["seconds"],
+      "properties": { "seconds": { "type": "number", "exclusiveMinimum": 0 } }
+    },
+    "slots": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 8,
+      "uniqueItems": true,
+      "items": {
+        "enum": ["absRed", "absLightGrey", "absDarkGrey", "absBlue", "absBlack", "rubber", "steel", "chain"]
+      }
+    },
+    "systems": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name"],
+        "properties": {
+          "id": { "$ref": "#/$defs/slug" },
+          "name": { "type": "string", "minLength": 1, "maxLength": 60 }
+        }
+      }
+    },
+    "parts": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 65535,
+      "items": { "$ref": "#/$defs/part" }
+    }
+  },
+  "$defs": {
+    "slug": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$", "maxLength": 48 },
+    "part": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "index", "name", "system", "bounds", "path"],
+      "properties": {
+        "id": { "$ref": "#/$defs/slug" },
+        "index": { "type": "integer", "minimum": 0, "maximum": 65534 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "system": { "$ref": "#/$defs/slug" },
+        "bounds": {
+          "description": "Assembled-pose AABB [minX, minY, minZ, maxX, maxY, maxZ] in metres, hero root frame.",
+          "type": "array",
+          "minItems": 6,
+          "maxItems": 6,
+          "items": { "type": "number" }
+        },
+        "path": {
+          "description": "Piecewise-linear explode path of [t, dx, dy, dz] keys: t in [0, 1] strictly increasing, first key [0, 0, 0, 0], last key at t = 1.",
+          "type": "array",
+          "minItems": 2,
+          "prefixItems": [{ "const": [0, 0, 0, 0] }],
+          "items": {
+            "type": "array",
+            "minItems": 4,
+            "maxItems": 4,
+            "prefixItems": [{ "type": "number", "minimum": 0, "maximum": 1 }],
+            "items": { "type": "number" }
+          }
+        }
+      }
+    }
+  }
+}

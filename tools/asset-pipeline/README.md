@@ -11,6 +11,17 @@ Scripts that turn private authoring sources into the runtime assets in `apps/web
 
 ```bash
 npm run assets:lookdev   # moto_completa.blend → weighted normals, panel bevel, vertex AO bake → Meshopt GLB + manifest
+npm run assets:hero      # reference glTF → slot-merged hero GLB, part catalog, budget report and manifest
 ```
 
 Blender runs headless with `--factory-startup` and never saves the source file. It bakes and exports mesh objects visible in the active view layer that are enabled for rendering. A Blender failure aborts the pipeline and reports a nonzero exit code. Every output is registered in `apps/web/assets/runtime/manifest.json` with its size and SHA-256. The test suite checks that the manifest matches the runtime assets.
+
+## Hero build
+
+Set `TALLER_SOURCE_ASSETS` to the private source directory when it is outside the default location. The hero build reads `reference-gltf/moto_ensamblaje_v04_render.gltf` and uses `apps/web/assets/runtime/moto_completa.glb` as its palette. It samples the explode clip, groups meshes by world motion, registers the palette, and transfers material slots. Registration must reach at most 1 mm RMS and at least 70% inliers. Voting confidence and triangle counts by slot are recorded in `reports/hero.json`. Keep any review list with private mesh names in the private workspace.
+
+The build targets 590,000 triangles across up to three allocation passes, with a limit of 600,000 triangles. It stages an intermediate GLB with one node per part and slot, then packs one mesh per slot with quantized positions and normals and unnormalized unsigned-short part indices. It validates the packed geometry, catalog and size before publishing `hero.glb`, `hero-parts.json`, the budget report and the manifest. The GLB limit is 9,000,000 bytes and the combined runtime limit is 10,000,000 bytes.
+
+The first build records the source SHA-256 in `reports/hero.json`. To accept an intentional re-export, run `npm run hero --workspace @taller-moto/asset-pipeline -- --accept-new-source`. Part overrides in `hero/overrides.json` are keyed by the generated part id and can supply a curated `id`, `name`, `system` and `slot` (a material slot that replaces the palette transfer for every mesh of that part, for the low-confidence meshes listed in the private review). Add any curated systems to the same file.
+
+Run `npm test --workspace @taller-moto/asset-pipeline` to check the pipeline and verify the shipped outputs with no private source access.

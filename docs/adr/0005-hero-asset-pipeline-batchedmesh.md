@@ -1,29 +1,47 @@
-# 0005 — Reproducible hero asset pipeline rendered with BatchedMesh
+# 0005 — Reproducible hero asset pipeline rendered as slot-merged meshes
 
 - **Status:** Proposed
-- **Date:** 2026-11-23
+- **Date:** 2026-11-23, revised 2026-11-27
+- **Revision note:** the first version rendered the hero with one `THREE.BatchedMesh` per material. A read-only inventory of the reference export and a check of three r181 showed that this would cost hundreds of draws per pass on WebGPU and smear moving parts under TRAA, so the runtime decision below replaces it. The filename keeps the original slug so existing links still work. Plan: [2026-11-27-hero-pipeline](../plans/2026-11-27-hero-pipeline.md).
 
 ## Context
 
-The opening act needs the whole bike with individually movable pieces and the original explode animation. The reference glTF has 1,901 nodes, 1,667 meshes, 3.85 M triangles, 1,120 duplicated materials and weighs 143 MB. The current runtime `moto_completa.glb` (3.7 MB) merged everything into 7 meshes, so no single piece can move or be picked.
+The opening act needs the whole bike with individually movable pieces and the original explode animation. The reference glTF has 1,901 nodes, 1,667 meshes, 3.85 M triangles and weighs 143 MB. The current runtime `moto_completa.glb` (3.7 MB) merged everything into 7 meshes, so no single piece can move or be picked.
 
-Rendering ~1,000 separate meshes naively means ~1,000 draw calls — fine on a desktop GPU, too slow on mid-range phones.
+The inventory (kept in the private workspace) found:
+
+| Fact | Number |
+| --- | --- |
+| Parts, grouping meshes that share world motion inside each scene root | 353 (318 move, 35 static) |
+| Explode animation | translation only; 680 varying tracks, staggered over 0–10.13 s, 2–7 keys, LINEAR and CUBICSPLINE |
+| Materials | 1,120 records, all unnamed identical white PBR; 547 primitives without material |
+| Exactly duplicated geometry | < 0.3 % of triangles |
+| UVs | present on 1,658 primitives, unused by the procedural materials |
+
+Three r181's WebGPU backend encodes one `drawIndexed` per `BatchedMesh` instance (no multi-draw), so 353 parts would mean ≥ 353 draws per pass, and its velocity node reads only the object matrix, so per-instance motion produces no motion vectors.
 
 ## Decision
 
-**Pipeline** (scripts in `tools/asset-pipeline/`, inputs from the private workspace):
+**Pipeline** (scripts in `tools/asset-pipeline/`, inputs from the private workspace, `npm run assets:hero`):
 
-1. Blender (`bpy`, headless): import the reference glTF; build a part catalog (stable id, display name, system, source node names); consolidate the 1,120 materials into a small palette; decimate per part against a triangle budget while preserving silhouettes; detect identical geometry for instancing; bake the explode animation as per-part start/end transforms plus a timing curve.
-2. glTF-Transform (Node): prune, dedupe, quantize, Meshopt-compress, validate; emit `hero.glb` and a `parts.json` catalog.
-3. A manifest entry (size, SHA-256, provenance, budget report) is regenerated and committed with the asset.
+1. Sample the explode clip and group source meshes into parts by shared world motion inside each scene root; store one piecewise-linear translation path per part.
+2. Recover the material palette by registering `moto_completa.glb` (8 named materials) onto the reference and voting per mesh; uncertain meshes are listed for review and can be overridden.
+3. Simplify per primitive against the triangle budget (meshoptimizer), weld per part, strip UVs.
+4. Blender (`bpy`, headless): weighted normals and vertex AO baked per part in the assembled pose.
+5. Merge into **one mesh per material slot**; every vertex carries its part index in `_PART` (`UNSIGNED_SHORT`, never quantized). Quantize positions, normals and AO, reorder, Meshopt-compress, validate. Emit `hero.glb`, `hero-parts.json` (stable ids, Spanish names, systems, bounds, paths) and a budget report; register both outputs in the manifest.
 
-**Runtime:** load the hero into a `THREE.BatchedMesh` per material. Each part is one batch instance with its own matrix (animation, picking via instance id, per-instance color for system tinting).
+**Runtime:** each slot mesh uses its slot's physical material with a vertex function that adds the part's current offset, read from a per-part data texture, and writes the previous frame's offset into `positionPrevious`, so TRAA receives exact motion vectors. Shadows and GTAO use the displaced positions. Picking is CPU-side: part bounds shifted by the offset first, then that part's triangles. A part spanning several slots shares one part index across slot meshes.
 
-**Budgets (CI-checked):** ≤ 10 MB transferred, ≤ 600 k triangles, ≤ 60 draw calls.
+**Budgets (CI-checked from the committed outputs):** `hero.glb` + `hero-parts.json` ≤ 10,000,000 bytes; ≤ 600,000 triangles; ≤ 8 meshes; ≤ 60 draw calls per frame counting every pass.
+
+## Acceptance
+
+The status moves to Accepted when the spike (plan Task 10) shows: budgets pass; desktop High-tier frame cost ≤ 1.25 × the current `moto_completa_ao.glb` on the integrated reference GPU; `setExplode` + per-frame update ≤ 0.5 ms; load to first frame ≤ 1.5 s on desktop; Medium p75 ≤ 33 ms on a mid-range phone while scrubbing; and the owner approves the look. The relative desktop gate applies to integrated GPUs and supplements the design's 60 fps target for discrete GPUs (roadmap record, 2026-11-25).
 
 ## Consequences
 
-- Asset builds become reproducible and reviewable: a reviewer can read exactly how 143 MB became ~10 MB.
-- Per-part animation is computed on the CPU each frame (~1,000 matrix updates) — cheap, but the explode timeline must avoid allocations.
+- Asset builds become reproducible and reviewable: a reviewer can read exactly how 143 MB became under 10 MB.
+- Eight draws per pass regardless of part count; the explode costs one small texture upload per frame and no per-part matrices.
+- Materials need a vertex function (engine code we own) instead of a stock three feature; the WebGL2 fallback must be tested explicitly.
 - The part catalog becomes the single source of truth for names, systems and piece counts shown in the UI.
-- Status moves to Accepted after a spike proves load time and frame rate on a mid-range phone.
+- Per-part rotation is not supported. The source explode does not need it; a future rotating part would need a quaternion row in the texture.

@@ -1,13 +1,14 @@
-export function blenderBakeArgs(source, script, output) {
+export function blenderBakeArgs(source, script, output, { importGlb = false } = {}) {
   return [
     '--background',
     '--factory-startup',
-    source,
+    ...(importGlb ? [] : [source]),
     '--python-exit-code',
     '1',
     '--python',
     script,
     '--',
+    ...(importGlb ? ['--in', source] : []),
     '--out',
     output,
   ];

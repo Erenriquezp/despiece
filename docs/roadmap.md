@@ -7,7 +7,7 @@ From working prototype to portfolio flagship. Each phase ends with something dem
 | **0 — Foundation** ✅ | Professional repo around the existing prototype | Public/private workspace split, monorepo, layered `src/`, CI, docs, ADRs | Tests + build green in CI; no private file reachable from the repo |
 | **1a — Look-dev spike** ✅ approved; tiers and dark-part look decided (phone measurement owed) | The approved look proven in the browser | WebGPU page rendering the current bike with the new material slots, procedural micro-surface, studio lightformers, GTAO, Neutral tone mapping on the dimmed cyclorama ([design](design/visual-and-render-design.md#7-validation-look-dev-spike-first)) | Owner approves side-by-side; ≥ 60 fps desktop, ≥ 30 fps Medium tier on a mid-range phone; tuned constants recorded |
 | **1 — Engineering baseline** ✅ (CI e2e run pending) | Code a senior reviewer trusts | TypeScript (strict, incremental), ESLint + Prettier, Vitest, Playwright smoke per page, `packages/assembly-core` with storage port, save-format migrations, bundle split (Three.js in its own chunk) | Domain 100 % typed and unit-tested; e2e smoke green; lint gate in CI |
-| **2 — Hero asset pipeline** | The whole bike as movable, pickable parts | `tools/asset-pipeline/` (Blender + glTF-Transform), part catalog with systems, `hero.glb`, budget report in CI, spike on a mid-range phone | Budgets met (≤ 10 MB, ≤ 600 k tris, ≤ 60 draw calls); ADR 0005 accepted |
+| **2 — Hero asset pipeline** 🟡 spike measured on desktop, catalog curated, dark-part look chosen; phone measurement pending (deferred to the end by the owner) | The whole bike as movable, pickable parts | `tools/asset-pipeline/` (Blender + glTF-Transform), part catalog with systems, `hero.glb`, budget report in CI, spike on a mid-range phone | Budgets met (≤ 10 MB, ≤ 600 k tris, ≤ 60 draw calls); ADR 0005 accepted |
 | **3 — Experience shell** | Acts 1–2 live: opening + explore | Single-renderer SPA shell, router, scroll-driven explode, system tinting and focus, loading choreography, quality tiers, old URLs redirected | First motion ≤ 2 s desktop; hero interactive ≤ 5 s on 4G phone; 60/30 fps |
 | **4 — Missions & showroom** | Acts 3–4 complete | Existing missions migrated into acts with a shared mission framework, new *Ensamblaje final* mission, showroom with turntable and "Arrancar", photo mode, audio + haptics, reduced-motion path | Every mission completable by mouse, touch and keyboard; a11y audit passed |
 | **5 — Backend** | Full-stack proof | `apps/api` (Hono, Workers, D1): global records, share links, anonymous step analytics; shared Zod contracts; contract tests | API deployed; web degrades gracefully when offline; ADR 0006 accepted |
@@ -15,30 +15,49 @@ From working prototype to portfolio flagship. Each phase ends with something dem
 
 ## Next session — start here
 
-**State on 2026-11-25 (end of session).** `main` is green locally: Phases 0, 1a and 1 are done. Lint, format, typecheck, 74 unit tests, build and 12 Playwright smoke cases pass. The repository has **no Git remote yet**, so CI has never run (including the Chromium Playwright job).
+**State on 2026-11-27 (end of session).** Branch `feat/hero` (not yet merged into `main`) holds Phase 2 Tasks 1–8 of the [hero pipeline plan](plans/2026-11-27-hero-pipeline.md): contract, revised ADR 0005, the pipeline (`npm run assets:hero`), `hero.glb` with vertex AO, the runtime (slot meshes moved by a part offset texture, CPU picking) and the look-dev preview (`/lookdev.html?model=hero`, explode slider, click to name a part). Lint, format, typecheck, all unit tests and the build pass. The repository still has **no Git remote**, so CI has never run.
 
 **Start the session**
 
 ```bash
 npm ci
 npm run lint && npm run format:check && npm run typecheck && npm test && npm run build
-npm run dev   # http://127.0.0.1:5173/lookdev.html (?tier=high|balanced|medium|low, ?profile)
+npm run dev   # http://127.0.0.1:5173/lookdev.html?model=hero (&tier=, &explode=0–1, &profile, &backend=webgl)
 ```
 
 **Waiting on the owner**
 
-- Frame times from `lookdev.html` in the owner's own browser (which tier the auto controller settles on, p50/p75) and the first phone measurement (Medium). The automation browser cannot time rAF.
-- Publishing: create the GitHub remote and push, so CI runs. Every commit so far carries the institutional e-mail from the global Git config; changing it (and rewriting history) is the owner's call, before the first push.
+- Look review of the hero next to today's bike (comparison image in the private workspace, `lookdev-evidence/2026-11-27-hero-vs-actual.jpg`): palette, simplification, explode.
+- Frame times in the owner's own browser and on a mid-range phone at `/lookdev.html?model=hero` (auto tier, p50/p75 at rest and while scrubbing). The phone gate (Medium p75 ≤ 33 ms) decides whether ADR 0005 moves to Accepted.
+- Publishing: create the GitHub remote and push so CI runs. History was rewritten on 2026-11-27 to the owner's GitHub noreply address (set in this repository's local Git config); the pre-rewrite history is kept as a bundle in the private `archive/`.
 
-**Next: Phase 2 — hero asset pipeline (ADR 0005, status Proposed).** Plan it first and get the owner's review before touching sources. Sources are read-only and private (`../source-assets`, see the workspace `AGENTS.md`). Inventories and anything that echoes source names or paths go to `../private/`, never into the repo.
+**Next**
 
-1. Write `docs/plans/<date>-hero-pipeline.md`: spike scope, budgets (≤ 10 MB, ≤ 600 k triangles, ≤ 60 draw calls), acceptance on a mid-range phone, rollback.
-2. Inventory `../source-assets/reference-gltf/moto_ensamblaje_v04_render.gltf` headless (Blender 5.2 `--background --factory-startup`, or glTF-Transform): nodes, meshes, materials, animation channels, duplicate geometry. Write the report to `../private/`.
-3. Design the part catalog (`parts.json`): stable ids, display names in Spanish, systems, source-node mapping, explode start/end transforms. The kit manual is reference only, never redistributed.
-4. Spike: the hero as one `BatchedMesh` per material slot (the 8 slots of `material-slots.js`), per-instance matrices for the explode, picking by instance id. Measure with `lookdev.html?profile` on desktop and on the phone, then decide whether ADR 0005 moves to Accepted.
-5. Pipeline scripts in `tools/asset-pipeline/` (`npm run assets:build`), manifest and budget report, CI budget check.
+1. ✅ **Task 9 — part catalog curation** (2026-11-27): ten systems, every part named in Spanish and assigned; checked against a render coloured by system (private review in `../private/planning/hero-catalog-review/`). Open refinement: per-mesh material corrections where the palette transfer disagrees with today's bike (rear fairing graphite instead of red, fewer blue connectors); the owner accepted the palette as is, so this is polish. Mirrored left/right meshes that disagree are the cheapest systematic fix.
+   ✅ **Dark parts** (owner choice 2026-11-27, variant D of four): graphite `#565E67`, chain `#51575E`, rubber `#222428`, baked vertex AO at 25 % on those slots, rim light 2.88. Evidence in `../private/lookdev-evidence/2026-11-27-piezas-oscuras-*.jpg`.
+2. **Task 10 — decision.** With the owner's numbers and look review, accept ADR 0005 or apply the plan's fallback for the failed gate; record it here.
+3. Merge `feat/hero` into `main`, then start Phase 3 (experience shell): framing for the exploded pose, a worker for the hero build if load time needs it, production-build load measurement.
 
-**Working with Codex.** Parallel tasks work well when each brief names the paths it must not touch. Codex's Windows sandbox cannot write to `.git`, so it works in a scratch clone and Claude reviews, verifies and commits. A read-only Codex review of Claude's branches has caught real bugs.
+**Working with Codex.** Parallel tasks work well when each brief names the paths it must not touch. Codex's Windows sandbox cannot write to `.git`, so it works in a scratch clone and Claude reviews, verifies and commits. Read-only Codex reviews of plans and branches have caught real bugs every time; budget its usage, since a limit hit mid-task leaves work half done.
+
+## Record — hero spike (2026-11-27)
+
+Measured in the automation browser on the desktop reference (integrated GPU, 2560 × 1337, High tier, WebGPU), each value as the first chain of a page load:
+
+| Gate (ADR 0005) | Result | Limit |
+| --- | --- | --- |
+| `hero.glb` + `hero-parts.json` | 7.62 MB | ≤ 10 MB |
+| Triangles | 591,551 | ≤ 600,000 |
+| Draw calls per frame, all passes | 15 on High, 12 on Low | ≤ 60 |
+| GPU frame cost vs `moto_completa_ao` (44.4 ms) | 45.7 ms assembled (× 1.03), 51.8 ms at 50 % explode (× 1.17) | ≤ × 1.25 |
+| CPU per frame for the explode (`setExplode` + `update`) | 0.034 ms | ≤ 0.5 ms |
+| Hero build at load (decode 58 ms, catalog 14 ms, meshes ~120 ms) | ~0.25 s; first-frame time in the dev server is dominated by shader compilation and not comparable to the gate | ≤ 1.5 s to first frame (production build) |
+| Phone, Medium p75 while scrubbing | not measured | ≤ 33 ms |
+
+- Moving parts stay sharp under TRAA: the vertex function writes `positionPrevious`, and a test pins the generated WGSL and GLSL.
+- The WebGL2 fallback renders the hero and the explode with no errors.
+- Picking is built on the first click (~0.2 s), then ~40 ms per click with the ray through the whole bike. Hover picking in Phase 3 will need a coarser first pass or a GPU id buffer.
+- The pipeline found and works around three facts of the reference export: unnamed materials (palette recovered by registration), translation-only explode (one path per part), and cubic easing tracks (resampled within 0.1 mm).
 
 ## Record — render performance pass (2026-11-25)
 

@@ -13,7 +13,9 @@ import {
   PerspectiveCamera,
   PlaneGeometry,
   PMREMGenerator,
+  Raycaster,
   Scene,
+  Vector2,
   Vector3,
 } from 'three/webgpu';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -21,7 +23,10 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { createModelLoader } from '../engine/model-loader.js';
 import { createRenderer } from '../engine/render/renderer.js';
 import { createPostPipeline } from '../engine/render/post-pipeline.js';
-import { applySlots } from '../engine/render/physical-materials.js';
+import { applySlots, createPhysicalMaterial } from '../engine/render/physical-materials.js';
+import { createHeroModel } from '../engine/hero/hero-model.js';
+import { parseHeroCatalog } from '../domain/hero-catalog.js';
+import { writeExplodeOffsets } from '../domain/explode-path.js';
 import { slotForSourceMaterial } from '../engine/render/material-slots.js';
 import {
   STUDIO_ENVIRONMENT_INTENSITY,
@@ -31,6 +36,7 @@ import {
   createKeyLight,
   createRimLight,
   createStudioEnvironment,
+  invalidateShadows,
 } from '../engine/render/studio.js';
 import {
   createTierController,
@@ -46,6 +52,10 @@ import beforeUrl from '../../assets/runtime/moto_completa.glb?url';
 const get = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 const MEASURE_FRAMES = 120;
+// ?model=hero previews the Phase 2 hero (ADR 0005): every part movable and pickable.
+const HERO = params.get('model') === 'hero';
+// ?explode=<0–1> sets the starting explode amount (hero only), e.g. to profile a mid-explode frame.
+const START_EXPLODE = Math.min(Math.max(Number(params.get('explode')) || 0, 0), 1);
 // ?profile enables GPU timestamp queries and the one-variable profiling run.
 const PROFILE = params.has('profile');
 // ?ao=off|half|full and ?aa=traa|smaa|fxaa override the tier's post chain from the first frame.
@@ -104,12 +114,13 @@ function createBeforeScene(model, bounds, renderer) {
 }
 
 // "Después": premium scale model in the procedural studio.
-function createAfterScene(model, bounds, renderer, settings) {
+// The hero arrives with its slot materials already built (hero-model.js); applySlots would replace them.
+function createAfterScene(model, bounds, renderer, settings, { materialsReady = false } = {}) {
   const scene = new Scene();
   scene.backgroundNode = createBackdropNode();
   scene.environment = createStudioEnvironment(renderer);
   scene.environmentIntensity = STUDIO_ENVIRONMENT_INTENSITY;
-  applySlots(model, name => slotForSourceMaterial(name));
+  if (!materialsReady) applySlots(model, name => slotForSourceMaterial(name));
   model.traverse(object => {
     if (object.isMesh) object.castShadow = object.receiveShadow = true;
   });
@@ -149,6 +160,83 @@ function frameCamera(camera, orbit, bounds) {
   orbit.update();
 }
 
+async function loadHero(loader) {
+  const [gltf, json] = await Promise.all([
+    loader.loadAsync(new URL('../../assets/runtime/hero.glb', import.meta.url).href),
+    fetch(new URL('../../assets/runtime/hero-parts.json', import.meta.url)).then(response => {
+      if (!response.ok) throw new Error(`hero-parts.json: HTTP ${response.status}`);
+      return response.json();
+    }),
+  ]);
+  const catalog = parseHeroCatalog(json);
+  const hero = createHeroModel(gltf.scene, catalog, {
+    createMaterial: (slot, options) => createPhysicalMaterial(slot, options),
+    writeOffsets: (t, out) => writeExplodeOffsets(catalog, t, out),
+  });
+  // Frame the assembled bike: the meshes' own bounds already include the exploded pose.
+  const assembledBounds = new Box3();
+  for (const { bounds } of catalog.parts) {
+    assembledBounds.expandByPoint(new Vector3(bounds[0], bounds[1], bounds[2]));
+    assembledBounds.expandByPoint(new Vector3(bounds[3], bounds[4], bounds[5]));
+  }
+  hero.setExplode(START_EXPLODE);
+  return { ...hero, catalog, assembledBounds };
+}
+
+// "Antes" comes from another export with its own origin; centre it on the hero and stand it on the
+// same floor for the comparison.
+function alignToBounds(model, bounds) {
+  const own = new Box3().setFromObject(model);
+  const offset = bounds.getCenter(new Vector3()).sub(own.getCenter(new Vector3()));
+  offset.y = bounds.min.y - own.min.y;
+  model.position.add(offset);
+  model.updateMatrixWorld(true);
+}
+
+// isActive: the hero is on screen and no profiling run is using the scene.
+function setUpHeroControls({ hero, camera, canvas, rig, request, isActive }) {
+  const slider = get('explode');
+  const label = get('explode-value');
+  get('hero-controls').hidden = false;
+  document.querySelectorAll('[data-hero]').forEach(element => {
+    element.hidden = false;
+  });
+  slider.value = String(Math.round(START_EXPLODE * 100));
+  const showExplode = () => {
+    label.textContent = `${slider.value} %`;
+  };
+  showExplode();
+  slider.disabled = false;
+  slider.addEventListener('input', () => {
+    if (!isActive()) return;
+    hero.setExplode(Number(slider.value) / 100);
+    // Shadows are static (rendered on demand); moving parts need a fresh map.
+    if (rig.key) invalidateShadows(rig.key);
+    showExplode();
+    request();
+  });
+
+  // A click (not a drag) names the part under the pointer, wherever the explode has moved it.
+  const raycaster = new Raycaster();
+  const pointer = new Vector2();
+  let down = null;
+  canvas.addEventListener('pointerdown', event => {
+    down = { x: event.clientX, y: event.clientY };
+  });
+  canvas.addEventListener('pointerup', event => {
+    if (!down || !isActive() || Math.hypot(event.clientX - down.x, event.clientY - down.y) > 4) return;
+    const rect = canvas.getBoundingClientRect();
+    pointer.set(
+      ((event.clientX - rect.left) / rect.width) * 2 - 1,
+      -((event.clientY - rect.top) / rect.height) * 2 + 1,
+    );
+    raycaster.setFromCamera(pointer, camera);
+    const id = hero.pickPart(raycaster);
+    const part = id ? hero.catalog.byId.get(id) : null;
+    get('picked').textContent = part ? `${part.name} · ${hero.catalog.systems.get(part.system).name}` : '—';
+  });
+}
+
 async function main() {
   const container = get('scene');
   const forceWebGL = params.get('backend') === 'webgl';
@@ -181,8 +269,14 @@ async function main() {
 
   status('Cargando modelos…');
   const loader = createModelLoader();
-  const [after, before] = await Promise.all([loader.loadAsync(afterUrl), loader.loadAsync(beforeUrl)]);
-  const bounds = new Box3().setFromObject(after.scene);
+  const [after, before, hero] = await Promise.all([
+    HERO ? null : loader.loadAsync(afterUrl),
+    loader.loadAsync(beforeUrl),
+    HERO ? loadHero(loader) : null,
+  ]);
+  const afterModel = hero?.root ?? after.scene;
+  const bounds = hero?.assembledBounds ?? new Box3().setFromObject(afterModel);
+  if (hero) alignToBounds(before.scene, bounds);
 
   const camera = new PerspectiveCamera(38, 1, 0.01, 10);
   const orbit = new OrbitControls(camera, canvas);
@@ -190,12 +284,23 @@ async function main() {
   frameCamera(camera, orbit, bounds);
 
   const beforeScene = createBeforeScene(before.scene, bounds, renderer);
-  const rig = createAfterScene(after.scene, bounds, renderer, settingsFor(tier));
+  const rig = createAfterScene(afterModel, bounds, renderer, settingsFor(tier), { materialsReady: Boolean(hero) });
   const modelSize = bounds.getSize(new Vector3()).length();
   const pipeline = createPostPipeline(renderer, rig.scene, camera, settingsFor(tier), { modelSize });
+  // Counters cover a whole frame (shadow, scene and post passes), not only the last render call.
+  // They reset before every pipeline render, so profiled samples keep stable per-pass keys. Every
+  // hero render, including TRAA convergence and profiler frames, first uploads the part offsets so
+  // the previous-frame offsets catch up and motion vectors stay current.
+  renderer.info.autoReset = false;
+  const renderPipeline = pipeline.render;
+  pipeline.render = () => {
+    renderer.info.reset();
+    hero?.update();
+    renderPipeline();
+  };
   let mode = 'after';
   // Debug handle for tuning in the console (dev-only page).
-  window.__lookdev = { renderer, camera, orbit, rig, pipeline, request: (frames = 1) => request(frames) };
+  window.__lookdev = { renderer, camera, orbit, rig, pipeline, hero, request: (frames = 1) => request(frames) };
 
   // Render on demand: frames are requested by input, damping, measurement or TRAA convergence.
   let pending = 0;
@@ -229,11 +334,13 @@ async function main() {
     }
     last = now;
     const moving = orbit.update();
+    renderer.info.reset();
     renderer.toneMapping = mode === 'after' ? NeutralToneMapping : ACESFilmicToneMapping;
     renderer.toneMappingExposure = mode === 'after' ? 1 : 1.05;
     if (mode === 'after') pipeline.render();
     else renderer.render(beforeScene, camera);
     get('triangles').textContent = renderer.info.render.triangles.toLocaleString('es');
+    get('draw-calls').textContent = renderer.info.render.drawCalls.toLocaleString('es');
     // With ?profile every pass writes timestamp queries; drain them so the 2048-slot pool never overflows.
     if (PROFILE)
       renderer
@@ -322,7 +429,7 @@ async function main() {
   get('measure').addEventListener('click', startMeasure);
   for (const id of ['before', 'after', 'tier', 'measure']) get(id).disabled = false;
 
-  const profileControls = ['before', 'after', 'tier', 'measure', 'profile'];
+  const profileControls = ['before', 'after', 'tier', 'measure', 'profile', ...(hero ? ['explode'] : [])];
   async function profile() {
     if (profiling || mode !== 'after') return;
     profiling = true;
@@ -345,7 +452,7 @@ async function main() {
       const pixelRatio = pixelRatioFor(tier);
       const size = `${canvas.width} × ${canvas.height} px (DPR ${pixelRatio})`;
       const results = await runLookdevProfile(
-        { renderer, pipeline, rig, model: after.scene, settings, pixelRatio },
+        { renderer, pipeline, rig, model: afterModel, settings, pixelRatio },
         { onProgress: text => status(text), only: (params.get('profile') || '').split(',').filter(Boolean) },
       );
       const chain = Object.entries(CHAIN_OVERRIDES)
@@ -377,6 +484,8 @@ async function main() {
     get('profile').disabled = false;
     get('profile').addEventListener('click', profile);
   }
+
+  if (hero) setUpHeroControls({ hero, camera, canvas, rig, request, isActive: () => mode === 'after' && !profiling });
 
   get('tier').value = tier;
   resize();

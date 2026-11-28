@@ -42,11 +42,11 @@ test('all five GLBs decode through the production loader, including Meshopt', as
 
 test('runtime derivatives match the manifest without requiring private sources', async () => {
   const manifest = JSON.parse(await readFile(new URL('assets/runtime/manifest.json', root), 'utf8'));
-  assert.equal(manifest.resources.length, 10);
+  assert.equal(manifest.resources.length, 12);
   const actual = (await readdir(new URL('assets/runtime/', root))).filter(name => name !== 'manifest.json').sort();
   assert.deepEqual(actual, manifest.resources.map(item => item.file.split('/').at(-1)).sort());
   for (const item of manifest.resources) {
-    assert.match(item.file, /^assets\/runtime\/[a-z_]+\.(glb|png|webp)$/);
+    assert.match(item.file, /^assets\/runtime\/[a-z_-]+\.(glb|json|png|webp)$/);
     const bytes = await readFile(new URL(item.file, root));
     assert.equal(bytes.length, item.bytes);
     assert.equal(createHash('sha256').update(bytes).digest('hex'), item.sha256);

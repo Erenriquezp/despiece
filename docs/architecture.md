@@ -84,6 +84,6 @@ Persistence functions take a `StoragePort` as their first argument. The port exp
 ```
 
 - **One persistent renderer** across acts so the camera can fly from the opening to a mission without a page reload (ADR 0004).
-- **Hero model** rendered with `BatchedMesh`: ~1,000 animated nodes, a handful of draw calls, each piece still individually animatable and pickable (ADR 0005).
+- **Hero model** rendered as one mesh per material slot: ~350 parts moved by a per-part offset texture, eight draw calls per pass, each piece still individually animatable and pickable (ADR 0005).
 - **Quality tiers** chosen at startup (DPR, shadows, post-processing) from a short GPU probe; budgets in [vision](vision.md#success-criteria).
 - **Offline-first**: the experience never depends on the API; records sync opportunistically.

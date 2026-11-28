@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { BoxGeometry, BufferAttribute, Group, Mesh, MeshStandardMaterial } from 'three/webgpu';
 import { createPhysicalMaterial, applySlots } from '../src/engine/render/physical-materials.js';
 import { slotForSourceMaterial } from '../src/engine/render/material-slots.js';
+import { positionGeometry } from 'three/tsl';
 
 test('factory copies slot values', () => {
   const material = createPhysicalMaterial('absRed', { vertexAO: false });
@@ -53,4 +54,30 @@ test('applySlots skips AO on meshes without color attribute', () => {
   root.add(c);
   applySlots(root, name => slotForSourceMaterial(name, () => {}));
   assert.equal(c.material.color.getHexString(), 'b5121b');
+});
+
+// Collect every node reachable from `root` through three's node graph.
+const reachable = root => {
+  const seen = new Set();
+  const visit = node => {
+    if (!node || seen.has(node)) return;
+    seen.add(node);
+    for (const child of node.getChildren?.() ?? []) visit(child);
+  };
+  visit(root);
+  return seen;
+};
+
+test('micro-surface noise samples the requested surface position', () => {
+  const surfacePosition = positionGeometry.mul(1);
+  const material = createPhysicalMaterial('rubber', { vertexAO: false, surfacePosition });
+  assert.ok(reachable(material.roughnessNode).has(surfacePosition), 'roughness');
+  assert.ok(reachable(material.normalNode).has(surfacePosition), 'rubber grain');
+  assert.ok(!reachable(createPhysicalMaterial('rubber', { vertexAO: false }).roughnessNode).has(surfacePosition));
+});
+
+test('vertex AO is blended towards 1 by the slot AO strength', () => {
+  const values = node => [...reachable(node)].map(n => n.value);
+  assert.ok(values(createPhysicalMaterial('absBlack', { vertexAO: true }).aoNode).includes(0.25));
+  assert.ok(!values(createPhysicalMaterial('absRed', { vertexAO: true }).aoNode).includes(0.25));
 });

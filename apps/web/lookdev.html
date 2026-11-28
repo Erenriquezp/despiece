@@ -24,10 +24,17 @@
         <option value="low">Baja</option>
       </select>
     </label>
+    <div id="hero-controls" class="hero-controls" hidden>
+      <label class="field" for="explode">Explosión <output id="explode-value" for="explode">0 %</output></label>
+      <input id="explode" type="range" min="0" max="100" step="1" value="0" disabled>
+      <p class="hint">Haz clic en una pieza para ver su nombre.</p>
+    </div>
     <dl class="stats">
       <dt>Motor gráfico</dt><dd id="backend">—</dd>
       <dt>Fotograma p50 / p75</dt><dd id="timing">—</dd>
       <dt>Triángulos</dt><dd id="triangles">—</dd>
+      <dt>Llamadas de dibujo</dt><dd id="draw-calls">—</dd>
+      <dt data-hero hidden>Pieza</dt><dd id="picked" data-hero hidden aria-live="polite">—</dd>
     </dl>
     <button id="measure" class="secondary" type="button" disabled>Medir de nuevo</button>
     <button id="profile" class="secondary" type="button" hidden disabled>Perfilar GPU</button>

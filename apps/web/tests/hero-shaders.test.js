@@ -1,0 +1,70 @@
+// Shader contract for the hero offset node, generated in Node for both backends of three 0.181.2
+// (pinned exactly). The renderer stubs below stand in for a GPU device; they are tied to that version
+// and must be revisited on upgrade. GPU execution itself is checked in the browser (lookdev ?model=hero).
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  AmbientLight,
+  BufferAttribute,
+  BufferGeometry,
+  Mesh,
+  PerspectiveCamera,
+  RenderTarget,
+  Scene,
+  WebGPURenderer,
+} from 'three/webgpu';
+import { mrt, output, positionGeometry, velocity } from 'three/tsl';
+import { createPartOffsets } from '../src/engine/hero/part-offsets.js';
+import { createPhysicalMaterial } from '../src/engine/render/physical-materials.js';
+
+function buildShaders({ forceWebGL }) {
+  const offsets = createPartOffsets(1025); // two texture rows: exercises the div/mod texel path
+  const geometry = new BufferGeometry();
+  geometry.setAttribute('position', new BufferAttribute(new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]), 3));
+  geometry.setAttribute('normal', new BufferAttribute(new Float32Array([0, 0, 1, 0, 0, 1, 0, 0, 1]), 3));
+  geometry.setAttribute('_part', new BufferAttribute(new Uint32Array([1024, 1024, 1024]), 1));
+  const scene = new Scene();
+  scene.add(new AmbientLight(0xffffff, 1));
+  const target = new RenderTarget(1, 1, { count: 2 });
+  target.textures[0].name = 'output';
+  target.textures[1].name = 'velocity';
+
+  const renderer = new WebGPURenderer({ forceWebGL, canvas: {} });
+  renderer.backend.extensions = { has: () => false };
+  renderer.backend.utils = { getTextureSampleData: () => ({ primarySamples: 1 }) };
+  renderer.hasFeature = () => false;
+  renderer.setRenderTarget(target);
+  renderer.setMRT(mrt({ output, velocity }));
+
+  const material = createPhysicalMaterial('absRed', { vertexAO: false, surfacePosition: positionGeometry });
+  material.positionNode = offsets.positionFn;
+  const builder = renderer.backend.createNodeBuilder(new Mesh(geometry, material), renderer);
+  builder.scene = scene;
+  builder.camera = new PerspectiveCamera();
+  builder.context.material = material;
+  builder.lightsNode = renderer.lighting.createNode(scene.children);
+  builder.build();
+  return { vertex: builder.vertexShader, fragment: builder.fragmentShader };
+}
+
+test('WGSL: unsigned part ids, integer texel loads and a previous position for velocity', () => {
+  const { vertex, fragment } = buildShaders({ forceWebGL: false });
+  assert.match(vertex, /_part\s*:\s*u32/);
+  assert.match(vertex, /textureLoad\(/);
+  assert.match(
+    vertex,
+    /positionPrevious = \( position \+ \w+\.xyz \)/,
+    'previous position = geometry + previous offset',
+  );
+  assert.match(vertex, /positionLocal = \( position \+ \w+\.xyz \)/, 'position = geometry + current offset');
+  assert.match(fragment, /positionPrevious/, 'the velocity output reads it');
+});
+
+test('GLSL (WebGL2 fallback): unsigned part ids, texelFetch and a previous position for velocity', () => {
+  const { vertex, fragment } = buildShaders({ forceWebGL: true });
+  assert.match(vertex, /in\s+uint\s+_part/);
+  assert.match(vertex, /texelFetch\(/);
+  assert.match(vertex, /positionPrevious = \( position \+ \w+\.xyz \)/);
+  assert.match(vertex, /positionLocal = \( position \+ \w+\.xyz \)/);
+  assert.match(fragment, /positionPrevious/);
+});
