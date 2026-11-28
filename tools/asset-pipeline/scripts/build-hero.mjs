@@ -11,6 +11,7 @@ import { upsertManifest } from './manifest.mjs';
 import { simplifyParts, TRIANGLE_BUDGET } from './hero/allocate-triangles.mjs';
 import { groupParts } from './hero/group-parts.mjs';
 import { defaultPartId, mergeSlots, writeIntermediate } from './hero/merge-slots.mjs';
+import { applySlotOverrides } from './hero/slot-overrides.mjs';
 import { heroIO, pack } from './hero/pack.mjs';
 import { recoverPalette } from './hero/transfer-slots.mjs';
 import { GLB_LIMIT, measureGeometry, validateHero } from './hero/validate-hero.mjs';
@@ -186,7 +187,7 @@ export async function buildHero({
     const allocation = await simplifyParts(parts, TRIANGLE_BUDGET);
     const intermediate = path.join(work, 'intermediate.glb');
     const baked = path.join(work, 'baked.glb');
-    await writeIntermediate(parts, slotsByMesh, intermediate);
+    await writeIntermediate(parts, applySlotOverrides(grouped, slotsByMesh, overrides, defaultPartId), intermediate);
     // Blender drops the few degenerate triangles simplification leaves; the bake reports how many.
     const bakeReport = { droppedDegenerate: 0, ...(await bake(intermediate, baked)) };
     const packed = await pack(mergeSlots(await io.read(baked)));
