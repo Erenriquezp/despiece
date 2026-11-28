@@ -79,10 +79,10 @@ All materials are `MeshPhysicalNodeMaterial` (TSL). Parts are mapped from the re
 | ABS light grey (beams) | `#A7AEB5` | 0 | 0.42 | — |
 | ABS dark grey (frame, "gris medio") | `#6E747C` | 0 | 0.45 | — |
 | ABS blue (pins) | `#1F3F8F` | 0 | 0.38 | — |
-| ABS black (rims) | `#2E3339` | 0 | 0.34 | — |
-| Rubber (tyres) | `#141517` | 0 | 0.86 | sheen 0.35 (soft rim), no clearcoat |
+| ABS black (rims) | `#565E67` | 0 | 0.34 | vertex AO at 25 % |
+| Rubber (tyres) | `#222428` | 0 | 0.86 | sheen 0.35 (soft rim), no clearcoat, vertex AO at 25 % |
 | Steel (axles, springs) | `#8C939B` | 1 | 0.32 | anisotropy 0.3 only on meshes with UVs (tangents); none on the current kit meshes |
-| Chain | `#2A2D31` | 0.9 | 0.45 | — |
+| Chain | `#51575E` | 0.9 | 0.45 | vertex AO at 25 % |
 
 Tuned in the look-dev spike (§7): dark grey raised from `#3D4349` to `#6E747C` because the source "gris medio" (linear ≈ 0.18) made the frame read as black; micro-surface noise frequency 300 per metre for plastics and rubber, 400 for metals (≈ 3 mm features on a 0.34 m model); studio environment intensity 1.4.
 
@@ -163,6 +163,7 @@ Before building the full pipeline, a throwaway spike renders the existing `moto_
 - GTAO reach is scale-aware: 6 % of the model size (≈ 2.5 cm), instead of the 0.25-unit default that darkened half the bike.
 - Issues found and fixed during tuning: transparent shadow catchers wrote depth (dark ring through GTAO); disposing the previous post chain before the new one rendered left meshes undrawn on tier change; steel anisotropy requested tangents from missing UVs.
 - **Owner review (2026-11-23):** look approved as a clear improvement and the branch merged. Follow-ups: black parts do not read well against each other (tyres, rims, swingarm merge into one dark mass), and small details need refinement.
+- **Owner review (2026-11-27), dark parts on the 353-part hero (variant D of four):** still too dark, with little separation between small black pieces. Dark slots lifted (graphite `#565E67`, chain `#51575E`, rubber `#222428`), baked vertex AO kept at 25 % on them (`aoStrength`), rim light 1.6 → 2.88. Evidence in the private workspace.
 - **Owner review (2026-11-25), dark parts:** chose variant C of three renders — ABS black lifted to graphite `#2E3339` with roughness 0.34, tyre sheen 0.2 → 0.35, and the cool rim light. Evidence kept in the private workspace.
 - **Owner measurements, desktop reference (owner's browser, WebGPU):** High p50 33.8 ms / p75 50.1 ms; Medium 49.8 ms (single figure reported). **Targets not met** (High p75 ≤ 16.7 ms). Mid-range phone: not measured yet. The Medium figure being no better than High suggests the cost is not in the AO/AA tier differences — see the performance pass in the [roadmap](../roadmap.md#next-session--start-here).
 - The automation browser used during development throttles requestAnimationFrame to ~1.3 fps, so all frame-time numbers must come from the owner's browser.
