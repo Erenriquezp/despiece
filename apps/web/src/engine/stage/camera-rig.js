@@ -12,6 +12,7 @@ export function createCameraRig(camera, { halfLife = 0.12 } = {}) {
   const lookAt = new Vector3();
   let currentHalfLife = halfLife;
   let orbitSpeed = 0;
+  let released = false;
 
   const goalValue = index => (index < 3 ? goal.position.getComponent(index) : goal.target.getComponent(index - 3));
 
@@ -23,7 +24,14 @@ export function createCameraRig(camera, { halfLife = 0.12 } = {}) {
 
   return {
     /** @param {{ position: number[], target: number[] }} view */
-    setView(view, { immediate = false, halfLife: viewHalfLife = halfLife } = {}) {
+    setView(view, { immediate = false, halfLife: viewHalfLife = halfLife, from } = {}) {
+      released = false;
+      // Resume from where something else (orbit controls) left the camera, so the flight does not jump.
+      if (from)
+        [...from.position, ...from.target].forEach((value, index) => {
+          springs[index].value = value;
+          springs[index].velocity = 0;
+        });
       goal.position.fromArray(view.position);
       goal.target.fromArray(view.target);
       currentHalfLife = viewHalfLife;
@@ -38,8 +46,13 @@ export function createCameraRig(camera, { halfLife = 0.12 } = {}) {
     orbit(radiansPerSecond) {
       orbitSpeed = radiansPerSecond;
     },
+    /** Stop writing to the camera until the next setView (another controller owns it). */
+    release() {
+      released = true;
+    },
     /** @returns {boolean} true while the camera is still moving */
     update(dt) {
+      if (released) return false;
       if (orbitSpeed) {
         // Rotate the goal and the springs' current state alike about the vertical axis through the
         // goal target: the orbit composes with any flight still in progress instead of snapping it.

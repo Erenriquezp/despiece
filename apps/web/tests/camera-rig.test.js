@@ -58,3 +58,26 @@ test('orbiting keeps reporting motion so frames keep coming', () => {
   rig.orbit(0.2);
   assert.equal(rig.update(1 / 60), true);
 });
+
+test('release hands the camera over (e.g. to orbit controls) and stops writing to it', () => {
+  const camera = new PerspectiveCamera();
+  const rig = createCameraRig(camera);
+  rig.setView(VIEW, { immediate: true });
+  rig.release();
+  camera.position.set(5, 5, 5);
+  assert.equal(rig.update(1 / 60), false);
+  assert.deepEqual(camera.position.toArray(), [5, 5, 5]);
+});
+
+test('a flight can start from wherever the camera was left, without a jump', () => {
+  const camera = new PerspectiveCamera();
+  const rig = createCameraRig(camera);
+  rig.setView(VIEW, { immediate: true });
+  rig.release();
+  camera.position.set(2, 1, 2);
+  rig.setView({ position: [0, 0.2, 1.5], target: [0, 0.1, 0] }, { from: { position: [2, 1, 2], target: [0, 0, 0] } });
+  rig.update(1 / 60);
+  assert.ok(camera.position.distanceTo(new Vector3(2, 1, 2)) < 0.2, 'starts next to where it was');
+  step(rig, 300);
+  assert.ok(camera.position.distanceTo(new Vector3(0, 0.2, 1.5)) < 1e-4, 'and arrives');
+});

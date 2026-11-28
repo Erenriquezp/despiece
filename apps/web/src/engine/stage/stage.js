@@ -15,6 +15,8 @@ const MAX_DT = 0.1; // seconds; a tab coming back from the background must not t
  */
 export async function createStage({ container, canvasLabel, forceWebGL = false, tier: forcedTier = null }) {
   const { renderer, backend } = await createRenderer({ canvas: undefined, forceWebGL });
+  // Counters cover a whole frame (shadow, scene and post passes): the story shows them live.
+  renderer.info.autoReset = false;
   const canvas = renderer.domElement;
   canvas.setAttribute('aria-label', canvasLabel);
   canvas.setAttribute('role', 'img');
@@ -57,6 +59,7 @@ export async function createStage({ container, canvasLabel, forceWebGL = false, 
     let wants = false;
     for (const callback of frameCallbacks) if (callback(dt)) wants = true;
     if (rig.update(dt)) wants = true;
+    renderer.info.reset();
     pipeline?.render();
     const convergence = pipeline?.convergenceFrames ?? 0;
     pending = wants ? 1 + convergence : pending - 1;
