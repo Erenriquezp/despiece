@@ -30,21 +30,31 @@ function collectTriangles(geometries, partCount) {
   });
 }
 
-function partBounds(slots, partCount) {
-  const bounds = Array.from({ length: partCount }, () => new Box3());
-  const point = new Vector3();
-  for (const { positions, lists } of slots) {
-    lists.forEach((list, part) => {
-      if (!list) return;
-      for (const vertex of list) bounds[part].expandByPoint(point.fromArray(positions, vertex * 3));
-    });
+// One pass over the vertices (not the triangles, which visit each vertex several times).
+function partBounds(geometries, partCount) {
+  const extents = new Float64Array(partCount * 6);
+  for (let part = 0; part < partCount; part++)
+    extents.fill(Infinity, part * 6, part * 6 + 3).fill(-Infinity, part * 6 + 3, part * 6 + 6);
+  for (const geometry of geometries) {
+    const positions = geometry.attributes.position.array;
+    const ids = geometry.attributes._part.array;
+    for (let vertex = 0; vertex < ids.length; vertex++) {
+      const o = ids[vertex] * 6;
+      for (let axis = 0; axis < 3; axis++) {
+        const value = positions[vertex * 3 + axis];
+        if (value < extents[o + axis]) extents[o + axis] = value;
+        if (value > extents[o + 3 + axis]) extents[o + 3 + axis] = value;
+      }
+    }
   }
-  return bounds;
+  return Array.from({ length: partCount }, (_, part) =>
+    new Box3().set(new Vector3().fromArray(extents, part * 6), new Vector3().fromArray(extents, part * 6 + 3)),
+  );
 }
 
 export function createPartPicker(geometries, partCount) {
   let slots = collectTriangles(geometries, partCount);
-  let bounds = partBounds(slots, partCount);
+  let bounds = partBounds(geometries, partCount);
   const local = new Ray();
   const a = new Vector3();
   const b = new Vector3();
