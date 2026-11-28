@@ -167,10 +167,30 @@ test('dispose releases textures, materials and geometries', async () => {
   const track = (object, label) => object.addEventListener('dispose', () => disposed.push(label));
   track(hero.partOffsets.current, 'current');
   track(hero.partOffsets.previous, 'previous');
+  track(hero.tints.texture, 'tints');
   hero.root.children.forEach((mesh, i) => {
     track(mesh.geometry, `geometry${i}`);
     track(mesh.material, `material${i}`);
   });
   hero.dispose();
-  assert.deepEqual(disposed.sort(), ['current', 'geometry0', 'geometry1', 'material0', 'material1', 'previous']);
+  assert.deepEqual(disposed.sort(), [
+    'current',
+    'geometry0',
+    'geometry1',
+    'material0',
+    'material1',
+    'previous',
+    'tints',
+  ]);
+});
+
+test('tints are set per part, uploaded on update and shared by every slot material', async () => {
+  const { hero } = await createHero();
+  hero.tints.set(2, 1, 0, 0, 0.5);
+  hero.update();
+  assert.deepEqual([...hero.tints.texture.image.data.slice(8, 12)], [1, 0, 0, 0.5]);
+  assert.deepEqual([...hero.tints.texture.image.data.slice(0, 4)], [0, 0, 0, 0], 'untinted parts keep amount 0');
+  const [red, steel] = hero.root.children;
+  assert.ok(red.material.colorNode, 'slot colour goes through the tint');
+  assert.equal(red.material.colorNode, steel.material.colorNode);
 });

@@ -15,6 +15,8 @@ import {
 } from 'three/webgpu';
 import { mrt, output, positionGeometry, velocity } from 'three/tsl';
 import { createPartOffsets } from '../src/engine/hero/part-offsets.js';
+import { createPartTints } from '../src/engine/hero/part-tints.js';
+import { materialColor } from 'three/tsl';
 import { createPhysicalMaterial } from '../src/engine/render/physical-materials.js';
 
 function buildShaders({ forceWebGL }) {
@@ -38,6 +40,7 @@ function buildShaders({ forceWebGL }) {
 
   const material = createPhysicalMaterial('absRed', { vertexAO: false, surfacePosition: positionGeometry });
   material.positionNode = offsets.positionFn;
+  material.colorNode = createPartTints(1025).colorNode(materialColor);
   const builder = renderer.backend.createNodeBuilder(new Mesh(geometry, material), renderer);
   builder.scene = scene;
   builder.camera = new PerspectiveCamera();
@@ -67,4 +70,18 @@ test('GLSL (WebGL2 fallback): unsigned part ids, texelFetch and a previous posit
   assert.match(vertex, /positionPrevious = \( position \+ \w+\.xyz \)/);
   assert.match(vertex, /positionLocal = \( position \+ \w+\.xyz \)/);
   assert.match(fragment, /positionPrevious/);
+});
+
+// Tints are read per vertex (constant per part) and passed on as a vec4 varying, so the fragment
+// stage never needs the integer part id, which would require flat interpolation.
+test('part tints are read in the vertex stage and mixed into the colour in the fragment stage', () => {
+  for (const [forceWebGL, load] of [
+    [false, /textureLoad\(/g],
+    [true, /texelFetch\(/g],
+  ]) {
+    const { vertex, fragment } = buildShaders({ forceWebGL });
+    assert.equal(vertex.match(load).length, 3, 'offsets now, offsets before, tint');
+    assert.doesNotMatch(fragment, load);
+    assert.match(fragment, /mix\(/);
+  }
 });
