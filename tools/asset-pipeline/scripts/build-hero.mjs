@@ -1,3 +1,4 @@
+import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
 import { copyFile, mkdir, mkdtemp, open, readFile, rename, rm, writeFile } from 'node:fs/promises';
@@ -5,6 +6,7 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { format, resolveConfig } from 'prettier';
+import { blenderBakeArgs } from './blender-args.mjs';
 import { upsertManifest } from './manifest.mjs';
 import { simplifyParts, TRIANGLE_BUDGET } from './hero/allocate-triangles.mjs';
 import { groupParts } from './hero/group-parts.mjs';
@@ -18,6 +20,35 @@ const runtime = 'assets/runtime';
 const clipSeconds = 10.1333;
 const origin = 'private workspace: reference export (hero asset pipeline)';
 const require = createRequire(import.meta.url);
+const bakeScript = fileURLToPath(new URL('../blender/bake_hero_ao.py', import.meta.url));
+
+function bakeHeroAO(input, output) {
+  const blender = process.env.BLENDER_BIN ?? 'C:/Program Files/Blender Foundation/Blender 5.2/blender.exe';
+  const {
+    stdout: log,
+    stderr,
+    error,
+    status,
+    signal,
+  } = spawnSync(blender, blenderBakeArgs(input, bakeScript, output, { importGlb: true }), {
+    encoding: 'utf8',
+    maxBuffer: 64 * 1024 * 1024,
+  });
+  if (error || status !== 0) {
+    const reason = error?.message ?? (signal ? `signal ${signal}` : `exit code ${status}`);
+    const details = [log, stderr].filter(Boolean).join('\n').trim().slice(-4000);
+    throw Object.assign(new Error(`Blender bake failed (${reason})${details ? `:\n${details}` : '.'}`), {
+      exitCode: status || 1,
+    });
+  }
+  const report = log
+    .split('\n')
+    .find(line => line.startsWith('{"objects"'))
+    ?.trim();
+  if (!report) throw new Error(`Blender bake failed:\n${log.slice(-4000)}`);
+  console.log('blender:', report);
+  return JSON.parse(report);
+}
 
 async function hashSource(file) {
   const hash = createHash('sha256');
@@ -101,6 +132,7 @@ export async function buildHero({
   sourceAssets = process.env.TALLER_SOURCE_ASSETS ?? path.resolve(root, '..', 'source-assets'),
   acceptNewSource = false,
   maxGlbBytes = GLB_LIMIT,
+  bake = bakeHeroAO,
 } = {}) {
   const web = path.join(root, 'apps', 'web');
   const reportFile = path.join(root, 'tools', 'asset-pipeline', 'reports', 'hero.json');
@@ -153,8 +185,11 @@ export async function buildHero({
     ).length;
     const allocation = await simplifyParts(parts, TRIANGLE_BUDGET);
     const intermediate = path.join(work, 'intermediate.glb');
+    const baked = path.join(work, 'baked.glb');
     await writeIntermediate(parts, slotsByMesh, intermediate);
-    const packed = await pack(mergeSlots(await io.read(intermediate)));
+    // Blender drops the few degenerate triangles simplification leaves; the bake reports how many.
+    const bakeReport = { droppedDegenerate: 0, ...(await bake(intermediate, baked)) };
+    const packed = await pack(mergeSlots(await io.read(baked)));
     const glbFile = path.join(stagedRuntime, 'hero.glb');
     const jsonFile = path.join(stagedRuntime, 'hero-parts.json');
     const stagedReport = path.join(work, 'hero.json');
@@ -179,8 +214,8 @@ export async function buildHero({
     };
     const json = Buffer.from(`${JSON.stringify(catalog)}\n`);
     const validated = await validateHero(glb, json, io, geometry);
-    if (geometry.triangles !== allocation.achieved)
-      throw new Error('Packed hero triangle count differs from the simplification report.');
+    if (geometry.triangles !== allocation.achieved - bakeReport.droppedDegenerate)
+      throw new Error('Packed hero triangle count differs from the simplification and bake reports.');
     const tools = [
       '@gltf-transform/core',
       '@gltf-transform/extensions',
@@ -201,7 +236,9 @@ export async function buildHero({
       triangles: {
         source: totalTriangles,
         target: TRIANGLE_BUDGET,
-        achieved: allocation.achieved,
+        achieved: geometry.triangles,
+        simplified: allocation.achieved,
+        droppedDegenerate: bakeReport.droppedDegenerate,
         buckets: allocation.buckets,
         slots: Object.fromEntries(
           Object.entries(sourceBySlot).map(([slot, count]) => [
@@ -263,6 +300,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     );
   } catch (error) {
     console.error(error.message);
-    process.exitCode = 1;
+    process.exitCode = error.exitCode ?? 1;
   }
 }

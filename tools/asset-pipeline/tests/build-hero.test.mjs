@@ -1,15 +1,25 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import test from 'node:test';
 import { Document, NodeIO } from '@gltf-transform/core';
 import { buildHero } from '../scripts/build-hero.mjs';
-import { addTriangle } from './hero-fixtures.mjs';
+import { addTriangle, addVertexAO } from './hero-fixtures.mjs';
 
 const entry = new URL('../scripts/build-hero.mjs', import.meta.url).href;
+const fixturesModule = new URL('./hero-fixtures.mjs', import.meta.url).href;
+
+async function fakeBake(input, output) {
+  const io = new NodeIO();
+  const document = await io.read(input);
+  for (const mesh of document.getRoot().listMeshes()) {
+    for (const primitive of mesh.listPrimitives()) addVertexAO(document, primitive);
+  }
+  await io.write(output, document);
+}
 
 async function fixtures(t) {
   const root = await mkdtemp(join(tmpdir(), 'taller-hero-test-'));
@@ -63,7 +73,11 @@ for (const [label, reason] of [
       [
         '--input-type=module',
         '-e',
-        `import { buildHero } from ${JSON.stringify(entry)}; await buildHero(${JSON.stringify(options)});`,
+        `import { buildHero } from ${JSON.stringify(entry)};
+        import { addVertexAO } from ${JSON.stringify(fixturesModule)};
+        import { NodeIO } from '@gltf-transform/core';
+        ${fakeBake}
+        await buildHero({ ...${JSON.stringify(options)}, bake: fakeBake });`,
       ],
       { encoding: 'utf8' },
     );
@@ -73,11 +87,34 @@ for (const [label, reason] of [
   });
 }
 
+test('reports Blender failure and exits nonzero without publishing hero files', async t => {
+  const context = await fixtures(t);
+  await rm(context.report);
+  await writeModels(context);
+  const outputs = context.outputs.filter(file => file !== context.report);
+  const before = await Promise.all(outputs.map(file => readFile(file)));
+  const options = { root: context.root, sourceAssets: context.sourceAssets };
+  const { status, stderr } = spawnSync(
+    process.execPath,
+    [
+      '--input-type=module',
+      '-e',
+      `import { buildHero } from ${JSON.stringify(entry)}; await buildHero(${JSON.stringify(options)});`,
+    ],
+    { encoding: 'utf8', env: { ...process.env, BLENDER_BIN: process.execPath } },
+  );
+  assert.ok(status > 0, stderr);
+  assert.match(stderr, /Blender bake failed \(exit code 9\)/);
+  assert.match(stderr, /bad option: --background/);
+  assert.deepEqual(await Promise.all(outputs.map(file => readFile(file))), before);
+  assert.deepEqual((await readdir(context.root)).sort(), ['apps', 'sources', 'tools']);
+});
+
 test('records a first source hash and replaces it only when accepting a new export', async t => {
   const context = await fixtures(t);
   await rm(context.report);
   await writeModels(context);
-  const first = await buildHero(context);
+  const first = await buildHero({ ...context, bake: fakeBake });
   assert.equal(
     first.sourceSha256,
     createHash('sha256')
@@ -89,7 +126,24 @@ test('records a first source hash and replaces it only when accepting a new expo
   const document = await io.read(context.source);
   document.getRoot().listNodes()[0].setName('Renamed source node');
   await writeFile(context.source, await io.writeBinary(document));
-  const second = await buildHero({ ...context, acceptNewSource: true });
+  const second = await buildHero({ ...context, bake: fakeBake, acceptNewSource: true });
   assert.notEqual(second.sourceSha256, first.sourceSha256);
   assert.equal(JSON.parse(await readFile(context.report)).sourceSha256, second.sourceSha256);
+});
+
+test('the shipped triangle count must match simplification minus what the bake dropped', async t => {
+  const context = await fixtures(t);
+  await rm(context.report);
+  await writeModels(context);
+  const built = await buildHero({ ...context, bake: fakeBake });
+  const report = JSON.parse(await readFile(context.report));
+  assert.equal(report.triangles.droppedDegenerate, 0);
+  assert.equal(report.triangles.achieved, report.triangles.simplified);
+  assert.equal(built.triangles.achieved, report.triangles.achieved);
+
+  // A bake that claims to have dropped a triangle it kept is caught before anything is published.
+  const before = await readFile(join(context.runtime, 'hero.glb'));
+  const lying = async (input, output) => ({ ...(await fakeBake(input, output)), droppedDegenerate: 1 });
+  await assert.rejects(buildHero({ ...context, bake: lying }), /differs from the simplification and bake reports/);
+  assert.deepEqual(await readFile(join(context.runtime, 'hero.glb')), before);
 });

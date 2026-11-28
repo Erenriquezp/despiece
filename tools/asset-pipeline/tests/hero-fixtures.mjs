@@ -10,3 +10,15 @@ export function addTriangle(document, scene, buffer, name, x = 0) {
   scene.addChild(document.createNode(name).setMesh(mesh));
   return primitive;
 }
+
+export function addVertexAO(document, primitive, red = [64, 128, 255]) {
+  return primitive.setAttribute(
+    'COLOR_0',
+    document
+      .createAccessor()
+      .setBuffer(primitive.getAttribute('POSITION').getBuffer())
+      .setType('VEC4')
+      .setArray(Uint8Array.from(red.flatMap(value => [value, value, value, 255])))
+      .setNormalized(true),
+  );
+}

@@ -80,6 +80,7 @@ function combine(document, buffer, entries, withPart) {
     const sourcePositions = primitive.getAttribute('POSITION');
     const sourceNormals = primitive.getAttribute('NORMAL');
     const sourceColors = primitive.getAttribute('COLOR_0');
+    if (withPart && !sourceColors) throw new Error('Missing COLOR_0 in baked hero geometry.');
     if (sourceColors?.getType() !== colorType) throw new Error('Inconsistent COLOR_0 layout in hero geometry.');
     const normal = normalTransform(matrix, point);
     const count = sourcePositions.getCount();

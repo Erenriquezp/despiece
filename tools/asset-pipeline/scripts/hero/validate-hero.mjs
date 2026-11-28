@@ -8,7 +8,7 @@ import { SLOT_IDS } from './transfer-slots.mjs';
 
 export const GLB_LIMIT = 9_000_000;
 export const COMBINED_LIMIT = 10_000_000;
-export const HERO_VERTEX_ATTRIBUTES = ['NORMAL', 'POSITION', '_PART'];
+export const HERO_VERTEX_ATTRIBUTES = ['COLOR_0', 'NORMAL', 'POSITION', '_PART'];
 const PRIVATE_METADATA = /Objeto_|[A-Za-z]:[\\/]|Lego/i;
 const schema = JSON.parse(readFileSync(new URL('../../hero/hero-parts.schema.json', import.meta.url), 'utf8'));
 const schemaCheck = new Ajv2020({ strictTuples: false }).compile(schema);
@@ -71,11 +71,15 @@ export function measureGeometry(document, partCount) {
     const parts = primitive.getAttribute('_PART');
     const positions = primitive.getAttribute('POSITION');
     const normals = primitive.getAttribute('NORMAL');
+    const ao = primitive.getAttribute('COLOR_0');
     if (parts.getType() !== 'SCALAR' || parts.getComponentType() !== 5123 || parts.getNormalized()) {
       throw new Error(`Invalid _PART encoding for ${slot}.`);
     }
     if (positions.getComponentType() === 5126 || normals.getComponentType() === 5126) {
       throw new Error(`Hero positions and normals must be quantized for ${slot}.`);
+    }
+    if (ao.getComponentType() !== 5121 || !ao.getNormalized()) {
+      throw new Error(`Hero COLOR_0 must use normalized unsigned bytes for ${slot}.`);
     }
     const partIds = parts.getArray();
     for (let i = 0; i < partIds.length; i++) {

@@ -8,15 +8,17 @@ Design reference: docs/design/visual-and-render-design.md §4.2 and §6.
 import argparse
 import json
 import sys
+from pathlib import Path
 
 import bpy
 from mathutils import Vector
 
+# Blender's --python does not add the script directory to the import path.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.dont_write_bytecode = True
+from ao_settings import AO_DISTANCE, AO_SAMPLES
+
 AO_ATTRIBUTE = "ao"
-AO_SAMPLES = 64
-# The model is in metres and the bike is ~0.34 m long: occlusion only looks within 3 cm,
-# which reads as contact shadows between parts instead of a global darkening.
-AO_DISTANCE = 0.03
 BEVEL_OBJECTS = {"paneles"}
 BEVEL_WIDTH_RATIO = 0.0015  # of the object's bounding-box diagonal
 BEVEL_ANGLE_DEGREES = 30.0

@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { heroIO } from '../scripts/hero/pack.mjs';
-import { HERO_VERTEX_ATTRIBUTES, validateCatalog, validateHero } from '../scripts/hero/validate-hero.mjs';
+import { validateCatalog, validateHero } from '../scripts/hero/validate-hero.mjs';
 
 const web = new URL('../../../apps/web/', import.meta.url);
 const read = file => readFile(new URL(file, web));
@@ -18,11 +18,8 @@ test('shipped hero passes catalog, geometry, privacy, validator and manifest gat
   );
   const io = await heroIO();
   const catalog = JSON.parse(json);
-  const { triangles, meshCount } = await validateHero(glb, json, io);
   assert.ok(glb.length <= 9_000_000);
   assert.ok(glb.length + json.length <= 10_000_000);
-  assert.ok(triangles <= 600_000);
-  assert.ok(meshCount <= 8);
   assert.doesNotMatch(json.toString(), /Objeto_|[A-Za-z]:[\\/]|Lego/i);
   const { json: metadata } = await io.binaryToJSON(glb);
   assert.doesNotMatch(JSON.stringify(metadata), /Objeto_|[A-Za-z]:[\\/]|Lego/i);
@@ -31,7 +28,10 @@ test('shipped hero passes catalog, geometry, privacy, validator and manifest gat
   for (const mesh of document.getRoot().listMeshes()) {
     assert.ok(catalog.slots.includes(mesh.getExtras().slot));
     const [primitive] = mesh.listPrimitives();
-    assert.deepEqual(primitive.listSemantics().sort(), HERO_VERTEX_ATTRIBUTES);
+    assert.deepEqual(primitive.listSemantics().sort(), ['COLOR_0', 'NORMAL', 'POSITION', '_PART']);
+    const ao = primitive.getAttribute('COLOR_0');
+    assert.equal(ao.getComponentType(), 5121);
+    assert.equal(ao.getNormalized(), true);
     const parts = primitive.getAttribute('_PART');
     assert.equal(parts.getComponentType(), 5123);
     assert.equal(parts.getNormalized(), false);
@@ -41,6 +41,9 @@ test('shipped hero passes catalog, geometry, privacy, validator and manifest gat
     for (let i = 0; i < indices.length; i += 3) used.add(parts.getScalar(indices[i]));
   }
   assert.equal(used.size, catalog.parts.length);
+  const { triangles, meshCount } = await validateHero(glb, json, io);
+  assert.ok(triangles <= 600_000);
+  assert.ok(meshCount <= 8);
   for (const [name, bytes] of [
     ['hero.glb', glb],
     ['hero-parts.json', json],
