@@ -15,6 +15,18 @@
       "sha256": "54d422dcb6c8aa626f30a508d772cbb73b283c97b41331aeb04a8da15eb1dfc6"
     },
     {
+      "file": "assets/runtime/hero-poster-landscape.webp",
+      "origin": "rendered from the experience shell (tools/asset-pipeline/scripts/build-poster.mjs)",
+      "bytes": 32470,
+      "sha256": "55cb95fc3c17e75d658aa5d2cf4b89d78809dbd8452ad28b5a27ab59f4f1a482"
+    },
+    {
+      "file": "assets/runtime/hero-poster-portrait.webp",
+      "origin": "rendered from the experience shell (tools/asset-pipeline/scripts/build-poster.mjs)",
+      "bytes": 34146,
+      "sha256": "23d9a837c794ff88f1380bf140c73242c6a15df4ea2b0b5dbd5358ee70284287"
+    },
+    {
       "file": "assets/runtime/hero.glb",
       "origin": "private workspace: reference export (hero asset pipeline)",
       "bytes": 7260696,
