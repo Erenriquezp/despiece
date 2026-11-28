@@ -2,11 +2,13 @@
 
 ## What is in the repository
 
-`apps/web/assets/runtime/` holds every binary the app loads: five GLB models and four images. `manifest.json` lists each one with byte size, SHA-256 and provenance. `npm test` fails if a file is added, removed or changed without updating the manifest, and decodes every GLB with the production loader (GLTFLoader + MeshoptDecoder).
+`apps/web/assets/runtime/` holds every file the app loads: six GLB models, four images and the hero part catalog (`hero-parts.json`). `manifest.json` lists each one with byte size, SHA-256 and provenance. `npm test` fails if a file is added, removed or changed without updating the manifest, and decodes every GLB with the production loader (GLTFLoader + MeshoptDecoder).
 
 | File | Purpose | Notes |
 | --- | --- | --- |
-| `moto_completa.glb` | Whole-bike viewer | 7 merged groups, ~300 k tris, Meshopt. Replaced by `hero.glb` in Phase 2 |
+| `hero.glb` | The whole bike as 353 movable, pickable parts (look-dev `?model=hero`; the experience shell from Phase 3) | 8 slot meshes, 591 k tris, vertex AO, `_PART` index per vertex, Meshopt, 7.3 MB. Built by `npm run assets:hero` ([ADR 0005](adr/0005-hero-asset-pipeline-batchedmesh.md)) |
+| `hero-parts.json` | Hero part catalog: ids, Spanish names, systems, bounds, explode paths | Contract in `tools/asset-pipeline/hero/hero-parts.schema.json`; no source names |
+| `moto_completa.glb` | Whole-bike viewer and palette source for the hero build | 7 merged groups, ~300 k tris, Meshopt. Replaced by `hero.glb` in the viewer in Phase 3 |
 | `rueda_delantera.glb` | Front-wheel mission | 7 named nodes |
 | `transmision.glb` | Transmission mission | 6 named nodes |
 | `eslabon.glb` | Instanced chain link for the drive bench | 1 node, 32 instances at runtime |

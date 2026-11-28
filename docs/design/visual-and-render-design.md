@@ -86,7 +86,7 @@ All materials are `MeshPhysicalNodeMaterial` (TSL). Parts are mapped from the re
 
 Tuned in the look-dev spike (§7): dark grey raised from `#3D4349` to `#6E747C` because the source "gris medio" (linear ≈ 0.18) made the frame read as black; micro-surface noise frequency 300 per metre for plastics and rubber, 400 for metals (≈ 3 mm features on a 0.34 m model); studio environment intensity 1.4.
 
-**Micro-surface without UVs.** The source meshes have no UVs, and unwrapping ~1,000 parts is out of scope. Surface detail is procedural in TSL: 3D noise sampled in each part's local space (no UVs, moves with the part) modulates roughness (moulded plastic sheen variation, ±0.04) and, for rubber, a fine grain normal perturbation. Zero texture downloads; resolution-independent.
+**Micro-surface without UVs.** The runtime meshes carry no UVs (the reference export has UVs on most primitives, but the hero pipeline strips them), and unwrapping ~350 parts for textures is out of scope. Surface detail is procedural in TSL: 3D noise sampled in each part's local space (no UVs, moves with the part) modulates roughness (moulded plastic sheen variation, ±0.04) and, for rubber, a fine grain normal perturbation. Zero texture downloads; resolution-independent.
 
 **Ambient occlusion baked to vertex colours.** In Blender (Cycles, `bake_type='AO'`, target *Color Attributes*), per part in assembled pose, stored as a single-channel vertex attribute and multiplied into indirect light. No UVs required. Runtime GTAO adds dynamic contact darkening when parts move.
 
