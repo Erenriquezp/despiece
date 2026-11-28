@@ -30,8 +30,8 @@ npm run dev   # http://127.0.0.1:5173/  ·  /explorar/motor  ·  /?nogl  ·  /lo
 **Next, in order**
 
 1. **Owner look review of Phase 3.** Screenshots of the five beats, the phone layout, the system palette and the ten system sentences are on the private review page (`../private/.superpowers/brainstorm/391-1795831422/content/revision-fase3.html`, served by the brainstorming companion). Apply the owner's changes: copy lives in `apps/web/index.html` and `apps/web/src/domain/systems-content.js`, per-beat framing in `act-intro.js` (`BEAT_SHIFT`), beat timing in `domain/story.js`.
-2. **Posters (plan Task 11, last part).** `npm run assets:poster` should render the shell's first frame (landscape and portrait WebP, ≤ 120 kB each) so the poster-to-3D cross-fade is invisible; `index.html` still shows the old `moto_estudio.webp`. A Codex run was started on this at the end of the session (see the record below for whether it landed); if not, re-run the brief from the plan.
-3. **Merge `feat/experience-shell` into `main`** once 1–2 are done and all gates pass.
+2. ✅ **Posters (plan Task 11)** (2026-11-28): `npm run assets:poster` renders the shell's first frame in landscape and portrait (≈ 33 kB WebP each) through the production build; `index.html` serves them with `<picture>` and `object-fit: contain`, which scales like the live framing. Re-run it whenever the look, the framing or the hero changes.
+3. **Merge `feat/experience-shell` into `main`** once the owner's review (step 1) is applied and all gates pass.
 4. **Phase 4** (missions migrated into the shell, final assembly, showroom): plan first, owner review before building.
 5. **At the end of the project (owner's call):** frame times in the owner's browser and on a mid-range phone (Medium p75 ≤ 33 ms while scrubbing, hero interactive ≤ 5 s on 4G), which also decides whether ADR 0005 moves to Accepted. The automation browser throttles rAF, so these numbers must come from the owner.
 
@@ -47,7 +47,7 @@ npm run dev   # http://127.0.0.1:5173/  ·  /explorar/motor  ·  /?nogl  ·  /lo
 - Palette: per-mesh corrections where the transfer disagrees with the old bike (rear fairing graphite instead of red, fewer blue connectors); mirrored left/right meshes that disagree are the cheapest systematic fix.
 - Self-hosted fonts (Schibsted Grotesk, Barlow Semi Condensed, SIL OFL) need a download the owner must approve; `system-ui` is used until then.
 
-**Working with Codex.** Give each brief the paths it must not touch. Codex's Windows sandbox cannot write to `.git`, so it works in a scratch clone (`git clone --no-hardlinks`, `--skip-git-repo-check`) and Claude reviews, verifies outside the sandbox and commits. Read-only Codex reviews of plans and branches have caught real bugs every time. Run at most two high-effort tasks at once: a usage limit hit mid-task leaves work half done.
+**Working with Codex.** Give each brief the paths it must not touch. A scratch clone does not inherit this repository's local Git identity: before committing Codex's work in a clone, run `git config user.email 105371589+Erenriquezp@users.noreply.github.com` there (or cherry-pick into this repository with `--reset-author`). Codex's Windows sandbox cannot write to `.git`, so it works in a scratch clone (`git clone --no-hardlinks`, `--skip-git-repo-check`) and Claude reviews, verifies outside the sandbox and commits. Read-only Codex reviews of plans and branches have caught real bugs every time. Run at most two high-effort tasks at once: a usage limit hit mid-task leaves work half done.
 
 ## Record — experience shell (2026-11-28)
 
