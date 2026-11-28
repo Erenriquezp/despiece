@@ -1,0 +1,134 @@
+{
+  "sourceSha256": "cd16c37eb69f9a9dcb8bf0f76f2158fbe518a717997ef3f6e30693d486a58635",
+  "parts": {
+    "total": 353,
+    "moving": 318,
+    "static": 35
+  },
+  "registration": {
+    "matrix": [
+      1.0001368257797747, 0.0001547609384698444, 0.00011854435922111215, 0, -0.00015476744035337444, 1.0001368313002452,
+      0.000054847981336909525, 0, -0.00011853587045985582, -0.00005486632459170497, 1.0001368362496657, 0,
+      0.06000352958917003, 0.04398074384323142, 0.05200632623714743, 1
+    ],
+    "rmsMetres": 0.000177861961835048,
+    "inlierRatio": 0.8904680356161606
+  },
+  "palette": {
+    "lowConfidenceMeshes": 594,
+    "lowConfidenceTriangles": 1422902,
+    "lowConfidenceShare": 0.3699261318686404
+  },
+  "triangles": {
+    "source": 3846449,
+    "target": 590000,
+    "achieved": 591602,
+    "buckets": [
+      {
+        "minInclusive": 0,
+        "maxExclusive": 100,
+        "source": 9597,
+        "target": 9597,
+        "achieved": 9597
+      },
+      {
+        "minInclusive": 100,
+        "maxExclusive": 1000,
+        "source": 254722,
+        "target": 146907,
+        "achieved": 147283
+      },
+      {
+        "minInclusive": 1000,
+        "maxExclusive": 5000,
+        "source": 795298,
+        "target": 177373,
+        "achieved": 178238
+      },
+      {
+        "minInclusive": 5000,
+        "maxExclusive": 20000,
+        "source": 2321960,
+        "target": 229710,
+        "achieved": 230005
+      },
+      {
+        "minInclusive": 20000,
+        "maxExclusive": 100000,
+        "source": 136022,
+        "target": 16166,
+        "achieved": 16233
+      },
+      {
+        "minInclusive": 100000,
+        "maxExclusive": null,
+        "source": 328850,
+        "target": 10247,
+        "achieved": 10246
+      }
+    ],
+    "slots": {
+      "absRed": {
+        "source": 192380,
+        "achieved": 39915
+      },
+      "absLightGrey": {
+        "source": 852928,
+        "achieved": 117820
+      },
+      "absDarkGrey": {
+        "source": 1254007,
+        "achieved": 290986
+      },
+      "absBlue": {
+        "source": 46635,
+        "achieved": 8236
+      },
+      "absBlack": {
+        "source": 1083017,
+        "achieved": 109618
+      },
+      "rubber": {
+        "source": 328850,
+        "achieved": 10246
+      },
+      "steel": {
+        "source": 2556,
+        "achieved": 1120
+      },
+      "chain": {
+        "source": 86076,
+        "achieved": 13661
+      }
+    }
+  },
+  "allocationPasses": [
+    {
+      "target": 590000,
+      "achieved": 777555
+    },
+    {
+      "target": 590000,
+      "achieved": 613631
+    },
+    {
+      "target": 590000,
+      "achieved": 591602
+    }
+  ],
+  "bytes": {
+    "glb": 5193068,
+    "catalog": 357344,
+    "total": 5550412
+  },
+  "tools": {
+    "node": "24.19.0",
+    "@gltf-transform/core": "4.5.1",
+    "@gltf-transform/extensions": "4.5.1",
+    "@gltf-transform/functions": "4.5.1",
+    "meshoptimizer": "1.3.0",
+    "gltf-validator": "2.0.0-dev.3.10",
+    "ajv": "8.20.0",
+    "validator": "2.0.0-dev.3.10"
+  }
+}

@@ -1,0 +1,47 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { Document } from '@gltf-transform/core';
+import { mergeSlots } from '../scripts/hero/merge-slots.mjs';
+import { addTriangle } from './hero-fixtures.mjs';
+
+test('merges three parts across two slots while keeping each triangle in one part', () => {
+  const document = new Document();
+  const scene = document.createScene();
+  const buffer = document.createBuffer();
+  addTriangle(document, scene, buffer, 'p-001|absRed');
+  addTriangle(document, scene, buffer, 'p-002|absRed', 0.01);
+  addTriangle(document, scene, buffer, 'p-002|steel', 0.02);
+  addTriangle(document, scene, buffer, 'p-003|steel', 0.03);
+  const meshes = mergeSlots(document).getRoot().listMeshes();
+  assert.deepEqual(
+    meshes.map(mesh => [mesh.getName(), mesh.getExtras().slot]),
+    [
+      ['hero_absRed', 'absRed'],
+      ['hero_steel', 'steel'],
+    ],
+  );
+  const histogram = [0, 0, 0];
+  for (const mesh of meshes) {
+    const [primitive] = mesh.listPrimitives();
+    const parts = primitive.getAttribute('_PART').getArray();
+    assert.ok(parts instanceof Uint16Array);
+    const indices = primitive.getIndices().getArray();
+    for (let i = 0; i < indices.length; i += 3) {
+      const part = parts[indices[i]];
+      assert.equal(parts[indices[i + 1]], part);
+      assert.equal(parts[indices[i + 2]], part);
+      histogram[part]++;
+    }
+  }
+  assert.deepEqual(histogram, [1, 2, 1]);
+});
+
+test('repairs zero source normals from their incident faces', () => {
+  const document = new Document();
+  const scene = document.createScene();
+  const primitive = addTriangle(document, scene, document.createBuffer(), 'p-001|absRed');
+  primitive.getAttribute('NORMAL').getArray().fill(0);
+  const [mesh] = mergeSlots(document).getRoot().listMeshes();
+  const [output] = mesh.listPrimitives();
+  assert.deepEqual(Array.from(output.getAttribute('NORMAL').getArray()), [0, 0, 1, 0, 0, 1, 0, 0, 1]);
+});
