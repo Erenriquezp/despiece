@@ -117,7 +117,8 @@ picker.addEventListener('change', async () => {
 dialog.addEventListener('close', () => {
   if (dialog.returnValue === 'apply' && imported) {
     try {
-      applyBackup(browserStorage, imported);
+      if (!applyBackup(browserStorage, imported))
+        throw new Error('El navegador no guardó todos los cambios. Puedes volver a intentar la importación.');
       status.textContent = 'Respaldo aplicado.';
     } catch (error) {
       status.textContent = error.message;

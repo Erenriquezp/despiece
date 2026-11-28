@@ -103,7 +103,7 @@ test('backup parser rejects unsupported versions and invalid assembly state', ()
   const storage = createMemoryStorage();
   const backup = createBackup(storage);
   expect(() => parseBackup('{')).toThrow();
-  expect(() => parseBackup(JSON.stringify({ ...backup, version: 2 }))).toThrow();
+  expect(() => parseBackup(JSON.stringify({ ...backup, version: 3 }))).toThrow();
   backup.transmision.guided = 99;
   expect(() => parseBackup(JSON.stringify(backup))).toThrow();
 });
