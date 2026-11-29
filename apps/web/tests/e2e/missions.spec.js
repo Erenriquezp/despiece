@@ -280,6 +280,8 @@ test('Back and Forward move between Explore, the hub and the wheel', async ({ pa
 });
 
 test('a backup exported from the hub restores runs of all three missions after clearing', async ({ page }) => {
+  // Three benches load in a row, each ~15 s with software rendering.
+  test.slow();
   await page.goto('/taller/rueda');
   await ready(page);
   await place(page).click();

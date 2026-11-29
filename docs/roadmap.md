@@ -22,8 +22,8 @@ From working prototype to portfolio flagship. Each phase ends with something dem
 ```bash
 npm ci
 npm run lint && npm run format:check && npm run typecheck && npm test && npm run build
-PLAYWRIGHT_CHANNEL=msedge npm run test:e2e   # 90 cases, ~23 min (gameplay runs with reduced motion)
-npm run dev   # http://127.0.0.1:5173/  ·  /explorar/motor  ·  /taller  ·  /taller/rueda  ·  /?nogl  ·  /lookdev.html?model=hero
+PLAYWRIGHT_CHANNEL=msedge npm run test:e2e   # 122 cases, ~45 min (gameplay runs with reduced motion)
+npm run dev   # http://127.0.0.1:5173/  ·  /explorar/motor  ·  /taller  ·  /taller/rueda  ·  /taller/transmision  ·  /taller/suspension  ·  /?nogl  ·  /lookdev.html?model=hero
 ```
 
 **Next, in order**
@@ -33,9 +33,8 @@ npm run dev   # http://127.0.0.1:5173/  ·  /explorar/motor  ·  /taller  ·  /t
 3. ✅ **Merged `feat/experience-shell` into `main`** (2026-11-28). The full run surfaced one intermittent e2e failure: the shell remounts the act when the 3D arrives, which dropped keyboard focus in the Explore dock; fixed by restoring focus through `data-focus-key`, with a deterministic test.
 4. ✅ **Phase 4a** (2026-11-28): framework and the front wheel in the shell, workshop hub. Owner choices: hand-over gathers the parts in place with a 150 ms dip, HUD option B (bottom bar), hub option A (cards).
 5. **Phase 4b — transmission and suspension in the shell** ([plan](plans/2026-11-28-missions-transmission-suspension.md), approved by the owner 2026-11-28), on branch **`feat/missions-b`** in the main checkout. Progress ledger (git-ignored): `.superpowers/sdd/2026-11-28-missions-transmission-suspension/progress.md` — read it first; its `Ruling:` lines are the calls made so far.
-   - Done: Tasks 1–7 (v2 store for both missions and backups, by Codex; presentations, reward interface, explicit leg choice, drive bench with instanced links, compression bench; legacy pages, controllers and orphan modules deleted, 301s for `transmision.html`, `suspension.html`, `evaluacion.html`). Task 8 docs written (`missions.md`, `architecture.md`, ADR 0005 line).
-   - **Resume here:** the last full e2e run (`task-7-e2e.log` in the ledger folder) had one failing case on both projects: «a backup exported from the hub restores runs of all three missions after clearing». Debug it (likely the 60 s timeout: it loads three benches in a row under software rendering; check the log's error), fix, rerun the full suite and record the count and time below.
-   - Then Task 9: read-only Codex review of `main...feat/missions-b` with the plan's Review Focus; the TRAA check of the drive-bench links on the real GPU (moved here from Task 5); the owner's look review of both missions and their benches at desktop and 390 px (note for the owner: the done card now sits at the bottom so the bench stays visible); merge with the owner's approval.
+   - Done and green: Tasks 1–8 (v2 store for both missions and backups, by Codex; presentations, reward interface, explicit leg choice, drive bench with instanced links, compression bench; legacy pages, controllers and orphan modules deleted, 301s for `transmision.html`, `suspension.html`, `evaluacion.html`; docs). Full e2e: 122 cases, all passing (the three-mission backup case is marked slow: three benches load in a row).
+   - **Resume here, Task 9:** read-only Codex review of `main...feat/missions-b` with the plan's Review Focus; the TRAA check of the drive-bench links on the real GPU (moved here from Task 5); the owner's look review of both missions and their benches at desktop and 390 px (note for the owner: the done card now sits at the bottom so the bench stays visible); merge with the owner's approval.
 6. **Then:** Ensamblaje final, the showroom (turntable, Arrancar, photo mode), and the audio, haptics and accessibility pass, each with its own plan.
 7. **At the end of the project (owner's call):** frame times in the owner's browser and on a mid-range phone (Medium p75 ≤ 33 ms while scrubbing, hero interactive ≤ 5 s on 4G), which also decides whether ADR 0005 moves to Accepted. The automation browser throttles rAF, so these numbers must come from the owner.
 
