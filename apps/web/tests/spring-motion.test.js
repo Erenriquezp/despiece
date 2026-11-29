@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { CylinderGeometry, Matrix4, Vector3 } from 'three';
-import { compressionMatrix, springFrame } from '../src/features/suspension/spring-motion.js';
+import { compressionMatrix, springFrame } from '../src/features/missions/spring-motion.js';
 
 const near = (a, b, epsilon = 1e-6) => Math.abs(a - b) < epsilon;
 

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
-import { createLinkLoop } from '../src/features/transmission/chain.js';
+import { createLinkLoop } from '../src/features/missions/chain.js';
 
 const runtime = new URL('../assets/runtime/', import.meta.url);
 

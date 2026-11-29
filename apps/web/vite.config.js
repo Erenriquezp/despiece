@@ -23,7 +23,6 @@ export default defineConfig({
       },
       input: {
         experiencia: fileURLToPath(new URL('index.html', import.meta.url)),
-        lookdev: fileURLToPath(new URL('lookdev.html', import.meta.url)),
       },
     },
   },

@@ -2,13 +2,7 @@ import { basename } from 'node:path';
 import { expect, test } from '@playwright/test';
 import viteConfig from '../../vite.config.js';
 
-// The pages enable these controls once their models are loaded and set up.
-const modelControls = {
-  'transmision.html': '#camera',
-  'suspension.html': '#camera',
-  'evaluacion.html': '#camera',
-};
-
+// The production build is the experience shell only (the mission pages were retired in Phase 4).
 for (const input of Object.values(viteConfig.build.rollupOptions.input)) {
   const entry = basename(input);
 
@@ -24,25 +18,9 @@ for (const input of Object.values(viteConfig.build.rollupOptions.input)) {
 
     const response = await page.goto(`/${entry}`);
     expect(response?.ok()).toBe(true);
-
-    if (entry === 'index.html') {
-      // The experience shell: its own spec covers the story (experience.spec.js).
-      await expect(page.locator('.headline')).toContainText('Desármala.');
-      await expect(page.locator('.headline')).not.toContainText('{{');
-    } else {
-      const control = modelControls[entry];
-      expect(control, `model readiness selector for ${entry}`).toBeDefined();
-      await expect(page.locator('#scene canvas')).toBeVisible();
-      await expect(page.locator(control)).toBeEnabled();
-      // Allow the render scheduled on model setup to report any browser errors.
-      await page.evaluate(
-        () =>
-          new Promise(resolve => {
-            requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
-          }),
-      );
-    }
-
+    // The story itself is covered by experience.spec.js.
+    await expect(page.locator('.headline')).toContainText('Desármala.');
+    await expect(page.locator('.headline')).not.toContainText('{{');
     expect(errors, `browser errors on ${entry}`).toEqual([]);
   });
 }

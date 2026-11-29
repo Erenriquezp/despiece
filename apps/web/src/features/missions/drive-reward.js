@@ -7,7 +7,7 @@ import { driveAngles, driveGeometry, outputRatio } from '@taller-moto/assembly-c
 import { createModelLoader } from '../../engine/model-loader.js';
 import { createPhysicalMaterial } from '../../engine/render/physical-materials.js';
 import { createMovingInstances } from '../../engine/stage/moving-instances.js';
-import { createLinkLoop, loopFraction } from '../transmission/chain.js';
+import { createLinkLoop, loopFraction } from './chain.js';
 import { button, element } from './dom.js';
 
 const LINK_URL = new URL('../../../assets/runtime/eslabon.glb', import.meta.url).href;

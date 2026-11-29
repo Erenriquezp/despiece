@@ -61,12 +61,11 @@ test('a deep link opens the system card after a reload', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Motor' })).toHaveAttribute('aria-pressed', 'true');
 });
 
-test('a system with a mission links to its workshop page', async ({ page }) => {
+test('a system with a mission links to its mission in the shell', async ({ page }) => {
   await page.goto('/explorar/transmision');
-  await expect(page.locator('.system-card').getByRole('link', { name: 'Entrar al taller' })).toHaveAttribute(
-    'href',
-    '/transmision.html',
-  );
+  const link = page.locator('.system-card').getByRole('link', { name: 'Entrar al taller' });
+  await expect(link).toHaveAttribute('href', '/taller/transmision');
+  await expect(link).toHaveAttribute('data-route', '/taller/transmision');
 });
 
 test('an unknown system falls back to the Explore overview', async ({ page }) => {

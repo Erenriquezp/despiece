@@ -3,7 +3,7 @@
 // a matrix on the spring node (its rest matrix carries the quantization scale), so three's
 // per-object previous matrix keeps TRAA's motion vectors exact.
 import { Matrix4 } from 'three/webgpu';
-import { compressionMatrix, springFrame } from '../suspension/spring-motion.js';
+import { compressionMatrix, springFrame } from './spring-motion.js';
 import { button, element } from './dom.js';
 
 const MAX = 25; // %

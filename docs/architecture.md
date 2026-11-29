@@ -8,12 +8,12 @@ This document describes the system **as it is today** and **where it is going**.
 taller-moto/
 ├── apps/
 │   └── web/                  # The experience (Vite + Three.js)
-│       ├── *.html            # Page entries (multi-page today, single shell in Phase 3)
+│       ├── index.html        # The experience shell (lookdev.html is a dev-only tool)
 │       ├── assets/runtime/   # Game-ready GLB/images + manifest.json (sizes, SHA-256, provenance)
 │       ├── src/
-│       │   ├── pages/        # One controller per HTML entry: wires DOM, scene and domain
-│       │   ├── features/     # Self-contained feature modules (benches, diagnosis, quiz, evaluation viewer)
-│       │   ├── engine/       # Three.js infrastructure: loading, camera, render-on-demand, palette
+│       │   ├── pages/        # The shell controller and the look-dev tool
+│       │   ├── features/     # Acts of the shell: story, explore, workshop hub, missions and their rewards
+│       │   ├── engine/       # Three.js infrastructure: renderer, post chain, studio stage, hero, loading
 │       │   ├── domain/       # Web-specific bike viewer data
 │       │   ├── storage.js   # Browser StoragePort adapter
 │       │   └── styles/       # Global stylesheet and design tokens
@@ -69,14 +69,8 @@ Persistence functions take a `StoragePort` as their first argument. The port exp
 - `features/missions/act-mission.js` mounts one mission from its definition and `presentations.js`: it loads the bench (`bench.js`, registered in hero space by `domain/registration.js` from `domain/bench-crosswalk.js`), runs the hand-over (`hand-over.js`), the HUD (`hud.js`), drag placement (`drag-placement.js`), the visible-time clock (`run-clock.js`) and the reward (`wheel-spin.js`).
 - Act switches are cancellable hand-overs (`features/experience/acts.js`): factories get an abort signal, an act may `leave()` before the next mounts, and `dispose()` restores every stage change (hero pose, visibility, tints, camera, added content).
 - The stage takes act-owned content (`stage.addContent`) without rebuilding the studio; the hero hides parts through a flag in its offset texture (`hero.setHidden`), honoured by every pass and by picking.
-- Bench models come from `npm run assets:benches` (hero palette per face, baked AO); the legacy bench files stay for the pages that still load them.
-
-## Runtime flow of the mission pages
-
-1. An HTML entry loads `src/styles/main.css` in `<head>` (no flash of unstyled content) and one controller from `src/pages/`.
-2. The controller creates a `WebGLRenderer`, loads its GLB through `engine/model-loader.js` (GLTFLoader + Meshopt), finds interactive nodes **by name** and binds them to domain rules.
-3. Rendering is **on demand** (`engine/render-on-demand.js`): no continuous loop while the camera is idle.
-4. Every confirmed step is saved through the browser adapter. Assembly core exports and imports a versioned JSON backup (≤ 64 KiB, validated, merged keeping the better result).
+- Bench models come from `npm run assets:benches` (hero palette per face, baked AO); the source bench files stay as the pipeline's inputs.
+- Each mission's reward (`features/missions/rewards.js`) is a small object with its controls, `running`, `stop()` and `dispose()`; the act stops it on undo, reset, mode switch and leave. Rewards move only bench objects. Instances that move every frame use `engine/stage/moving-instances.js`, which keeps each instance's previous matrix for TRAA's motion vectors.
 
 ## Contracts that must not break
 

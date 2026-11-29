@@ -279,10 +279,18 @@ test('Back and Forward move between Explore, the hub and the wheel', async ({ pa
   await expect(page).toHaveURL(/\/taller$/);
 });
 
-test('a backup exported from the hub restores a wheel run after clearing', async ({ page }) => {
+test('a backup exported from the hub restores runs of all three missions after clearing', async ({ page }) => {
   await page.goto('/taller/rueda');
   await ready(page);
   await place(page).click();
+  await idle(page);
+  await page.goto('/taller/transmision');
+  await ready(page);
+  await place(page).click();
+  await idle(page);
+  await page.goto('/taller/suspension');
+  await ready(page);
+  await page.getByRole('button', { name: 'Colocar en pata izquierda' }).click();
   await idle(page);
   await page.goto('/taller');
   const download = page.waitForEvent('download');
@@ -293,8 +301,12 @@ test('a backup exported from the hub restores a wheel run after clearing', async
   await page.locator('.workshop input[type=file]').setInputFiles(file);
   await page.getByRole('button', { name: 'Aplicar' }).click();
   await expect(page.locator('.workshop-status')).toHaveText('Respaldo aplicado.');
-  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('taller-moto:mision:rueda:run:guiado:v2')));
-  expect(saved.done).toEqual(['rin']);
+  const saved = await page.evaluate(() =>
+    ['rueda', 'transmision', 'suspension'].map(
+      id => JSON.parse(localStorage.getItem(`taller-moto:mision:${id}:run:guiado:v2`))?.done,
+    ),
+  );
+  expect(saved).toEqual([['rin'], ['pinon'], ['resorte_izquierdo']]);
 });
 
 test('the retired pages land in the shell', async ({ page }) => {
@@ -303,6 +315,93 @@ test('the retired pages land in the shell', async ({ page }) => {
   await page.goto('/taller.html');
   await expect(page).toHaveURL(/\/taller$/);
   await expect(page.locator('.workshop h1')).toHaveText('Taller');
+});
+
+test('the retired transmission, suspension and evaluation pages land in the shell', async ({ page }) => {
+  for (const [from, to] of [
+    ['/transmision.html', /\/taller\/transmision$/],
+    ['/suspension.html?x=1', /\/taller\/suspension$/],
+    ['/evaluacion.html', /\/taller$/],
+  ]) {
+    const response = await page.goto(from);
+    expect(response?.request().redirectedFrom()?.url(), from).toContain(from.split('?')[0]);
+    await expect(page).toHaveURL(to);
+  }
+});
+
+test('a transmission Reto run saved on the old page resumes at /taller/transmision', async ({ page }) => {
+  await page.goto('/taller');
+  await page.evaluate(() => {
+    localStorage.setItem('taller-moto:transmision:modo:v1', 'challenge');
+    localStorage.setItem('taller-moto:transmision:reto:v1', '{"step":1,"attempts":3,"assists":1,"hint":false}');
+  });
+  await page.goto('/taller/transmision');
+  await ready(page);
+  expect(await run(page)).toMatchObject({ mode: 'reto', done: ['pinon'], attempts: 3, hints: 1 });
+  await expect(page.getByRole('button', { name: 'Reto' })).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('a suspension bitmask saved on the old page shows the right spring mounted', async ({ page }) => {
+  await page.goto('/taller');
+  await page.evaluate(() => localStorage.setItem('taller-moto:suspension:montaje:v1', '2'));
+  await page.goto('/taller/suspension');
+  await ready(page);
+  expect((await run(page)).done).toEqual(['resorte_derecho']);
+  await expect(page.locator('.mission-chip', { hasText: 'Resorte der.' })).toHaveAttribute('data-state', 'done');
+});
+
+test('the hub opens transmission and suspension without a reload, and Back returns to the hub', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto('/taller');
+  await page.evaluate(() => (window.__sameDocument = true));
+  for (const [name, path] of [
+    ['Transmisión', 'transmision'],
+    ['Suspensión', 'suspension'],
+  ]) {
+    await page.getByRole('link', { name: `Empezar: ${name}` }).click();
+    await expect(page).toHaveURL(new RegExp(`/taller/${path}$`));
+    await page.waitForFunction(
+      id => window.__mission?.run.mission === id && window.__mission.phase === 'playing',
+      path,
+      {
+        timeout: 60_000,
+      },
+    );
+    await page.goBack();
+    await expect(page).toHaveURL(/\/taller$/);
+    await expect(page.locator('.workshop h1')).toHaveText('Taller');
+  }
+  expect(await page.evaluate(() => window.__sameDocument)).toBe(true);
+  expect(errors).toEqual([]);
+});
+
+test('«Siguiente misión» chains wheel → transmission → suspension → hub without a reload', async ({ page }) => {
+  test.slow();
+  const playing = id =>
+    page.waitForFunction(id => window.__mission?.run.mission === id && window.__mission.phase === 'playing', id, {
+      timeout: 60_000,
+    });
+  await page.goto('/taller/rueda');
+  await ready(page);
+  await page.evaluate(() => (window.__sameDocument = true));
+  await placeAllWithButton(page);
+  await page.getByRole('link', { name: 'Siguiente misión' }).click();
+  await playing('transmision');
+  for (let step = 0; step < 3; step++) {
+    await idle(page);
+    await place(page).click();
+  }
+  await page.waitForFunction(() => window.__mission.run.completed);
+  await page.getByRole('link', { name: 'Siguiente misión' }).click();
+  await playing('suspension');
+  await page.getByRole('button', { name: 'Colocar en pata izquierda' }).click();
+  await idle(page);
+  await page.getByRole('button', { name: 'Colocar en pata derecha' }).click();
+  await page.waitForFunction(() => window.__mission.run.completed);
+  await page.locator('.mission-done').getByRole('link', { name: 'Volver al taller' }).click();
+  await expect(page).toHaveURL(/\/taller$/);
+  await expect(page.locator('.workshop-badge.done')).toHaveCount(3);
+  expect(await page.evaluate(() => window.__sameDocument)).toBe(true);
 });
 
 test('the hub works without 3D', async ({ page }) => {

@@ -44,22 +44,16 @@ test('restricted development serves all entry module graphs and denies private f
   try {
     await server.listen();
     const origin = `http://127.0.0.1:${server.httpServer.address().port}`;
-    const queue = [
-      '/src/pages/transmission.js',
-      '/src/pages/suspension.js',
-      '/src/pages/evaluation.js',
-      '/src/pages/experience.js',
-      '/src/pages/lookdev.js',
-    ];
+    const queue = ['/src/pages/experience.js', '/src/pages/lookdev.js'];
     const visited = new Set();
-    for (const page of ['index.html', 'transmision.html', 'suspension.html', 'evaluacion.html', 'lookdev.html']) {
+    for (const page of ['index.html', 'lookdev.html']) {
       const response = await fetch(`${origin}/${page}`);
       assert.equal(response.status, 200, page);
       const html = await response.text();
       assert.match(html, /<script type="module"/);
       const head = html.match(/<head>([\s\S]*?)<\/head>/)?.[1];
       assert.ok(head, page);
-      const stylesheet = { 'lookdev.html': 'lookdev', 'index.html': 'experience' }[page] ?? 'main';
+      const stylesheet = { 'lookdev.html': 'lookdev', 'index.html': 'experience' }[page];
       assert.match(
         head,
         new RegExp(`<link rel="stylesheet" href="(?:\\./|/)src/styles/${stylesheet}\\.css">`),
@@ -70,7 +64,7 @@ test('restricted development serves all entry module graphs and denies private f
     const shell = await (await fetch(`${origin}/explorar/motor`)).text();
     assert.match(shell, /src\/pages\/experience\.js/);
     assert.doesNotMatch(shell, /\{\{/);
-    const stylesheet = await fetch(origin + '/src/styles/main.css', { headers: { Accept: 'text/css' } });
+    const stylesheet = await fetch(origin + '/src/styles/experience.css', { headers: { Accept: 'text/css' } });
     assert.equal(stylesheet.status, 200);
     assert.match(stylesheet.headers.get('content-type'), /text\/css/);
     assert.match(await stylesheet.text(), /:root\s*\{/);
