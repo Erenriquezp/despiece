@@ -52,4 +52,4 @@ export const MISSIONS = {
 };
 
 /** @type {ReadonlySet<string>} */
-export const V2_MISSIONS = new Set([WHEEL.id]);
+export const V2_MISSIONS = new Set([WHEEL.id, TRANSMISSION.id, SUSPENSION.id]);

@@ -18,7 +18,7 @@ import {
 
 test('every definition validates', () => {
   expect(MISSIONS).toEqual({ rueda: WHEEL, transmision: TRANSMISSION, suspension: SUSPENSION });
-  expect([...V2_MISSIONS]).toEqual(['rueda']);
+  expect([...V2_MISSIONS]).toEqual(['rueda', 'transmision', 'suspension']);
   for (const def of Object.values(MISSIONS)) expect(validateMission(def)).toBe(def);
 
   const carried = ['rin', 'eje', 'separador_izquierdo', 'separador_derecho'];

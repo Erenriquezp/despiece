@@ -6,15 +6,41 @@ import { createServer } from 'vite';
 import { parseAst } from 'rollup/parseAst';
 import config from '../vite.restricted.config.js';
 
-test('restricted development serves all entry module graphs and denies private files', { timeout: 30000 }, async t => {
-  const app = new URL('../', import.meta.url);
-  const server = await createServer({
+const app = new URL('../', import.meta.url);
+
+function createTestServer() {
+  return createServer({
     ...config,
     root: fileURLToPath(app),
     configFile: false,
     logLevel: 'silent',
-    server: { ...config.server, host: '127.0.0.1', port: 0, open: false },
+    // These requests need no file watching, which can outlive an early assertion failure.
+    server: { ...config.server, host: '127.0.0.1', port: 0, open: false, watch: null },
   });
+}
+
+test('the dev server answers the retired pages with a 301 to their shell route', { timeout: 30000 }, async t => {
+  const server = await createTestServer();
+  t.after(() => server.close());
+  await server.listen();
+  const origin = `http://127.0.0.1:${server.httpServer.address().port}`;
+  for (const [path, destination] of [
+    ['/transmision.html', '/taller/transmision'],
+    ['/suspension.html', '/taller/suspension'],
+    ['/evaluacion.html', '/taller'],
+  ]) {
+    for (const query of ['', '?x=1']) {
+      const url = path + query;
+      const response = await fetch(origin + url, { redirect: 'manual' });
+      await response.body?.cancel();
+      assert.equal(response.status, 301, url);
+      assert.equal(response.headers.get('location'), destination, url);
+    }
+  }
+});
+
+test('restricted development serves all entry module graphs and denies private files', { timeout: 30000 }, async t => {
+  const server = await createTestServer();
   try {
     await server.listen();
     const origin = `http://127.0.0.1:${server.httpServer.address().port}`;

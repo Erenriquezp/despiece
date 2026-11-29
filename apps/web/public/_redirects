@@ -1,6 +1,9 @@
 # Cloudflare Pages: the experience shell owns these paths (ADR 0008).
 /rueda.html   /taller/rueda  301
 /taller.html  /taller        301
+/transmision.html  /taller/transmision  301
+/suspension.html   /taller/suspension   301
+/evaluacion.html   /taller              301
 /explorar     /index.html    200
 /explorar/*   /index.html    200
 /taller       /index.html    200

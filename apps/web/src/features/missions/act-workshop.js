@@ -132,12 +132,11 @@ export function mountWorkshop(context, _route, { signal }) {
         throw new Error('El archivo es demasiado grande para un respaldo de Taller Moto.');
       imported = parseBackup(await file.text());
       const merged = mergeBackup(createBackup(storage), imported);
-      const items = [
-        `Rueda delantera · ${Math.max(...Object.values(merged.missions.rueda?.runs ?? {}).map(r => r.done.length), 0)}/${MISSIONS.rueda.moves.length} pasos`,
-        `Transmisión · Guiado ${merged.transmision.guided}/3 · Reto ${merged.transmision.challenge.step}/3`,
-        `Suspensión · ${[0, 1].filter(side => merged.suspension.mounted & (1 << side)).length}/2 muelles`,
-      ];
-      preview.replaceChildren(...items.map(text => element('li', '', text)));
+      const items = Object.values(MISSIONS).map(({ id, title, moves }) => {
+        const done = Math.max(0, ...Object.values(merged.missions[id].runs).map(run => run.done.length));
+        return element('li', '', `${title} · ${done}/${moves.length} pasos`);
+      });
+      preview.replaceChildren(...items);
       dialog.returnValue = 'cancel';
       dialog.showModal();
     } catch (error) {

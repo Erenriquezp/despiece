@@ -83,6 +83,70 @@
         "timeMs": 39000,
         "scoring": 2
       }
+    },
+    "transmision": {
+      "runs": {
+        "guiado": {
+          "version": 2,
+          "mission": "transmision",
+          "mode": "guiado",
+          "done": ["pinon", "corona", "cadena"],
+          "attempts": 3,
+          "hints": 0,
+          "elapsedMs": 3200,
+          "completed": true
+        },
+        "reto": {
+          "version": 2,
+          "mission": "transmision",
+          "mode": "reto",
+          "done": ["pinon", "corona"],
+          "attempts": 4,
+          "hints": 1,
+          "elapsedMs": 8000,
+          "completed": false
+        }
+      },
+      "mode": "guiado",
+      "record": {
+        "version": 2,
+        "hints": 0,
+        "attempts": 4,
+        "timeMs": 11750,
+        "scoring": 2
+      }
+    },
+    "suspension": {
+      "runs": {
+        "guiado": {
+          "version": 2,
+          "mission": "suspension",
+          "mode": "guiado",
+          "done": ["resorte_derecho"],
+          "attempts": 1,
+          "hints": 0,
+          "elapsedMs": 1800,
+          "completed": false
+        },
+        "reto": {
+          "version": 2,
+          "mission": "suspension",
+          "mode": "reto",
+          "done": ["resorte_derecho", "resorte_izquierdo"],
+          "attempts": 3,
+          "hints": 0,
+          "elapsedMs": 7000,
+          "completed": true
+        }
+      },
+      "mode": "reto",
+      "record": {
+        "version": 2,
+        "hints": 0,
+        "attempts": 3,
+        "timeMs": 7000,
+        "scoring": 2
+      }
     }
   }
 }

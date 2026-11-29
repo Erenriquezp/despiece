@@ -14,7 +14,7 @@ import {
   validTransmissionChallenge,
   validTransmissionStep,
 } from './transmission-progress.js';
-import { MISSIONS, V2_MISSIONS, WHEEL } from './missions/definitions.js';
+import { MISSIONS, SUSPENSION, V2_MISSIONS, WHEEL } from './missions/definitions.js';
 import {
   loadMissionRecord,
   loadMode,
@@ -99,11 +99,16 @@ function missionEntries(storage) {
   );
 }
 
-/** @param {WheelEntry} wheel */
-function legacyMissions(wheel) {
+/** @param {LegacyFields} fields */
+function legacyMissions({ montaje, transmision, suspension }) {
   const storage = createMemoryStorage();
-  saveProgress(storage, wheel.progress);
-  saveRecord(storage, wheel.record);
+  saveProgress(storage, montaje.progress);
+  saveRecord(storage, montaje.record);
+  storeStep(storage, transmision.guided);
+  storeChallenge(storage, transmision.challenge);
+  rememberMode(storage, transmision.mode);
+  saveRecord(storage, transmision.record, transmission);
+  saveSuspension(storage, suspension.mounted);
   return missionEntries(storage);
 }
 
@@ -154,16 +159,22 @@ export function parseBackup(text) {
   const evaluation = data.evaluation === undefined ? 0 : data.evaluation;
   if (!validEvaluationScore(evaluation)) throw new Error('El respaldo contiene una puntuación inválida.');
   result.evaluation = evaluation;
-  result.missions = data.version === 1 ? legacyMissions(result.montaje) : parseMissionEntries(data.missions);
+  const fallbacks = legacyMissions(result);
+  result.missions = data.version === 1 ? fallbacks : parseMissionEntries(data.missions, fallbacks);
   return result;
 }
 
-/** @param {unknown} value @returns {Record<string, MissionEntry>} */
-function parseMissionEntries(value) {
+/**
+ * @param {unknown} value
+ * @param {Record<string, MissionEntry>} fallbacks
+ * @returns {Record<string, MissionEntry>}
+ */
+function parseMissionEntries(value, fallbacks) {
   const entries = /** @type {Record<string, Partial<MissionEntry>> | null | undefined} */ (value);
   return Object.fromEntries(
     [...V2_MISSIONS].map(id => {
       const entry = entries?.[id];
+      if (entry === undefined && id !== WHEEL.id) return [id, fallbacks[id]];
       if (
         !entry ||
         (entry.mode !== 'guiado' && entry.mode !== 'reto') ||
@@ -266,13 +277,28 @@ export function mergeBackup(local, imported) {
     completed: local.suspension.completed || imported.suspension.completed || mounted === suspensionComplete,
   };
   merged.evaluation = Math.max(local.evaluation, imported.evaluation);
-  const incomingMissions = imported.version === 1 ? legacyMissions(imported.montaje) : imported.missions;
-  const legacyFallbacks = legacyMissions(merged.montaje);
+  const incomingMissions = imported.version === 1 ? legacyMissions(imported) : imported.missions;
+  const legacyFallbacks = legacyMissions(merged);
   merged.missions = Object.fromEntries(
     [...V2_MISSIONS].map(id => [id, mergeMission(local.missions[id], incomingMissions[id], legacyFallbacks[id])]),
   );
+  // Complementary legacy bitmasks can contribute both springs when both guided runs still match them.
+  if (
+    mounted > Math.max(local.suspension.mounted, imported.suspension.mounted) &&
+    matchesLegacySuspension(local, local.missions) &&
+    matchesLegacySuspension(imported, incomingMissions)
+  ) {
+    merged.missions[SUSPENSION.id].runs.guiado = legacyFallbacks[SUSPENSION.id].runs.guiado;
+  }
   if (Object.values(merged.missions[WHEEL.id].runs).some(run => run.completed)) merged.montaje.completed = true;
   return merged;
+}
+
+/** @param {LegacyFields} fields @param {Record<string, MissionEntry>} missions */
+function matchesLegacySuspension(fields, missions) {
+  const run = missions[SUSPENSION.id].runs.guiado;
+  const legacyRun = legacyMissions(fields)[SUSPENSION.id].runs.guiado;
+  return JSON.stringify(run && missionRun(run)) === JSON.stringify(legacyRun);
 }
 
 /** @param {MissionEntry} local @param {MissionEntry} imported @param {MissionEntry} fallback @returns {MissionEntry} */
@@ -305,7 +331,7 @@ export function applyBackup(storage, imported) {
     for (const run of Object.values(runs)) saveRun(storage, run);
     if (record) saveMissionRecord(storage, id, record);
   }
-  // Keep the v1 snapshot exportable, including fields the v2 wheel run does not use.
+  // Keep the v1 snapshot exportable, including fields the v2 runs do not use.
   for (const [id, suffix] of wheelLevels) {
     const entry = merged[id];
     if (entry.progress !== current[id].progress) saveProgress(storage, entry.progress, suffix);

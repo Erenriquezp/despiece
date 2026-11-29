@@ -1,0 +1,88 @@
+{
+  "format": "taller-moto",
+  "version": 2,
+  "montaje": {
+    "progress": {
+      "step": 2,
+      "amount": 0.3,
+      "challenge": true,
+      "hints": false,
+      "attempts": 3,
+      "assisted": 1
+    },
+    "record": {
+      "attempts": 7,
+      "assists": 0
+    },
+    "completed": true
+  },
+  "desmontaje": {
+    "progress": {
+      "step": 6,
+      "amount": 0,
+      "challenge": false,
+      "hints": true,
+      "attempts": 6,
+      "assisted": 0
+    },
+    "record": {
+      "attempts": 8,
+      "assists": 1
+    },
+    "completed": true
+  },
+  "transmision": {
+    "guided": 3,
+    "challenge": {
+      "step": 1,
+      "attempts": 2,
+      "assists": 1,
+      "hint": true
+    },
+    "mode": "challenge",
+    "record": {
+      "attempts": 4,
+      "assists": 0
+    },
+    "completed": true
+  },
+  "suspension": {
+    "mounted": 2,
+    "completed": true
+  },
+  "evaluation": 5,
+  "missions": {
+    "rueda": {
+      "runs": {
+        "guiado": {
+          "version": 2,
+          "mission": "rueda",
+          "mode": "guiado",
+          "done": ["rin"],
+          "attempts": 1,
+          "hints": 0,
+          "elapsedMs": 1250,
+          "completed": false
+        },
+        "reto": {
+          "version": 2,
+          "mission": "rueda",
+          "mode": "reto",
+          "done": ["rin", "eje", "separador_izquierdo"],
+          "attempts": 5,
+          "hints": 1,
+          "elapsedMs": 17000,
+          "completed": false
+        }
+      },
+      "mode": "reto",
+      "record": {
+        "version": 2,
+        "hints": 0,
+        "attempts": 6,
+        "timeMs": 39000,
+        "scoring": 2
+      }
+    }
+  }
+}

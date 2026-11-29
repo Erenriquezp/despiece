@@ -23,9 +23,7 @@ export default defineConfig({
       },
       input: {
         experiencia: fileURLToPath(new URL('index.html', import.meta.url)),
-        transmision: fileURLToPath(new URL('transmision.html', import.meta.url)),
-        suspension: fileURLToPath(new URL('suspension.html', import.meta.url)),
-        evaluacion: fileURLToPath(new URL('evaluacion.html', import.meta.url)),
+        lookdev: fileURLToPath(new URL('lookdev.html', import.meta.url)),
       },
     },
   },

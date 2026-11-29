@@ -23,7 +23,25 @@ test('the dev and preview servers redirect the retired pages', () => {
   assert.equal(retiredPageRedirect('/rueda.html'), '/taller/rueda');
   assert.equal(retiredPageRedirect('/rueda.html?nivel=desmontaje'), '/taller/rueda');
   assert.equal(retiredPageRedirect('/taller.html'), '/taller');
-  assert.equal(retiredPageRedirect('/transmision.html'), null);
+  assert.equal(retiredPageRedirect('/lookdev.html'), null);
+});
+
+test('_redirects lists every retired page above the shell rewrites', async () => {
+  const redirects = await readFile(new URL('../public/_redirects', import.meta.url), 'utf8');
+  const rules = redirects.split(/\r?\n/).map(line => line.trim().split(/\s+/));
+  const firstRewrite = rules.findIndex(([, destination, status]) => destination === '/index.html' && status === '200');
+  assert.ok(firstRewrite >= 0, 'expected shell rewrites');
+  for (const [path, destination] of [
+    ['/rueda.html', '/taller/rueda'],
+    ['/taller.html', '/taller'],
+    ['/transmision.html', '/taller/transmision'],
+    ['/suspension.html', '/taller/suspension'],
+    ['/evaluacion.html', '/taller'],
+  ]) {
+    const index = rules.findIndex(([source]) => source === path);
+    assert.ok(index >= 0 && index < firstRewrite, `${path} must appear above the shell rewrites`);
+    assert.deepEqual(rules[index], [path, destination, '301']);
+  }
 });
 
 test('static HTML gets piece and system counts from the catalog, before any JavaScript runs', async () => {

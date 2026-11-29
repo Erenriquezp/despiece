@@ -1,7 +1,13 @@
 // Serves the experience shell for its client-side routes in `vite dev` and `vite preview`, mirroring
 // public/_redirects on the static host (ADR 0008).
 const SHELL_ROUTE = /^\/(?:explorar(?:\/[^/?#]*)?|taller(?:\/[^/?#]+)?)\/?(?:[?#].*)?$/;
-const RETIRED = { '/rueda.html': '/taller/rueda', '/taller.html': '/taller' };
+const RETIRED = {
+  '/rueda.html': '/taller/rueda',
+  '/taller.html': '/taller',
+  '/transmision.html': '/taller/transmision',
+  '/suspension.html': '/taller/suspension',
+  '/evaluacion.html': '/taller',
+};
 
 export function isShellRoute(url) {
   return SHELL_ROUTE.test(url);

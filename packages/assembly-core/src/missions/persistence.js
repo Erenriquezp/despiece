@@ -1,6 +1,6 @@
 import { readRecord } from '../records.js';
 import { hasSpring, loadSuspension } from '../suspension-level.js';
-import { preferredChallenge, rememberMode, restoreChallenge, restoreStep } from '../transmission-progress.js';
+import { preferredChallenge, restoreChallenge, restoreStep } from '../transmission-progress.js';
 import { loadProgress } from '../wheel-progress.js';
 import { MISSIONS, SUSPENSION, TRANSMISSION, V2_MISSIONS, WHEEL } from './definitions.js';
 import { fromLegacyRecord } from './records.js';
@@ -32,7 +32,6 @@ export function loadMode(storage, id) {
 /** @param {StoragePort} storage @param {string} id @param {Mode} mode */
 export function saveMode(storage, id, mode) {
   if (V2_MISSIONS.has(id)) write(storage, missionKey(id, 'modo'), mode);
-  else if (id === TRANSMISSION.id) rememberMode(storage, mode === 'reto' ? 'challenge' : 'guided');
 }
 
 /** @param {StoragePort} storage @param {string} key @param {string} value */

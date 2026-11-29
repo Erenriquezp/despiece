@@ -20,9 +20,11 @@ export function parseRoute(pathname, search = '') {
     if (new URLSearchParams(search).has('nivel')) return { redirect: '/taller/rueda' };
     return { act: 'intro' };
   }
-  // Retired pages (Phase 4): the wheel mission and the workshop now live in the shell.
+  // Retired pages (Phase 4): the missions and the workshop now live in the shell.
   if (pathname === '/rueda.html') return { redirect: '/taller/rueda' };
-  if (pathname === '/taller.html') return { redirect: '/taller' };
+  if (pathname === '/transmision.html') return { redirect: '/taller/transmision' };
+  if (pathname === '/suspension.html') return { redirect: '/taller/suspension' };
+  if (pathname === '/taller.html' || pathname === '/evaluacion.html') return { redirect: '/taller' };
   const explore = EXPLORE.exec(pathname);
   if (explore) return { act: 'explore', system: explore[1] ?? null };
   const workshop = WORKSHOP.exec(pathname);
