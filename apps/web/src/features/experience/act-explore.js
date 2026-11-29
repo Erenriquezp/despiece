@@ -13,10 +13,15 @@ const ARRIVED = 1e-3; // metres
 /**
  * @param {object} context  see pages/experience.js
  * @param {{ system: string | null }} route
+ * @param {{ signal: AbortSignal }} options
  */
-export function mountExplore(context, route) {
+export function mountExplore(context, route, { signal }) {
+  if (signal.aborted) return null;
   const { stage, hero, catalog, table, navigate, navbar, chip, reducedMotion } = context;
-  document.documentElement.dataset.act = 'explore';
+  const restoreHero = context.captureHeroAppearance?.();
+  const root = document.documentElement;
+  const previousAct = root.dataset.act;
+  root.dataset.act = 'explore';
   navbar.setForced(true);
   window.scrollTo({ top: 0, behavior: 'auto' });
   const section = document.querySelector('.explore');
@@ -81,6 +86,8 @@ export function mountExplore(context, route) {
       mission.className = 'pill ink';
       mission.dataset.focusKey = 'card-mission';
       mission.href = content.mission;
+      // Shell routes switch acts in place (the hand-over); legacy pages load normally.
+      if (content.mission.startsWith('/taller/')) mission.dataset.route = content.mission;
       mission.textContent = 'Entrar al taller';
       actions.append(mission);
     }
@@ -216,11 +223,14 @@ export function mountExplore(context, route) {
   select(route.system);
 
   return {
-    select,
+    select: next => select(next.system),
     dispose() {
       navbar.setForced(false);
       chip.hide();
       cleanups.forEach(cleanup => cleanup());
+      if (previousAct == null) delete root.dataset.act;
+      else root.dataset.act = previousAct;
+      restoreHero?.();
     },
   };
 }

@@ -19,24 +19,14 @@ test('restricted development serves all entry module graphs and denies private f
     await server.listen();
     const origin = `http://127.0.0.1:${server.httpServer.address().port}`;
     const queue = [
-      '/src/pages/wheel.js',
       '/src/pages/transmission.js',
       '/src/pages/suspension.js',
       '/src/pages/evaluation.js',
-      '/src/pages/workshop.js',
       '/src/pages/experience.js',
       '/src/pages/lookdev.js',
     ];
     const visited = new Set();
-    for (const page of [
-      'index.html',
-      'rueda.html',
-      'transmision.html',
-      'suspension.html',
-      'evaluacion.html',
-      'taller.html',
-      'lookdev.html',
-    ]) {
+    for (const page of ['index.html', 'transmision.html', 'suspension.html', 'evaluacion.html', 'lookdev.html']) {
       const response = await fetch(`${origin}/${page}`);
       assert.equal(response.status, 200, page);
       const html = await response.text();
@@ -105,7 +95,7 @@ test('restricted development serves all entry module graphs and denies private f
     assert.ok(existsSync(privatePath), 'outside-root probe file must exist for the 403 check to be meaningful');
     const denied = await fetch(origin + '/@fs/' + privatePath);
     assert.equal(denied.status, 403);
-    t.diagnostic(`Six HTML entries and ${visited.size} module URLs returned 200; outside-root access returned 403.`);
+    t.diagnostic(`Five HTML entries and ${visited.size} module URLs returned 200; outside-root access returned 403.`);
   } finally {
     await server.close();
   }

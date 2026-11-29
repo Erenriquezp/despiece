@@ -63,6 +63,14 @@ Persistence functions take a `StoragePort` as their first argument. The port exp
 3. `act-explore.js` tints by system, flies the camera to a system's exploded cluster and hands the camera to orbit controls between flights. `acts.js` keeps exactly one act mounted.
 4. The hero uploads its part offsets and tints right before every render (`stage.onBeforeRender`), so TRAA gets current motion vectors.
 
+## Missions in the shell (`/taller`, `/taller/:mision`)
+
+- `packages/assembly-core/src/missions/` is the mission framework: definitions with per-move prerequisites, a pure run reducer, bench-space poses, records v2, persistence v2 with legacy migration and backup v2. Only `rueda` uses the v2 store so far (`V2_MISSIONS`); transmission and suspension keep their legacy keys as the authority.
+- `features/missions/act-mission.js` mounts one mission from its definition and `presentations.js`: it loads the bench (`bench.js`, registered in hero space by `domain/registration.js` from `domain/bench-crosswalk.js`), runs the hand-over (`hand-over.js`), the HUD (`hud.js`), drag placement (`drag-placement.js`), the visible-time clock (`run-clock.js`) and the reward (`wheel-spin.js`).
+- Act switches are cancellable hand-overs (`features/experience/acts.js`): factories get an abort signal, an act may `leave()` before the next mounts, and `dispose()` restores every stage change (hero pose, visibility, tints, camera, added content).
+- The stage takes act-owned content (`stage.addContent`) without rebuilding the studio; the hero hides parts through a flag in its offset texture (`hero.setHidden`), honoured by every pass and by picking.
+- Bench models come from `npm run assets:benches` (hero palette per face, baked AO); the legacy bench files stay for the pages that still load them.
+
 ## Runtime flow of the mission pages
 
 1. An HTML entry loads `src/styles/main.css` in `<head>` (no flash of unstyled content) and one controller from `src/pages/`.

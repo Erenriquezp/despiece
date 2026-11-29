@@ -1,14 +1,29 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { isShellRoute } from '../vite-spa-fallback.js';
+import { isShellRoute, retiredPageRedirect } from '../vite-spa-fallback.js';
 import { fillCatalogFacts } from '../vite-catalog-facts.js';
 
 test('the dev and preview servers hand the shell its client-side routes', () => {
-  for (const url of ['/explorar', '/explorar/', '/explorar/motor', '/explorar/motor?x=1', '/explorar#a'])
+  for (const url of [
+    '/explorar',
+    '/explorar/',
+    '/explorar/motor',
+    '/explorar/motor?x=1',
+    '/explorar#a',
+    '/taller/rueda',
+    '/taller/rueda/',
+  ])
     assert.ok(isShellRoute(url), url);
   for (const url of ['/', '/index.html', '/rueda.html', '/explorar/motor/extra', '/explorarx', '/src/pages/x.js'])
     assert.ok(!isShellRoute(url), url);
+});
+
+test('the dev and preview servers redirect the retired pages', () => {
+  assert.equal(retiredPageRedirect('/rueda.html'), '/taller/rueda');
+  assert.equal(retiredPageRedirect('/rueda.html?nivel=desmontaje'), '/taller/rueda');
+  assert.equal(retiredPageRedirect('/taller.html'), '/taller');
+  assert.equal(retiredPageRedirect('/transmision.html'), null);
 });
 
 test('static HTML gets piece and system counts from the catalog, before any JavaScript runs', async () => {

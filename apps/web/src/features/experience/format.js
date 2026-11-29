@@ -31,3 +31,10 @@ export function labelOpacity(tints, i) {
   const next = i + 1 < tints.length ? tints[i + 1] : own >= 1 ? 1 : 0;
   return Math.min(1, own * 4) * (1 - next);
 }
+
+/** 72_400 ms → '1:12'; null (no time recorded) → '—'. */
+export function formatDuration(ms) {
+  if (ms === null || ms === undefined) return '—';
+  const seconds = Math.floor(ms / 1000);
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+}

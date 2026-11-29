@@ -12,6 +12,7 @@
   addEventListener('animationstart', () => performance.mark('first-motion'), { once: true });
 </script>
 <link rel="stylesheet" href="/src/styles/experience.css">
+<link rel="stylesheet" href="/src/styles/workshop.css">
 </head>
 <body>
 <a class="skip-intro" href="#explorar">Saltar intro</a>
@@ -20,7 +21,7 @@
   <a class="brand" href="/" data-route="/">Taller <span>Moto</span></a>
   <nav aria-label="Principal">
     <a href="/explorar" data-route="/explorar">Explorar</a>
-    <a href="/taller.html">Taller</a>
+    <a href="/taller" data-route="/taller">Taller</a>
   </nav>
 </header>
 
@@ -73,7 +74,7 @@
     <h2 class="sr-only" id="explorar-titulo">Explora la moto</h2>
     <div class="cta">
       <a class="pill ink" href="/explorar" data-route="/explorar">Explorar por sistemas</a>
-      <a class="pill glass" href="/taller.html">Entrar al taller</a>
+      <a class="pill glass" href="/taller" data-route="/taller">Entrar al taller</a>
     </div>
   </section>
 </main>
@@ -90,6 +91,8 @@
 <div class="part-chip glass" role="status" aria-live="polite" hidden></div>
 
 <section class="explore" aria-label="Explorar por sistemas" hidden></section>
+<section class="mission" aria-label="Misión del taller" hidden></section>
+<section class="workshop" aria-label="Taller" hidden></section>
 
 <script type="module" src="/src/pages/experience.js"></script>
 </body>

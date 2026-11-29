@@ -4,6 +4,20 @@ export { createMemoryStorage } from './storage-port.js';
 export { applyBackup, backupMaxBytes, createBackup, mergeBackup, parseBackup } from './backup.js';
 export * from './drive.js';
 export * from './evaluation-data.js';
+export * from './missions/definitions.js';
+export * from './missions/mission.js';
+export {
+  loadMissionRecord,
+  loadMode,
+  loadRun,
+  migrateLegacyRun,
+  saveMissionRecord,
+  saveMode,
+  saveRun,
+} from './missions/persistence.js';
+export * from './missions/poses.js';
+export * from './missions/run.js';
+export * from './missions/records.js';
 export * from './records.js';
 export * from './suspension-level.js';
 export * from './transmission-level.js';

@@ -36,7 +36,7 @@ test('only the three systems with a mission page link to one', () => {
     SYSTEM_ORDER.filter(id => SYSTEM_CONTENT[id].mission).map(id => [id, SYSTEM_CONTENT[id].mission]),
   );
   assert.deepEqual(missions, {
-    'rueda-delantera': '/rueda.html',
+    'rueda-delantera': '/taller/rueda',
     'suspension-delantera': '/suspension.html',
     transmision: '/transmision.html',
   });

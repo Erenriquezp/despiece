@@ -81,6 +81,30 @@ export async function createStage({ container, canvasLabel, forceWebGL = false, 
     }
   }
 
+  function markShadowsDirty() {
+    studio?.invalidateShadows();
+    request();
+  }
+
+  /** @param {import('three').Object3D} object3d Content owned by the caller. */
+  function addContent(object3d) {
+    if (!studio) throw new Error('Set the stage model before adding content');
+    const { scene } = studio;
+    object3d.traverse(object => {
+      if (object.isMesh) object.castShadow = object.receiveShadow = true;
+    });
+    scene.add(object3d);
+    markShadowsDirty();
+
+    let attached = true;
+    return () => {
+      if (!attached) return;
+      attached = false;
+      scene.remove(object3d);
+      if (studio.scene === scene) markShadowsDirty();
+    };
+  }
+
   function resize() {
     const { clientWidth: width, clientHeight: height } = container;
     renderer.setPixelRatio(effectivePixelRatio(devicePixelRatio, tier));
@@ -120,15 +144,14 @@ export async function createStage({ container, canvasLabel, forceWebGL = false, 
         environment: createStudioEnvironment(renderer),
         shadowMapSize: settings.shadowMapSize,
       });
-      object3d.traverse(object => {
-        if (object.isMesh) object.castShadow = object.receiveShadow = true;
-      });
-      studio.scene.add(object3d);
+      addContent(object3d);
       pipeline = createPostPipeline(renderer, studio.scene, camera, settings, { modelSize });
       camera.far = stageBounds.getSize(new Vector3()).length() * 20;
       camera.updateProjectionMatrix();
       resize();
     },
+    addContent,
+    markShadowsDirty,
     request,
     /** cb(dt) returns true while it wants more frames. Returns an unsubscribe function. */
     onFrame(callback) {

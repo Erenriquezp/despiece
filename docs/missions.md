@@ -1,6 +1,17 @@
-# Missions (current prototype)
+# Missions
 
-How each existing activity behaves today. They become Act 3 of the [experience](vision.md) in Phase 4.
+Act 3 of the [experience](vision.md) ([missions design](design/2026-11-28-missions-showroom-design.md)). Since Phase 4a the **front wheel runs inside the shell** on the shared mission framework; transmission and suspension still run on their own pages (described further down) until the next plan migrates them.
+
+## In the shell (`/taller`, `/taller/:mision`)
+
+- **Hub** (`/taller`, `act-workshop.js`): one card per mission (pieces, steps, best record, done mark), the coming missions marked «Próximamente», and the progress backup. Missions without a shell presentation open their legacy page.
+- **Mission act** (`act-mission.js`, one act for every mission, driven by its definition): the hero assembles, the rest dims, a 150 ms dip swaps the hero's parts for the bench **in place** (owner's choice); leaving plays it backwards. Reduced motion: a cut.
+- **One interaction model:** pick a part (its chip, or the part itself), then drag it along its path (snaps from 88 %) or press «Colocar pieza». Guiado highlights the next part and shows a ghost at its target; Reto hides both until «Pista». A placement costs one attempt on every input path; a wrong one costs one in Reto only; only hints cost record points. Input is locked for 300 ms after each placement, so a double click places once.
+- **Runs:** Guiado and Reto keep separate resumable runs; undo is unlimited and refunds nothing; the clock counts visible time only. Records (Reto only) rank fewer hints, then fewer attempts, then shorter time.
+- **Saves:** `taller-moto:mision:rueda:{run:guiado,run:reto,modo,record}:v2`; legacy wheel saves migrate on first read and are never written. Completion stays on the legacy key.
+- **Trimmed** with the move (missions design §2): the wheel's removal run, identification quiz, part catalog and explode slider.
+
+## Legacy pages (until migrated)
 
 ## Shared mechanics
 

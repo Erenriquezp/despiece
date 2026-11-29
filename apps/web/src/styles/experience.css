@@ -66,7 +66,7 @@ body {
 html[data-poster] :is(.story, .rail, .navbar, .skip-intro, .part-chip, .labels, .leaders, .explore, .scroll-space) {
   display: none;
 }
-html[data-act='explore'] .scene canvas {
+html:is([data-act='explore'], [data-act='mission']) .scene canvas {
   touch-action: none;
   cursor: grab;
 }
@@ -391,9 +391,7 @@ html[data-act='explore'] .scene canvas {
 .skip-intro:hover {
   color: var(--ink);
 }
-html[data-act='explore'] .skip-intro,
-html[data-act='explore'] .rail,
-html[data-act='explore'] .story {
+html:is([data-act='explore'], [data-act='mission'], [data-act='workshop']) :is(.skip-intro, .rail, .story) {
   display: none;
 }
 
@@ -450,7 +448,7 @@ html[data-act='explore'] .story {
 }
 
 /* Act 2 — Explore: dock of systems and the card of the selected one. */
-html[data-act='explore'] .scroll-space {
+html:is([data-act='explore'], [data-act='mission'], [data-act='workshop']) .scroll-space {
   display: none;
 }
 .explore {
@@ -555,5 +553,225 @@ html[data-act='explore'] .scroll-space {
     left: 12px;
     transform: none;
     padding: 16px;
+  }
+}
+
+/* Act 3 — mission HUD, owner's option B: title top left, tools top right, part bar at the bottom. */
+.mission {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 6;
+}
+.mission > * {
+  pointer-events: auto;
+}
+.mission-title {
+  position: fixed;
+  left: clamp(12px, 3vw, 40px);
+  top: 76px;
+  max-width: min(360px, calc(100vw - 24px));
+  padding: 12px 16px;
+  border-radius: var(--radius-panel);
+}
+.mission-step {
+  margin: 0;
+  font: 700 0.72rem var(--font-ui);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--signal);
+}
+.mission-title h2 {
+  margin: 4px 0 2px;
+  font-size: 1.15rem;
+  letter-spacing: -0.01em;
+}
+.mission-detail {
+  margin: 0;
+  font-size: 0.86rem;
+  color: var(--ink-soft);
+}
+.mission-tools {
+  position: fixed;
+  right: clamp(12px, 3vw, 40px);
+  top: 76px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px;
+  border-radius: 999px;
+}
+.mission .seg {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 999px;
+  background: rgba(29, 33, 38, 0.08);
+}
+.mission .seg button,
+.mission .pill.ghost {
+  min-height: 34px;
+  padding: 0 13px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink);
+  font: 600 0.82rem var(--font-ui);
+  cursor: pointer;
+}
+.mission .pill.ghost {
+  box-shadow: inset 0 0 0 1px rgba(29, 33, 38, 0.22);
+}
+.mission .seg button[aria-pressed='true'] {
+  background: var(--ink);
+  color: #fff;
+}
+.mission button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.mission-bar {
+  position: fixed;
+  left: 50%;
+  bottom: 20px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  max-width: calc(100vw - 24px);
+  padding: 6px 6px 6px 10px;
+  border-radius: 22px;
+}
+.mission-chip {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink);
+  font: 500 0.86rem var(--font-ui);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.mission-chip[data-state='next'] {
+  box-shadow: inset 0 0 0 2px var(--motion);
+}
+.mission-chip[data-state='done'] {
+  text-decoration: line-through;
+}
+.mission-chip[aria-pressed='true'] {
+  background: var(--ink);
+  color: #fff;
+}
+.mission-place {
+  margin-left: 6px;
+  border: 0;
+  cursor: pointer;
+}
+.mission button:focus-visible,
+.mission a:focus-visible {
+  outline: 2px solid var(--signal);
+  outline-offset: 2px;
+}
+.mission-message {
+  position: fixed;
+  left: 50%;
+  bottom: 84px;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(29, 33, 38, 0.86);
+  color: #fff;
+  font-size: 0.86rem;
+}
+.mission-message:empty {
+  display: none;
+}
+.mission-done,
+.mission-static,
+.mission-missing {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(380px, calc(100vw - 24px));
+  padding: 20px;
+  border-radius: var(--radius-panel);
+  text-align: center;
+}
+.mission-done[hidden] {
+  display: none;
+}
+.mission-done h2,
+.mission-missing h2 {
+  margin: 0 0 6px;
+  font-size: 1.3rem;
+}
+.mission-done .card-actions {
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.mission-stats {
+  font-family: var(--font-count);
+  color: var(--ink-soft);
+}
+.mission-static img {
+  width: 100%;
+  border-radius: 12px;
+}
+.mission-nogl,
+[data-gl='off'] .mission-loading {
+  display: none;
+}
+[data-gl='off'] .mission-nogl {
+  display: block;
+}
+.mission-failed,
+.mission-static[data-failed] .mission-loading,
+.mission-static[data-failed] .mission-nogl {
+  display: none;
+}
+.mission-static[data-failed] .mission-failed {
+  display: block;
+}
+.mission-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  opacity: 0;
+  pointer-events: none;
+  background: var(--backdrop);
+}
+
+@media (max-width: 600px) {
+  .mission-title {
+    top: 64px;
+    padding: 10px 12px;
+    max-width: calc(100vw - 24px);
+  }
+  .mission-tools {
+    top: auto;
+    bottom: 176px;
+    right: 12px;
+  }
+  .mission-bar {
+    left: 0;
+    right: 0;
+    bottom: 0;
+    transform: none;
+    max-width: none;
+    flex-wrap: wrap;
+    justify-content: center;
+    padding: 10px 12px calc(12px + env(safe-area-inset-bottom));
+    border-radius: 16px 16px 0 0;
+  }
+  .mission-place {
+    flex-basis: 100%;
+    justify-content: center;
+    margin: 6px 0 0;
+  }
+  .mission-message {
+    bottom: 230px;
+    max-width: calc(100vw - 24px);
   }
 }

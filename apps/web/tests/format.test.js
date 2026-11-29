@@ -1,6 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { formatCount, formatMegabytes, formatThousands, labelOpacity } from '../src/features/experience/format.js';
+import {
+  formatCount,
+  formatDuration,
+  formatMegabytes,
+  formatThousands,
+  labelOpacity,
+} from '../src/features/experience/format.js';
 
 test('megabytes use a decimal comma and one decimal', () => {
   assert.equal(formatMegabytes(7_619_711), '7,6 MB');
@@ -25,4 +31,11 @@ test('each system label shows while it is revealed and hands over to the next', 
   assert.equal(labelOpacity(tints, 2), 0, 'not started yet');
   assert.equal(labelOpacity([1, 1, 1, 1], 3), 0, 'the last one leaves when every system is revealed');
   assert.equal(labelOpacity([1, 1, 1, 0.5], 3), 1);
+});
+
+test('formatDuration shows minutes and seconds, and a dash without a time', () => {
+  assert.equal(formatDuration(0), '0:00');
+  assert.equal(formatDuration(72_400), '1:12');
+  assert.equal(formatDuration(3_600_000), '60:00');
+  assert.equal(formatDuration(null), '—');
 });

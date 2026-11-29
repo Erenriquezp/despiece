@@ -1,5 +1,5 @@
-// CPU picking for slot-merged hero meshes: test each part's bounds shifted by its explode offset,
-// then only that part's triangles. Rays are in the hero-root frame (metres, assembled pose + offsets).
+// CPU picking for slot-merged hero meshes: test each visible part's shifted bounds, then its
+// triangles. Rays are in the hero-root frame (metres, assembled pose + offsets).
 import { Box3, Ray, Vector3 } from 'three/webgpu';
 
 // Per part and per slot geometry, the vertex indices of that part's triangles (a part spanning
@@ -61,18 +61,20 @@ export function createPartPicker(geometries, partCount) {
   const c = new Vector3();
   const hit = new Vector3();
 
-  // Returns the nearest part index hit by `ray`, or -1. `offsets` holds [dx, dy, dz, 0] per part.
+  // Returns the nearest part index hit by `ray`, or -1. `offsets` holds [dx, dy, dz, hidden] per part.
   function pick(ray, offsets) {
     let best = -1;
     let bestDistance = Infinity;
     for (let part = 0; part < partCount; part++) {
+      const offset = part * 4;
+      if (offsets[offset + 3] > 0.5) continue;
       const box = bounds[part];
       if (box.isEmpty()) continue;
       // Move the ray instead of the part: same hit, no per-part geometry copies.
       local.copy(ray);
-      local.origin.x -= offsets[part * 4];
-      local.origin.y -= offsets[part * 4 + 1];
-      local.origin.z -= offsets[part * 4 + 2];
+      local.origin.x -= offsets[offset];
+      local.origin.y -= offsets[offset + 1];
+      local.origin.z -= offsets[offset + 2];
       // intersectBox returns the exit point when the origin is inside the box, so that is no lower bound.
       if (!box.containsPoint(local.origin)) {
         if (!local.intersectBox(box, hit) || hit.distanceTo(local.origin) >= bestDistance) continue;

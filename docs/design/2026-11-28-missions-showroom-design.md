@@ -16,6 +16,9 @@ A full visit stays inside 5–8 minutes: each mission 1–2 minutes, the showroo
 | --- | --- |
 | Where missions happen | **Option C, mixed.** The three existing missions run on their **bench models** (more detail than the hero; separate springs) inside the shell's single stage, entered through a hand-over that makes the bench assembly appear to lift out of the bike. *Ensamblaje final* and the showroom run **on the hero itself**. Claude's recommendation, accepted. Rejected: A (missions on the hero: the hero has no separate springs, no per-part rotation and different part boundaries, and doing it means re-cutting the hero) and B (bench with a plain cut: loses the continuity that makes the shell feel like one product). |
 | Mission length | Trim the old pages' extras so each mission takes 1–2 minutes: the wheel's identification quiz, part catalog and explode slider, the transmission's diagnosis cases and the evaluation page go. The benches (wheel spin, drive bench, compression bench) stay as each mission's reward. Claude's proposal, part of the accepted recommendation. |
+| Hand-over feel (from the live spike) | The hero's parts gather **in place** (no lift toward the camera) before the swap; the dip through the backdrop lasts **150 ms** (the owner chose the gathering point; the dip length stays at the design default). |
+| Mission HUD (from mock-ups) | **Option B, bottom bar**: title and step at the top left, mode switch and Pista / Deshacer / Reiniciar at the top right, the part chips and «Colocar pieza» in a glass bar at the bottom centre, like the Explore dock; on phones a bottom sheet with the step, the chips, «Colocar pieza», Pista and Deshacer. |
+| Workshop hub (from mock-ups) | **Option A, cards**: four mission cards (name, piece count, steps, record, done mark, Empezar / Repetir) and a wide showroom card below; what is not built yet shows «Próximamente»; backup export and import at the bottom. |
 
 ## 3. Goals, non-goals, anti-goals
 

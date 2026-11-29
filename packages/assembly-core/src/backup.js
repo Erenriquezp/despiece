@@ -1,5 +1,6 @@
 import { isCompleted, loadProgress, markCompleted, saveProgress, validProgress } from './wheel-progress.js';
 import { beatsRecord, readRecord, saveRecord, validRecord } from './records.js';
+import { createMemoryStorage } from './storage-port.js';
 import { stages } from './wheel-level.js';
 import { loadSuspension, saveSuspension, suspensionComplete, validSuspension } from './suspension-level.js';
 import { evaluationBest, saveEvaluationBest, validEvaluationScore } from './evaluation-data.js';
@@ -13,8 +14,22 @@ import {
   validTransmissionChallenge,
   validTransmissionStep,
 } from './transmission-progress.js';
+import { MISSIONS, V2_MISSIONS, WHEEL } from './missions/definitions.js';
+import {
+  loadMissionRecord,
+  loadMode,
+  readSavedRun,
+  saveMissionRecord,
+  saveMode,
+  saveRun,
+  validMissionRecord,
+} from './missions/persistence.js';
+import { beatsMissionRecord } from './missions/records.js';
+import { validRun } from './missions/run.js';
 
 /** @typedef {import('./storage-port.js').StoragePort} StoragePort */
+/** @import { MissionRecord } from './missions/records.js' */
+/** @import { Mode, Run } from './missions/run.js' */
 /** @typedef {import('./wheel-progress.js').WheelProgress} WheelProgress */
 /** @typedef {import('./records.js').RunRecord} RunRecord */
 /** @typedef {import('./transmission-progress.js').TransmissionChallenge} TransmissionChallenge */
@@ -22,45 +37,74 @@ import {
 /** @typedef {{record: RunRecord | null, completed: boolean}} MissionResult */
 /** @typedef {MissionResult & {progress: WheelProgress | null}} WheelEntry */
 /** @typedef {MissionResult & {guided: number, challenge: TransmissionChallenge, mode: TransmissionMode}} TransmissionEntry */
+/** @typedef {Partial<Record<Mode, Run>>} MissionRuns */
+/** @typedef {{runs: MissionRuns, mode: Mode, record: MissionRecord | null}} MissionEntry */
 /**
  * @typedef {{
  *   format: 'taller-moto',
- *   version: 1,
  *   montaje: WheelEntry,
  *   desmontaje: WheelEntry,
  *   transmision: TransmissionEntry,
  *   suspension: {mounted: number, completed: boolean},
  *   evaluation: number,
- * }} Backup
+ * }} LegacyFields
  */
+/** @typedef {LegacyFields & {version: 1}} LegacyBackup */
+/** @typedef {LegacyFields & {version: 2, missions: Record<string, MissionEntry>}} Backup */
 
 const wheelLevels = /** @type {const} */ ([
   ['montaje', ''],
   ['desmontaje', ':desmontaje'],
 ]);
 const transmission = ':transmision';
+const modes = /** @type {const} */ (['guiado', 'reto']);
 export const backupMaxBytes = 64 * 1024;
 
 /** @param {StoragePort} storage */
 export function createBackup(storage) {
-  const state = /** @type {Backup} */ ({ format: 'taller-moto', version: 1 });
+  const state = /** @type {Backup} */ ({ format: 'taller-moto', version: 2 });
   for (const [id, suffix] of wheelLevels) {
+    const progress = loadProgress(storage, suffix);
     state[id] = {
-      progress: loadProgress(storage, suffix),
-      record: readRecord(storage, suffix),
-      completed: isCompleted(storage, suffix),
+      progress: progress && wheelProgress(progress),
+      ...entryResult({ record: readRecord(storage, suffix), completed: isCompleted(storage, suffix) }),
     };
   }
   state.transmision = {
     guided: restoreStep(storage),
-    challenge: restoreChallenge(storage),
+    challenge: transmissionChallenge(restoreChallenge(storage)),
     mode: preferredChallenge(storage) ? 'challenge' : 'guided',
-    record: readRecord(storage, transmission),
-    completed: isCompleted(storage, transmission),
+    ...entryResult({ record: readRecord(storage, transmission), completed: isCompleted(storage, transmission) }),
   };
   state.suspension = { mounted: loadSuspension(storage), completed: isCompleted(storage, ':suspension') };
   state.evaluation = evaluationBest(storage);
+  state.missions = missionEntries(storage);
   return state;
+}
+
+/** @param {StoragePort} storage @returns {Record<string, MissionEntry>} */
+function missionEntries(storage) {
+  return Object.fromEntries(
+    [...V2_MISSIONS].map(id => {
+      const def = MISSIONS[id];
+      /** @type {MissionRuns} */
+      const runs = {};
+      for (const mode of modes) {
+        const run = readSavedRun(storage, def, mode);
+        if (run) runs[mode] = missionRun(run);
+      }
+      const record = loadMissionRecord(storage, id);
+      return [id, { runs, mode: loadMode(storage, id), record: record && missionRecord(record) }];
+    }),
+  );
+}
+
+/** @param {WheelEntry} wheel */
+function legacyMissions(wheel) {
+  const storage = createMemoryStorage();
+  saveProgress(storage, wheel.progress);
+  saveRecord(storage, wheel.record);
+  return missionEntries(storage);
 }
 
 /** @param {string} text */
@@ -71,10 +115,10 @@ export function parseBackup(text) {
   } catch {
     throw new Error('El archivo no contiene un respaldo JSON válido.');
   }
-  if (data?.format !== 'taller-moto' || data.version !== 1) {
+  if (data?.format !== 'taller-moto' || (data.version !== 1 && data.version !== 2)) {
     throw new Error('El archivo no es un respaldo compatible de Taller Moto.');
   }
-  const result = /** @type {Backup} */ ({ format: data.format, version: data.version });
+  const result = /** @type {Backup} */ ({ format: data.format, version: 2 });
   for (const [id] of wheelLevels) {
     const entry = /** @type {{progress?: unknown} | null | undefined} */ (data[id]);
     if (!validEntry(entry) || (entry.progress !== null && !validProgress(entry.progress))) {
@@ -93,10 +137,9 @@ export function parseBackup(text) {
   ) {
     throw new Error('El respaldo contiene una partida de transmisión inválida.');
   }
-  const { step, attempts, assists, hint } = entry.challenge;
   result.transmision = {
     guided: entry.guided,
-    challenge: { step, attempts, assists, hint },
+    challenge: transmissionChallenge(entry.challenge),
     mode: entry.mode,
     ...entryResult(entry),
   };
@@ -111,7 +154,39 @@ export function parseBackup(text) {
   const evaluation = data.evaluation === undefined ? 0 : data.evaluation;
   if (!validEvaluationScore(evaluation)) throw new Error('El respaldo contiene una puntuación inválida.');
   result.evaluation = evaluation;
+  result.missions = data.version === 1 ? legacyMissions(result.montaje) : parseMissionEntries(data.missions);
   return result;
+}
+
+/** @param {unknown} value @returns {Record<string, MissionEntry>} */
+function parseMissionEntries(value) {
+  const entries = /** @type {Record<string, Partial<MissionEntry>> | null | undefined} */ (value);
+  return Object.fromEntries(
+    [...V2_MISSIONS].map(id => {
+      const entry = entries?.[id];
+      if (
+        !entry ||
+        (entry.mode !== 'guiado' && entry.mode !== 'reto') ||
+        (entry.record !== null && !validMissionRecord(entry.record)) ||
+        !entry.runs ||
+        typeof entry.runs !== 'object' ||
+        Array.isArray(entry.runs)
+      ) {
+        throw new Error('El respaldo contiene datos de misión inválidos.');
+      }
+      /** @type {MissionRuns} */
+      const runs = {};
+      for (const mode of modes) {
+        const run = entry.runs[mode];
+        if (run === undefined) continue;
+        if (!validRun(MISSIONS[id], run) || run.mode !== mode) {
+          throw new Error('El respaldo contiene una partida de misión inválida.');
+        }
+        runs[mode] = missionRun(run);
+      }
+      return [id, { runs, mode: entry.mode, record: entry.record && missionRecord(entry.record) }];
+    }),
+  );
 }
 
 /**
@@ -133,6 +208,21 @@ function wheelProgress({ step, amount, challenge, hints, attempts, assisted }) {
   return { step, amount, challenge, hints, attempts, assisted };
 }
 
+/** @param {TransmissionChallenge} challenge */
+function transmissionChallenge({ step, attempts, assists, hint }) {
+  return { step, attempts, assists, hint };
+}
+
+/** @param {Run} run @returns {Run} */
+function missionRun({ version, mission, mode, done, attempts, hints, elapsedMs, completed }) {
+  return { version, mission, mode, done, attempts, hints, elapsedMs, completed };
+}
+
+/** @param {MissionRecord} record @returns {MissionRecord} */
+function missionRecord({ version, hints, attempts, timeMs, scoring }) {
+  return { version, hints, attempts, timeMs, scoring };
+}
+
 /**
  * @param {MissionResult} local
  * @param {MissionResult} imported
@@ -147,10 +237,10 @@ function mergeResults(local, imported) {
 
 /**
  * @param {Backup} local
- * @param {Backup} imported
+ * @param {Backup | LegacyBackup} imported
  */
 export function mergeBackup(local, imported) {
-  const merged = /** @type {Backup} */ ({ format: local.format, version: local.version });
+  const merged = /** @type {Backup} */ ({ format: local.format, version: 2 });
   for (const [id] of wheelLevels) {
     const current = local[id];
     const incoming = imported[id];
@@ -176,16 +266,46 @@ export function mergeBackup(local, imported) {
     completed: local.suspension.completed || imported.suspension.completed || mounted === suspensionComplete,
   };
   merged.evaluation = Math.max(local.evaluation, imported.evaluation);
+  const incomingMissions = imported.version === 1 ? legacyMissions(imported.montaje) : imported.missions;
+  const legacyFallbacks = legacyMissions(merged.montaje);
+  merged.missions = Object.fromEntries(
+    [...V2_MISSIONS].map(id => [id, mergeMission(local.missions[id], incomingMissions[id], legacyFallbacks[id])]),
+  );
+  if (Object.values(merged.missions[WHEEL.id].runs).some(run => run.completed)) merged.montaje.completed = true;
   return merged;
+}
+
+/** @param {MissionEntry} local @param {MissionEntry} imported @param {MissionEntry} fallback @returns {MissionEntry} */
+function mergeMission(local, imported, fallback) {
+  /** @type {MissionRuns} */
+  const runs = {};
+  for (const mode of modes) {
+    const current = local.runs[mode];
+    const incoming = imported.runs[mode];
+    const run = incoming && (!current || incoming.done.length > current.done.length) ? incoming : current;
+    const available = run ?? fallback.runs[mode];
+    if (available) runs[mode] = available;
+  }
+  const keepMode = local.mode === 'reto' || Object.keys(local.runs).length > 0;
+  const record = imported.record && beatsMissionRecord(imported.record, local.record) ? imported.record : local.record;
+  return { runs, mode: keepMode ? local.mode : imported.mode, record: record ?? fallback.record };
 }
 
 /**
  * @param {StoragePort} storage
- * @param {Backup} imported
+ * @param {Backup | LegacyBackup} imported
  */
 export function applyBackup(storage, imported) {
   const current = createBackup(storage);
   const merged = mergeBackup(current, imported);
+  for (const id of V2_MISSIONS) {
+    const { runs, mode, record } = merged.missions[id];
+    saveMode(storage, id, mode);
+    if (loadMode(storage, id) !== mode) return false;
+    for (const run of Object.values(runs)) saveRun(storage, run);
+    if (record) saveMissionRecord(storage, id, record);
+  }
+  // Keep the v1 snapshot exportable, including fields the v2 wheel run does not use.
   for (const [id, suffix] of wheelLevels) {
     const entry = merged[id];
     if (entry.progress !== current[id].progress) saveProgress(storage, entry.progress, suffix);
@@ -202,9 +322,5 @@ export function applyBackup(storage, imported) {
   if (merged.suspension.mounted !== current.suspension.mounted) saveSuspension(storage, merged.suspension.mounted);
   if (merged.suspension.completed && !current.suspension.completed) markCompleted(storage, ':suspension');
   if (merged.evaluation > current.evaluation) saveEvaluationBest(storage, merged.evaluation);
-  /** @param {Backup} state */
-  const normalize = state => JSON.stringify(parseBackup(JSON.stringify(state)));
-  if (normalize(createBackup(storage)) !== normalize(merged)) {
-    throw new Error('El navegador no guardó todos los cambios. Puedes volver a intentar la importación.');
-  }
+  return JSON.stringify(createBackup(storage)) === JSON.stringify(parseBackup(JSON.stringify(merged)));
 }
