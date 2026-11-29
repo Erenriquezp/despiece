@@ -21,3 +21,25 @@ export function projectOnPath([x, y], [startX, startY], [endX, endY]) {
 export function releaseOutcome(amount) {
   return amount >= snapThreshold ? 'snap' : 'return';
 }
+
+/**
+ * Index of the path whose projected point lies closest to the pointer (a move with several
+ * targets follows the one the pointer heads to). Ties go to the first path.
+ * @param {{ start: [number, number], end: [number, number] }[]} paths
+ * @param {[number, number]} point
+ */
+export function nearestPath(paths, point) {
+  let best = 0;
+  let bestDistance = Infinity;
+  paths.forEach(({ start, end }, index) => {
+    const amount = projectOnPath(point, start, end);
+    const x = start[0] + (end[0] - start[0]) * amount;
+    const y = start[1] + (end[1] - start[1]) * amount;
+    const distance = Math.hypot(point[0] - x, point[1] - y);
+    if (distance < bestDistance - 1e-9) {
+      best = index;
+      bestDistance = distance;
+    }
+  });
+  return best;
+}

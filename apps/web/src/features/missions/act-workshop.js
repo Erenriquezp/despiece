@@ -1,5 +1,5 @@
 // The workshop hub at /taller (owner's option A): a card per mission, the showroom below, and the
-// progress backup. Missions not yet in the shell open their legacy page.
+// progress backup.
 import {
   MISSIONS,
   applyBackup,
@@ -10,7 +10,6 @@ import {
   parseBackup,
 } from '@taller-moto/assembly-core';
 import { formatDuration } from '../experience/format.js';
-import { LEGACY_MISSION_PAGES, MISSION_PRESENTATIONS } from './presentations.js';
 
 const CARDS = [
   { id: 'rueda', name: 'Rueda delantera', system: 'rueda-delantera' },
@@ -70,10 +69,8 @@ export function mountWorkshop(context, _route, { signal }) {
       if (completed) foot.append(element('span', 'workshop-badge done', 'Hecha ✓'));
       const action = element('a', 'pill ink', completed ? 'Repetir' : 'Empezar');
       action.setAttribute('aria-label', `${completed ? 'Repetir' : 'Empezar'}: ${name}`);
-      if (MISSION_PRESENTATIONS[id]) {
-        action.href = `/taller/${id}`;
-        action.dataset.route = `/taller/${id}`;
-      } else action.href = LEGACY_MISSION_PAGES[id];
+      action.href = `/taller/${id}`;
+      action.dataset.route = `/taller/${id}`;
       action.dataset.focusKey = `workshop:${id}`;
       if (index === 0) action.dataset.autofocus = '';
       foot.append(action);

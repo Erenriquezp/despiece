@@ -23,12 +23,12 @@ import { SYSTEM_CONTENT, SYSTEM_ORDER } from '../../domain/systems-content.js';
 import { createSystemTinter } from '../experience/system-tints.js';
 import { VIEW_DIRECTION } from '../experience/act-intro.js';
 import { loadBench } from './bench.js';
-import { projectOnPath, releaseOutcome } from './drag-placement.js';
+import { nearestPath, projectOnPath, releaseOutcome } from './drag-placement.js';
 import { DIP_MS, abortable, animate, createVeil, enterBench, leaveBench } from './hand-over.js';
 import { createHud } from './hud.js';
-import { LEGACY_MISSION_PAGES, MISSION_PRESENTATIONS } from './presentations.js';
+import { MISSION_PRESENTATIONS } from './presentations.js';
 import { createRunClock } from './run-clock.js';
-import { createWheelSpin } from './wheel-spin.js';
+import { createReward } from './rewards.js';
 
 const PLACE_MS = 380;
 const INPUT_LOCK_MS = 300; // after a placement, even an instant one: a double click places once
@@ -37,7 +37,6 @@ const GRAB_RADIUS = 48; // px around a part's centre that also grabs it (tyres a
 const DIMMED = 0.75;
 const FLIGHT_HALF_LIFE = 0.25;
 const ARRIVED = 1e-3;
-const KEEP_LIT = new Set(['rueda-delantera', 'suspension-delantera', 'direccion']);
 const COMPLETION_SUFFIX = { rueda: '', transmision: ':transmision', suspension: ':suspension' };
 const REJECTIONS = {
   order: next => (next ? `Todavía no: primero «${next}».` : 'Esa pieza aún no va.'),
@@ -93,10 +92,6 @@ function staticCard(section, presentation, def, { failed = false } = {}) {
 export async function mountMission(context, route, { signal }) {
   const { stage, hero, catalog, navbar, reducedMotion, storage } = context;
   const id = route.mission;
-  if (LEGACY_MISSION_PAGES[id]) {
-    location.assign(LEGACY_MISSION_PAGES[id]);
-    return { dispose() {} };
-  }
   const root = document.documentElement;
   const previousAct = root.dataset.act;
   root.dataset.act = 'mission';
@@ -152,7 +147,7 @@ export async function mountMission(context, route, { signal }) {
 
   const lift = BENCHES[id].lift.map(partId => catalog.byId.get(partId).index);
   const tinter = createSystemTinter(hero, catalog, SYSTEM_ORDER, SYSTEM_CONTENT);
-  for (const system of SYSTEM_ORDER) tinter.set(system, 'backdrop', KEEP_LIT.has(system) ? 0 : DIMMED);
+  for (const system of SYSTEM_ORDER) tinter.set(system, 'backdrop', presentation.lit.includes(system) ? 0 : DIMMED);
   let removeBench = null;
   const showBench = () => {
     hero.setHidden(lift, true);
@@ -169,8 +164,10 @@ export async function mountMission(context, route, { signal }) {
 
   // Debug handle for tests and the console (read-only views of the act's state).
   const state = { phase: 'entering', busy: true, selected: null, ghostShown: false, lockedUntil: 0 };
-  /** @type {{ move: string, path: any, amount: number, pointerId: number } | null} */
+  /** @type {{ move: string, paths: any[], path: any, amount: number, pointerId: number } | null} */
   let drag = null;
+  /** @type {import('./rewards.js').Reward | null} */
+  let reward = null;
   // One guard for the HUD and the canvas: an animation, a drag in progress or the post-placement lock.
   const inputLocked = () => state.busy || drag !== null || performance.now() < state.lockedUntil;
   let run = loadRun(storage, def, loadMode(storage, id));
@@ -187,10 +184,19 @@ export async function mountMission(context, route, { signal }) {
     get run() {
       return run;
     },
+    get reward() {
+      return reward && { name: reward.name, running: reward.running, ...reward.debug };
+    },
     handOverMs: reducedMotion ? 0 : DIP_MS,
     frames: 0,
     pathOnScreen: () => screenPath(currentMove()),
+    pathsOnScreen: () => {
+      const moveId = currentMove();
+      const offers = def.moves.find(move => move.id === moveId)?.offers ?? [];
+      return offers.map(offer => ({ offer, ...screenPath(moveId, offer) }));
+    },
     partOnScreen: moveId => screenPath(moveId),
+    nodeOnScreen: name => project(bench.centreOf(name)),
     ghostOnScreen: () => {
       for (const copies of ghosts.values())
         for (const { copy } of copies)
@@ -349,66 +355,70 @@ export async function mountMission(context, route, { signal }) {
     stage.request();
   }
 
-  // HUD and the run.
-  const hud = createHud(section, def, presentation, {
-    onSelect: moveId => {
-      if (inputLocked()) return;
-      state.selected = moveId;
-      state.ghostShown = false;
-      refresh();
+  // The reward (wheel spin, drive bench, compression bench) and the HUD that hosts its controls.
+  reward = createReward(presentation.reward, { stage, bench, reducedMotion });
+  cleanups.push(() => reward?.dispose());
+  const hud = createHud(
+    section,
+    def,
+    presentation,
+    {
+      onSelect: moveId => {
+        if (inputLocked()) return;
+        state.selected = moveId;
+        state.ghostShown = false;
+        refresh();
+      },
+      onPlace: target => placeWithButton(target),
+      onHint: () => {
+        if (inputLocked() || run.mode !== 'reto') return;
+        dispatch({ type: 'hint' });
+        state.selected = availableMoves(def, run)[0] ?? null;
+        state.ghostShown = true;
+        refresh();
+      },
+      onUndo: () => {
+        if (inputLocked()) return;
+        dispatch({ type: 'undo' });
+        hud.hideDone();
+        reward?.stop();
+        clock.start();
+        bench.setPose(missionPose(def, run.done, null));
+        stage.markShadowsDirty();
+        refresh();
+      },
+      onReset: () => {
+        if (inputLocked()) return;
+        dispatch({ type: 'reset' });
+        hud.hideDone();
+        reward?.stop();
+        clock.start();
+        bench.setPose(missionPose(def, run.done, null));
+        stage.markShadowsDirty();
+        refresh();
+      },
+      onMode: mode => {
+        if (inputLocked() || mode === run.mode) return;
+        clock.stop();
+        saveMode(storage, id, mode);
+        runs.set(run.mode, run);
+        run = runs.get(mode) ?? loadRun(storage, def, mode);
+        runs.set(mode, run);
+        state.selected = null;
+        state.ghostShown = false;
+        hud.hideDone();
+        reward?.stop();
+        bench.setPose(missionPose(def, run.done, null));
+        stage.markShadowsDirty();
+        if (!run.completed) clock.start();
+        else hud.showDone(run);
+        hud.say('');
+        refresh();
+      },
     },
-    onPlace: () => placeWithButton(),
-    onHint: () => {
-      if (inputLocked() || run.mode !== 'reto') return;
-      dispatch({ type: 'hint' });
-      state.selected = availableMoves(def, run)[0] ?? null;
-      state.ghostShown = true;
-      refresh();
-    },
-    onUndo: () => {
-      if (inputLocked()) return;
-      dispatch({ type: 'undo' });
-      hud.hideDone();
-      spin.dispose();
-      clock.start();
-      bench.setPose(missionPose(def, run.done, null));
-      stage.markShadowsDirty();
-      refresh();
-    },
-    onReset: () => {
-      if (inputLocked()) return;
-      dispatch({ type: 'reset' });
-      hud.hideDone();
-      spin.dispose();
-      clock.start();
-      bench.setPose(missionPose(def, run.done, null));
-      stage.markShadowsDirty();
-      refresh();
-    },
-    onMode: mode => {
-      if (inputLocked() || mode === run.mode) return;
-      clock.stop();
-      saveMode(storage, id, mode);
-      runs.set(run.mode, run);
-      run = runs.get(mode) ?? loadRun(storage, def, mode);
-      runs.set(mode, run);
-      state.selected = null;
-      state.ghostShown = false;
-      hud.hideDone();
-      spin.dispose();
-      bench.setPose(missionPose(def, run.done, null));
-      stage.markShadowsDirty();
-      if (!run.completed) clock.start();
-      else hud.showDone(run, false);
-      hud.say('');
-      refresh();
-    },
-    onSpin: () => hud.showDone(run, spin.toggle()),
-  });
+    reward,
+  );
   cleanups.push(() => hud.dispose());
-  const spinParts = ['neumatico', 'rin'].map(name => bench.nodeObject(name)).filter(Boolean);
-  const spin = createWheelSpin(stage, spinParts);
-  cleanups.push(() => spin.dispose());
   const clock = createRunClock({
     now: () => performance.now(),
     isHidden: () => document.hidden,
@@ -455,7 +465,7 @@ export async function mountMission(context, route, { signal }) {
       }
     }
     hud.say('');
-    hud.showDone(run, spin.running);
+    hud.showDone(run);
   }
 
   function afterOutcome(outcome) {
@@ -472,25 +482,44 @@ export async function mountMission(context, route, { signal }) {
     refresh();
   }
 
-  /** Animate a move from `from` to `to` (0…1) with the pose function, then resolve. */
-  function animateMove(moveId, from, to, ms) {
+  const moveOf = moveId => def.moves.find(move => move.id === moveId);
+  /**
+   * The pose with a move `amount` of the way along its path. A move with several targets can travel
+   * to any of them (suspension: either leg); only its own target is accepted.
+   */
+  function poseAlong(moveId, amount, offer) {
+    const pose = missionPose(def, run.done, { move: moveId, amount });
+    const move = moveOf(moveId);
+    if (!offer || move.target === undefined || offer === move.target) return pose;
+    const shift = bench.restOf(offer).sub(bench.restOf(move.target)).multiplyScalar(amount);
+    for (const name of move.parts) {
+      const [x, y, z] = pose[name] ?? [0, 0, 0];
+      pose[name] = [x + shift.x, y + shift.y, z + shift.z];
+    }
+    return pose;
+  }
+
+  /** Animate a move from `from` to `to` (0…1) along the path to `offer`, then resolve. */
+  function animateMove(moveId, from, to, ms, offer) {
     return animate(stage, reducedMotion ? 0 : ms, t => {
-      bench.setPose(missionPose(def, run.done, { move: moveId, amount: from + (to - from) * t }));
+      bench.setPose(poseAlong(moveId, from + (to - from) * t, offer));
       stage.markShadowsDirty();
     });
   }
 
-  async function placeWithButton() {
+  async function placeWithButton(target) {
     if (inputLocked() || run.completed) return;
     const moveId = currentMove();
     if (!moveId) {
       hud.say('Elige primero una pieza.');
       return;
     }
+    const move = moveOf(moveId);
     state.busy = true;
     refresh();
-    if (availableMoves(def, run).includes(moveId)) await animateMove(moveId, 0, 1, PLACE_MS);
-    const outcome = dispatch({ type: 'place', move: moveId });
+    const fits = move.target === undefined || target === move.target;
+    if (fits && availableMoves(def, run).includes(moveId)) await animateMove(moveId, 0, 1, PLACE_MS);
+    const outcome = dispatch({ type: 'place', move: moveId, ...(target === undefined ? {} : { target }) });
     bench.setPose(missionPose(def, run.done, null));
     stage.markShadowsDirty();
     state.busy = false;
@@ -506,14 +535,15 @@ export async function mountMission(context, route, { signal }) {
     const rect = canvas.getBoundingClientRect();
     return [rect.left + ((v.x + 1) / 2) * rect.width, rect.top + ((1 - v.y) / 2) * rect.height];
   }
-  function screenPath(moveId) {
+  function screenPath(moveId, offer) {
     if (!moveId) return null;
-    const move = def.moves.find(candidate => candidate.id === moveId);
+    const move = moveOf(moveId);
     const name = move.parts[0];
-    const startPose = missionPose(def, run.done, { move: moveId, amount: 0 });
-    const endPose = missionPose(def, run.done, { move: moveId, amount: 1 });
+    const startPose = poseAlong(moveId, 0, offer);
+    const endPose = poseAlong(moveId, 1, offer);
     return {
       move: moveId,
+      offer: offer ?? move.target,
       start: project(bench.centreOf(name, startPose[name] ?? [0, 0, 0])),
       end: project(bench.centreOf(name, endPose[name] ?? [0, 0, 0])),
     };
@@ -527,6 +557,9 @@ export async function mountMission(context, route, { signal }) {
     raycaster.setFromCamera(pointer, stage.camera);
     const hit = raycaster.intersectObjects(bench.meshes, false)[0];
     const name = hit && bench.nodeOf(hit.object);
+    // Tapping a target (a leg) with a part selected places that part there.
+    const selected = currentMove();
+    if (name && selected && moveOf(selected).offers?.includes(name)) return { target: name };
     const pending = def.moves.filter(move => !run.done.includes(move.id));
     let move = name && pending.find(candidate => candidate.parts.includes(name));
     if (!move) {
@@ -541,47 +574,60 @@ export async function mountMission(context, route, { signal }) {
         }
       }
     }
-    return move ?? null;
+    return move ? { move } : null;
   }
   const onDown = event => {
     if (inputLocked() || run.completed || state.phase !== 'playing' || event.button > 0) return;
-    const move = grab(event);
-    if (!move) return;
+    const grabbed = grab(event);
+    if (!grabbed) return;
     event.preventDefault();
     event.stopImmediatePropagation();
+    if (grabbed.target) {
+      placeWithButton(grabbed.target);
+      return;
+    }
+    const { move } = grabbed;
     if (!availableMoves(def, run).includes(move.id)) {
       // Reto: grabbing the wrong part is a wrong placement; Guiado just explains.
       afterOutcome(dispatch({ type: 'place', move: move.id }));
       return;
     }
     state.selected = move.id;
-    drag = { move: move.id, path: screenPath(move.id), amount: 0, pointerId: event.pointerId };
+    const paths = move.offers ? move.offers.map(offer => screenPath(move.id, offer)) : [screenPath(move.id)];
+    drag = { move: move.id, paths, path: paths[0], amount: 0, pointerId: event.pointerId };
     canvas.setPointerCapture(event.pointerId);
     controls.enabled = false;
     refresh();
   };
   const onMove = event => {
     if (!drag || event.pointerId !== drag.pointerId) return;
-    drag.amount = projectOnPath([event.clientX, event.clientY], drag.path.start, drag.path.end);
-    bench.setPose(missionPose(def, run.done, { move: drag.move, amount: drag.amount }));
+    const point = [event.clientX, event.clientY];
+    drag.path = drag.paths[nearestPath(drag.paths, point)];
+    drag.amount = projectOnPath(point, drag.path.start, drag.path.end);
+    bench.setPose(poseAlong(drag.move, drag.amount, drag.path.offer));
     stage.markShadowsDirty();
   };
   // A cancelled pointer (a system gesture, lost capture) returns the part whatever its progress.
   const release = async (event, cancelled) => {
     if (!drag || event.pointerId !== drag.pointerId) return;
     const { move, amount } = drag;
+    const { offer } = drag.path;
     state.busy = true;
     drag = null;
     if (canvas.hasPointerCapture?.(event.pointerId)) canvas.releasePointerCapture(event.pointerId);
     if (!cancelled && releaseOutcome(amount) === 'snap') {
-      await animateMove(move, amount, 1, PLACE_MS * (1 - amount));
-      const outcome = dispatch({ type: 'place', move });
+      const target = moveOf(move).target === undefined ? {} : { target: offer };
+      const fits = !target.target || target.target === moveOf(move).target;
+      // The wrong target is refused and the part travels back from where it was let go.
+      if (fits) await animateMove(move, amount, 1, PLACE_MS * (1 - amount), offer);
+      const outcome = dispatch({ type: 'place', move, ...target });
+      if (!fits) await animateMove(move, amount, 0, PLACE_MS * amount, offer);
       bench.setPose(missionPose(def, run.done, null));
       state.busy = false;
       controls.enabled = !goal;
       afterOutcome(outcome);
     } else {
-      await animateMove(move, amount, 0, PLACE_MS * amount);
+      await animateMove(move, amount, 0, PLACE_MS * amount, offer);
       state.busy = false;
       controls.enabled = !goal;
       refresh();
@@ -609,14 +655,14 @@ export async function mountMission(context, route, { signal }) {
     stage.markShadowsDirty();
     state.phase = 'playing';
     state.busy = false;
-    if (run.completed) hud.showDone(run, false);
+    if (run.completed) hud.showDone(run);
     else clock.start();
     refresh();
   }
 
   state.phase = 'playing';
   state.busy = false;
-  if (run.completed) hud.showDone(run, false);
+  if (run.completed) hud.showDone(run);
   else clock.start();
   refresh();
 
@@ -625,7 +671,7 @@ export async function mountMission(context, route, { signal }) {
       state.phase = 'leaving';
       state.busy = true;
       clock.stop();
-      spin.dispose();
+      reward?.stop();
       await animate(
         stage,
         reducedMotion ? 0 : 300,

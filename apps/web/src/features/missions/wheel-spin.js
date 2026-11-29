@@ -10,10 +10,19 @@ export function createWheelSpin(stage, parts) {
   const turn = new Quaternion();
   let angle = 0;
   let unsubscribe = null;
+  const stop = () => {
+    unsubscribe?.();
+    unsubscribe = null;
+    angle = 0;
+    parts.forEach((part, i) => part.quaternion.copy(rest[i]));
+    stage.markShadowsDirty();
+    stage.request?.();
+  };
   return {
     get running() {
       return unsubscribe !== null;
     },
+    /** Start, or pause where it is. Returns whether it now runs. */
     toggle() {
       if (unsubscribe) {
         unsubscribe();
@@ -29,10 +38,7 @@ export function createWheelSpin(stage, parts) {
       });
       return true;
     },
-    dispose() {
-      unsubscribe?.();
-      unsubscribe = null;
-      parts.forEach((part, i) => part.quaternion.copy(rest[i]));
-    },
+    stop,
+    dispose: stop,
   };
 }
