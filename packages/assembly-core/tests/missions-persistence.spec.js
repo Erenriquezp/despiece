@@ -229,3 +229,12 @@ test('the mission summary infers legacy completion and retains explicit completi
   saveRun(storage, createRun(WHEEL, 'guiado'));
   expect(missionSummary(storage)[0].completed).toBe(true);
 });
+
+test('the mission summary counts a completed v2 run when the completion mark was never written', () => {
+  const storage = createMemoryStorage();
+  for (const definition of [WHEEL, TRANSMISSION, SUSPENSION]) {
+    const run = createRun(definition, 'guiado');
+    saveRun(storage, { ...run, done: definition.moves.map(move => move.id), completed: true });
+  }
+  expect(missionSummary(storage).map(({ completed }) => completed)).toEqual([true, true, true]);
+});

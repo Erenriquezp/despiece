@@ -282,13 +282,19 @@ export function mergeBackup(local, imported) {
   merged.missions = Object.fromEntries(
     [...V2_MISSIONS].map(id => [id, mergeMission(local.missions[id], incomingMissions[id], legacyFallbacks[id])]),
   );
-  // Complementary legacy bitmasks can contribute both springs when both guided runs still match them.
+  // Complementary legacy bitmasks can contribute both springs when both guided runs still hold
+  // exactly their mask's springs (time spent in the shell since the migration does not matter).
+  const union = legacyFallbacks[SUSPENSION.id].runs.guiado;
   if (
+    union &&
     mounted > Math.max(local.suspension.mounted, imported.suspension.mounted) &&
     matchesLegacySuspension(local, local.missions) &&
     matchesLegacySuspension(imported, incomingMissions)
   ) {
-    merged.missions[SUSPENSION.id].runs.guiado = legacyFallbacks[SUSPENSION.id].runs.guiado;
+    const elapsed = [local.missions, incomingMissions].map(
+      missions => missions[SUSPENSION.id].runs.guiado?.elapsedMs ?? 0,
+    );
+    merged.missions[SUSPENSION.id].runs.guiado = { ...union, elapsedMs: Math.max(union.elapsedMs, ...elapsed) };
   }
   if (Object.values(merged.missions[WHEEL.id].runs).some(run => run.completed)) merged.montaje.completed = true;
   return merged;
@@ -296,9 +302,9 @@ export function mergeBackup(local, imported) {
 
 /** @param {LegacyFields} fields @param {Record<string, MissionEntry>} missions */
 function matchesLegacySuspension(fields, missions) {
-  const run = missions[SUSPENSION.id].runs.guiado;
-  const legacyRun = legacyMissions(fields)[SUSPENSION.id].runs.guiado;
-  return JSON.stringify(run && missionRun(run)) === JSON.stringify(legacyRun);
+  /** @param {Run | undefined} run */
+  const springs = run => (run ? [...run.done].sort().join() : '');
+  return springs(missions[SUSPENSION.id].runs.guiado) === springs(legacyMissions(fields)[SUSPENSION.id].runs.guiado);
 }
 
 /** @param {MissionEntry} local @param {MissionEntry} imported @param {MissionEntry} fallback @returns {MissionEntry} */
@@ -328,7 +334,11 @@ export function applyBackup(storage, imported) {
     const { runs, mode, record } = merged.missions[id];
     saveMode(storage, id, mode);
     if (loadMode(storage, id) !== mode) return false;
-    for (const run of Object.values(runs)) saveRun(storage, run);
+    for (const run of Object.values(runs)) {
+      saveRun(storage, run);
+      // Stop before the legacy fields: a retry merges from the same legacy state again.
+      if (JSON.stringify(readSavedRun(storage, MISSIONS[id], run.mode)) !== JSON.stringify(run)) return false;
+    }
     if (record) saveMissionRecord(storage, id, record);
   }
   // Keep the v1 snapshot exportable, including fields the v2 runs do not use.

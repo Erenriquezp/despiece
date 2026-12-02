@@ -169,6 +169,35 @@ test('a saved suspension reset excludes its legacy spring from the merged run', 
   expect(loadRun(storage, SUSPENSION, 'guiado').done).toEqual(['resorte_derecho']);
 });
 
+test('the left spring played on in the shell still joins an imported right spring, keeping its time', () => {
+  const storage = createMemoryStorage([['taller-moto:suspension:montaje:v1', '1']]);
+  // The migrated run after one clock tick in the new mission: same springs, more time.
+  saveRun(storage, { ...loadRun(storage, SUSPENSION, 'guiado'), elapsedMs: 1000 });
+  expect(applyBackup(storage, parseBackup(phase4aBackup))).toBe(true);
+  expect(loadRun(storage, SUSPENSION, 'guiado')).toMatchObject({
+    done: ['resorte_izquierdo', 'resorte_derecho'],
+    elapsedMs: 1000,
+    completed: true,
+  });
+});
+
+test('a refused spring run write leaves the legacy mask alone, so a retry still joins both springs', () => {
+  const storage = createMemoryStorage([['taller-moto:suspension:montaje:v1', '1']]);
+  saveRun(storage, { ...loadRun(storage, SUSPENSION, 'guiado'), elapsedMs: 1000 });
+  const imported = parseBackup(phase4aBackup);
+  const failKey = 'taller-moto:mision:suspension:run:guiado:v2';
+  const blocked = {
+    ...storage,
+    setItem(key, value) {
+      if (key !== failKey) storage.setItem(key, value);
+    },
+  };
+  expect(applyBackup(blocked, imported)).toBe(false);
+  expect(storage.getItem('taller-moto:suspension:montaje:v1')).toBe('1');
+  expect(applyBackup(storage, imported)).toBe(true);
+  expect(loadRun(storage, SUSPENSION, 'guiado').done).toEqual(['resorte_izquierdo', 'resorte_derecho']);
+});
+
 test('applyBackup reports a failed write', () => {
   const storage = createMemoryStorage();
   const imported = parseBackup(backupV2);
