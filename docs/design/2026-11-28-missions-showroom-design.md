@@ -70,17 +70,19 @@ The registration is a pure domain function with unit tests (pairs of boxes → t
 
 ## 6. Ensamblaje final (on the hero)
 
-The frame (chasis, 95 parts) sits assembled in the centre. Seven sub-assemblies wait around it, each moving as one rigid group with its internal assembled pose (one shared offset for all its parts, the hero's existing offset texture):
+> **Amended 2026-12-11 (owner's approval):** grouping by whole systems left pieces floating in the air, so 65 parts move with the block they physically touch. The table has the new counts. The owner also chose the layout: blocks in an arc on the floor, the bodywork hanging above.
 
-| Group | Systems | Parts |
+The frame (83 parts) sits assembled in the centre. Seven sub-assemblies wait around it, each moving as one rigid group with its internal assembled pose (one shared offset for all its parts, the hero's existing offset texture):
+
+| Group | Main systems | Parts |
 | --- | --- | --- |
-| Dirección y suspensión delantera | steering + front suspension | 69 |
+| Dirección y suspensión delantera | steering + front suspension | 98 |
 | Rueda delantera | front wheel | 8 |
-| Motor | engine | 76 |
-| Transmisión | transmission | 19 |
-| Rueda y suspensión trasera | rear wheel + rear suspension | 21 |
-| Escape | exhaust | 10 |
-| Carrocería | bodywork | 55 |
+| Motor | engine | 75 |
+| Transmisión | transmission | 10 |
+| Rueda y suspensión trasera | rear wheel + rear suspension | 20 |
+| Escape | exhaust | 8 |
+| Carrocería | bodywork | 51 |
 
 - Same interaction model as §5. The order follows physical **prerequisites per group** (the front wheel needs the fork; bodywork last); groups whose prerequisites are met can go in any order, so one blocked branch never stops another. The builder authors the order, the loose layout and the insertion paths as data, and checks them at 390 px portrait and desktop.
 - Guiado: the target region pulses (tint, no transparency: the merged slot meshes cannot depth-sort per part) and the insertion path is drawn as a dotted line. Reto: hidden until a hint.
