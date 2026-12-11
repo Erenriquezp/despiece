@@ -927,3 +927,130 @@ test.describe('Suspensión: the compression bench', () => {
     expect((await run(page)).done).toEqual([]);
   });
 });
+
+test.describe('Ensamblaje final: blocks of the hero', () => {
+  const ORDER = ['direccion', 'rueda', 'motor', 'trasera', 'transmision', 'escape', 'carroceria'];
+  const chip = (page, text) => page.locator('.mission-chip', { hasText: text });
+  const open = async page => {
+    await page.goto('/taller/ensamblaje');
+    await ready(page);
+    await idle(page);
+  };
+
+  test('the final assembly is completed with the button', async ({ page }) => {
+    const errors = collectErrors(page);
+    await open(page);
+    await expect(page.locator('.mission-title')).toContainText('Ensamblaje final · 1 / 7');
+    for (let step = 0; step < 7; step++) {
+      await idle(page);
+      await place(page).click();
+    }
+    await page.waitForFunction(() => window.__mission.run.completed);
+    const finished = await run(page);
+    expect(finished.done).toEqual(ORDER);
+    expect(finished.attempts).toBe(7);
+    await expect(page.locator('.mission-done')).toContainText('¡Moto terminada!');
+    expect(errors).toEqual([]);
+  });
+
+  test('the final assembly is completed by dragging each block', async ({ page }) => {
+    test.slow();
+    const errors = collectErrors(page);
+    await open(page);
+    for (let step = 0; step < 7; step++) {
+      await idle(page);
+      const { points } = await page.evaluate(() => window.__mission.pathOnScreen());
+      await page.mouse.move(points[0].point[0], points[0].point[1]);
+      await page.mouse.down();
+      for (const { point } of points.slice(1)) await page.mouse.move(point[0], point[1]);
+      await page.mouse.up();
+      await page.waitForFunction(count => window.__mission.run.done.length === count, step + 1);
+    }
+    expect((await run(page)).done).toEqual(ORDER);
+    expect((await run(page)).attempts).toBe(7);
+    expect(errors).toEqual([]);
+  });
+
+  test('the final assembly is completed by keyboard only', async ({ page }) => {
+    await open(page);
+    await page.keyboard.press('Tab');
+    for (let step = 0; step < 7; step++) {
+      await idle(page);
+      await place(page).focus();
+      await page.keyboard.press('Enter');
+    }
+    await page.waitForFunction(() => window.__mission.run.completed);
+  });
+
+  test('a block tried too early names what that block is missing; Reto charges it and reveals nothing', async ({
+    page,
+  }) => {
+    await open(page);
+    await chip(page, 'Escape').click();
+    await place(page).click();
+    await expect(page.locator('.mission-message')).toHaveText('Todavía no: primero «Motor».');
+    expect((await run(page)).attempts).toBe(0);
+    await idle(page);
+    await page.getByRole('button', { name: 'Reto' }).click();
+    await idle(page);
+    await chip(page, 'Escape').click();
+    await place(page).click();
+    await expect(page.locator('.mission-message')).toHaveText('Esa pieza aún no va.');
+    expect(await run(page)).toMatchObject({ mode: 'reto', attempts: 1, done: [] });
+    expect(await page.evaluate(() => window.__mission.ghostOnScreen())).toBeNull();
+  });
+
+  test('a tap on the frame costs nothing and says nothing', async ({ page }) => {
+    await open(page);
+    await page.getByRole('button', { name: 'Reto' }).click();
+    await idle(page);
+    const spot = await page.evaluate(() => window.__mission.nodeOnScreen('chasis'));
+    // The frame is open in the middle: probe around it until the pick says «chasis».
+    const hit = await page.evaluate(([x, y]) => {
+      for (let r = 0; r < 70; r += 5)
+        for (let a = 0; a < 12; a++) {
+          const point = [x + r * Math.cos((a * Math.PI) / 6), y + r * Math.sin((a * Math.PI) / 6)];
+          if (window.__mission.nodeUnder(point) === 'chasis') return point;
+        }
+      return null;
+    }, spot);
+    expect(hit).not.toBeNull();
+    await page.mouse.click(hit[0], hit[1]);
+    expect(await run(page)).toMatchObject({ attempts: 0, done: [] });
+    await expect(page.locator('.mission-message')).toBeEmpty();
+  });
+
+  test('rotating the screen mid-drag drops the drag and keeps placed blocks', async ({ page }) => {
+    test.slow();
+    await open(page);
+    await place(page).click();
+    await idle(page);
+    const { width, height } = page.viewportSize();
+    const { points } = await page.evaluate(() => window.__mission.pathOnScreen());
+    await page.mouse.move(points[0].point[0], points[0].point[1]);
+    await page.mouse.down();
+    await page.mouse.move(points[1].point[0], points[1].point[1]);
+    expect(await page.evaluate(() => window.__mission.busy || window.__mission.dragging)).toBe(true);
+    await page.setViewportSize({ width: height, height: width });
+    await page.waitForFunction(() => window.__mission.dragging === false);
+    await page.mouse.up();
+    await idle(page);
+    expect(await run(page)).toMatchObject({ attempts: 1, done: ['direccion'] });
+    await place(page).click();
+    await page.waitForFunction(() => window.__mission.run.done.length === 2);
+  });
+
+  test('a reload mid-mission restores the placed blocks', async ({ page }) => {
+    await open(page);
+    for (const name of ['Motor', 'Escape']) {
+      await idle(page);
+      await chip(page, name).click();
+      await place(page).click();
+    }
+    await page.waitForFunction(() => window.__mission.run.done.length === 2);
+    await page.reload();
+    await ready(page);
+    expect((await run(page)).done).toEqual(['motor', 'escape']);
+    await expect(page.locator('.mission-title')).toContainText('3 / 7');
+  });
+});

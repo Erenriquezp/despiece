@@ -44,12 +44,34 @@ export const SUSPENSION = {
   })),
 };
 
+/** @param {string} id @param {string} label @param {string[]} requires @returns {MoveDef} */
+const block = (id, label, requires = []) => ({ id, label, parts: [id], requires });
+
+/**
+ * Seven blocks on the frame, each after the blocks that hold it. Independent branches go in any order.
+ * @type {MissionDef}
+ */
+export const FINAL_ASSEMBLY = {
+  id: 'ensamblaje',
+  title: 'Ensamblaje final',
+  moves: [
+    block('direccion', 'Dirección y frontal'),
+    block('rueda', 'Rueda delantera', ['direccion']),
+    block('motor', 'Motor'),
+    block('trasera', 'Rueda y suspensión trasera'),
+    block('transmision', 'Transmisión', ['motor', 'trasera']),
+    block('escape', 'Escape', ['motor']),
+    block('carroceria', 'Carrocería', ['rueda', 'transmision', 'escape']),
+  ],
+};
+
 /** @type {Record<string, MissionDef>} */
 export const MISSIONS = {
   [WHEEL.id]: WHEEL,
   [TRANSMISSION.id]: TRANSMISSION,
   [SUSPENSION.id]: SUSPENSION,
+  [FINAL_ASSEMBLY.id]: FINAL_ASSEMBLY,
 };
 
 /** @type {ReadonlySet<string>} */
-export const V2_MISSIONS = new Set([WHEEL.id, TRANSMISSION.id, SUSPENSION.id]);
+export const V2_MISSIONS = new Set([WHEEL.id, TRANSMISSION.id, SUSPENSION.id, FINAL_ASSEMBLY.id]);

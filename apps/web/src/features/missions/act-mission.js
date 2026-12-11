@@ -11,6 +11,7 @@ import {
   loadMode,
   loadRun,
   markCompleted,
+  missingRequirement,
   recordOf,
   reduceRun,
   saveMissionRecord,
@@ -20,6 +21,7 @@ import {
 import { createBenchSubject } from './bench-subject.js';
 import { nearestPath, projectOnPolyline, releaseOutcome } from './drag-placement.js';
 import { DIP_MS, animate } from './hand-over.js';
+import { createHeroSubject } from './hero-subject.js';
 import { createHud } from './hud.js';
 import { MISSION_PRESENTATIONS } from './presentations.js';
 import { createRunClock } from './run-clock.js';
@@ -131,13 +133,16 @@ export async function mountMission(context, route, { signal }) {
   /** @type {import('./bench-subject.js').MissionSubject} */
   let subject;
   try {
-    subject = await createBenchSubject(context, { def, presentation, signal });
+    subject =
+      presentation.subject === 'hero'
+        ? createHeroSubject(context)
+        : await createBenchSubject(context, { def, presentation, signal });
   } catch (error) {
     if (signal.aborted) {
       dispose();
       return null;
     }
-    console.warn('Mission bench failed to load:', error);
+    console.warn('Mission failed to load:', error);
     cleanups.pop()(); // the hero appearance: nothing else has touched the stage yet
     staticCard(section, presentation, def, { failed: true });
     return { dispose };
@@ -171,6 +176,9 @@ export async function mountMission(context, route, { signal }) {
     get reward() {
       return reward && { name: reward.name, running: reward.running, ...reward.debug };
     },
+    get dragging() {
+      return drag !== null;
+    },
     handOverMs: reducedMotion ? 0 : DIP_MS,
     frames: 0,
     pathOnScreen: () => screenPath(currentMove()),
@@ -180,6 +188,7 @@ export async function mountMission(context, route, { signal }) {
       return offers.map(offer => ({ offer, ...screenPath(moveId, offer) }));
     },
     partOnScreen: moveId => screenPath(moveId),
+    nodeUnder: ([clientX, clientY]) => nodeUnder({ clientX, clientY }),
     nodeOnScreen: name => project(subject.centreOf(name)),
     ghostOnScreen: () => {
       const centre = subject.targetCentre();
@@ -236,7 +245,20 @@ export async function mountMission(context, route, { signal }) {
     stage.rig.setView(view, { from, halfLife: reducedMotion ? 0 : FLIGHT_HALF_LIFE });
     stage.request();
   };
-  cleanups.push(stage.onResize(() => state.phase === 'playing' && frame('play')));
+  cleanups.push(
+    stage.onResize(aspect => {
+      const rearranged = subject.resize(aspect);
+      if (state.phase !== 'playing') return;
+      if (rearranged) {
+        // The parts wait somewhere else now: a drag in progress has lost its path.
+        cancelDrag();
+        subject.setPose(subject.pose(run.done));
+        stage.markShadowsDirty();
+        refresh();
+      }
+      frame('play');
+    }),
+  );
 
   // Hand-over in: the bike assembles, then its parts spread to where the run left them.
   const everyMove = def.moves.map(move => move.id);
@@ -376,7 +398,7 @@ export async function mountMission(context, route, { signal }) {
     hud.showDone(run);
   }
 
-  function afterOutcome(outcome) {
+  function afterOutcome(outcome, moveId) {
     state.lockedUntil = performance.now() + INPUT_LOCK_MS;
     if (outcome.accepted) {
       state.selected = null;
@@ -384,8 +406,8 @@ export async function mountMission(context, route, { signal }) {
       hud.say('');
       if (outcome.completed) finish();
     } else if (outcome.reason === 'order' || outcome.reason === 'target') {
-      const next = def.moves.find(move => move.id === availableMoves(def, run)[0]);
-      hud.say(REJECTIONS[outcome.reason](run.mode === 'guiado' ? next?.label : null));
+      const missing = run.mode === 'guiado' ? missingRequirement(def, run, moveId) : null;
+      hud.say(REJECTIONS[outcome.reason](missing && moveOf(missing).label));
     }
     refresh();
   }
@@ -421,7 +443,7 @@ export async function mountMission(context, route, { signal }) {
     subject.setPose(subject.pose(run.done));
     stage.markShadowsDirty();
     state.busy = false;
-    afterOutcome(outcome);
+    afterOutcome(outcome, moveId);
   }
 
   // Drag: grab a part (or near its centre), slide it along its path, release to snap or return.
@@ -444,20 +466,25 @@ export async function mountMission(context, route, { signal }) {
       points,
     };
   }
-  function grab(event) {
+  /** Name of the part of the subject under a pointer event, if any. */
+  function nodeUnder(event) {
     const rect = canvas.getBoundingClientRect();
     pointer.set(
       ((event.clientX - rect.left) / rect.width) * 2 - 1,
       -((event.clientY - rect.top) / rect.height) * 2 + 1,
     );
     raycaster.setFromCamera(pointer, stage.camera);
-    const name = subject.nodeAt(raycaster);
+    return subject.nodeAt(raycaster);
+  }
+  function grab(event) {
+    const name = nodeUnder(event);
     // Tapping a target (a leg) with a part selected places that part there.
     const selected = currentMove();
     if (name && selected && moveOf(selected).offers?.includes(name)) return { target: name };
     const pending = def.moves.filter(move => !run.done.includes(move.id));
     let move = name && pending.find(candidate => candidate.parts.includes(name));
-    if (!move) {
+    // A solid subject's fixed or placed parts cover what is behind them: that press is an orbit.
+    if (!move && !(name && subject.solid)) {
       // Near the centre of a pending part (rims and tyres are rings).
       let best = GRAB_RADIUS;
       for (const candidate of pending) {
@@ -488,7 +515,7 @@ export async function mountMission(context, route, { signal }) {
     const { move } = grabbed;
     if (!availableMoves(def, run).includes(move.id)) {
       // Reto: grabbing the wrong part is a wrong placement; Guiado just explains.
-      afterOutcome(dispatch({ type: 'place', move: move.id }));
+      afterOutcome(dispatch({ type: 'place', move: move.id }), move.id);
       return;
     }
     state.selected = move.id;
@@ -550,7 +577,7 @@ export async function mountMission(context, route, { signal }) {
       subject.setPose(subject.pose(run.done));
       state.busy = false;
       controls.enabled = !goal;
-      afterOutcome(outcome);
+      afterOutcome(outcome, move);
     } else {
       await animateMove(move, amount, 0, PLACE_MS * amount, offer);
       if (state.phase !== 'playing') return;
@@ -618,7 +645,15 @@ export async function mountMission(context, route, { signal }) {
       clock.stop();
       reward?.stop();
       const from = subject.pose(run.done);
-      await animate(stage, reducedMotion ? 0 : 300, t => subject.setPose(mixPoses(from, assembledPose, t)), leaving);
+      await animate(
+        stage,
+        reducedMotion ? 0 : 300,
+        t => {
+          subject.setPose(mixPoses(from, assembledPose, t));
+          stage.markShadowsDirty();
+        },
+        leaving,
+      );
       if (leaving.aborted) return stay();
       const left = await subject.leave({ signal: leaving });
       if (!left) stay();

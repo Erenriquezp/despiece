@@ -71,6 +71,18 @@ export function availableMoves(def, run) {
   return def.moves.filter(move => !done.has(move.id) && move.requires.every(id => done.has(id))).map(move => move.id);
 }
 
+/**
+ * What to place first when `moveId` is refused: one of its unmet prerequisites, followed back to a
+ * move that can go in now. Null when nothing is missing.
+ * @param {MissionDef} def @param {Run} run @param {string} moveId
+ * @returns {string | null}
+ */
+export function missingRequirement(def, run, moveId) {
+  const requires = def.moves.find(({ id }) => id === moveId)?.requires ?? [];
+  const missing = requires.find(id => !run.done.includes(id));
+  return missing === undefined ? null : (missingRequirement(def, run, missing) ?? missing);
+}
+
 /** @param {Run} run @returns {Reduction} */
 function accept(run) {
   return { run, outcome: { accepted: true, completed: run.completed } };
