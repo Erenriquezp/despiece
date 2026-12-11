@@ -8,12 +8,10 @@ import { createModelLoader } from '../../engine/model-loader.js';
 import { createPhysicalMaterial } from '../../engine/render/physical-materials.js';
 import { createMovingInstances } from '../../engine/stage/moving-instances.js';
 import { createLinkLoop, loopFraction } from './chain.js';
+import { turnRotor } from './drive-motion.js';
 import { button, element } from './dom.js';
 
 const LINK_URL = new URL('../../../assets/runtime/eslabon.glb', import.meta.url).href;
-// Every rotor turns about the shafts' axis through its own origin (the bench pipeline centres each
-// part on its node). Turning about the bench's Z instead made the wheel wobble.
-const AXIS = new Vector3(driveGeometry.axis.x, driveGeometry.axis.y, driveGeometry.axis.z).normalize();
 const RPM = { min: 15, max: 120, step: 5, start: 45 };
 
 /** @param {{ stage: object, bench: object }} context */
@@ -96,8 +94,7 @@ export function createDriveReward({ stage, bench }) {
   function draw() {
     const angles = driveAngles(turn);
     for (const rotor of rotors) {
-      turnBy.setFromAxisAngle(AXIS, angles[rotor.gear]);
-      rotor.object.quaternion.copy(rotor.quaternion).premultiply(turnBy);
+      turnRotor(rotor.object, rotor.quaternion, angles[rotor.gear]);
     }
     const travelled = turn * driveGeometry.pinion.radius;
     for (let index = 0; index < count; index++) {

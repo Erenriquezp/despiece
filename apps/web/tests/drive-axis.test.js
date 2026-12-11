@@ -1,11 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { driveGeometry } from '@taller-moto/assembly-core';
 import { createModelLoader } from '../src/engine/model-loader.js';
+import { turnRotor } from '../src/features/missions/drive-motion.js';
 
 const ROTORS = ['pinon', 'corona', 'rin_trasero', 'rueda_trasera'];
 const TOLERANCE_DEG = 0.5;
+const TURN = Math.PI / 2; // a quarter turn: turning about the bench's Z would tilt each axis by ~14°
 
 /** Eigenvector of the smallest eigenvalue of a symmetric 3×3 matrix (Jacobi rotations). */
 function thinnestDirection(covariance) {
@@ -45,25 +46,27 @@ function symmetryAxis(mesh) {
   return thinnestDirection(covariance);
 }
 
-test('every drive rotor turns about its own symmetry axis (no wobble)', async () => {
+test('a turned drive rotor keeps its symmetry axis and its place (no wobble)', async () => {
   const bytes = await readFile(new URL('../assets/runtime/bench-transmision.glb', import.meta.url));
   const gltf = await createModelLoader().parseAsync(
     bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength),
     '',
   );
   gltf.scene.updateMatrixWorld(true);
-  const { x, y, z } = driveGeometry.axis;
-  const length = Math.hypot(x, y, z);
   for (const name of ROTORS) {
     const node = gltf.scene.getObjectByName(name);
     assert.ok(node, name);
-    assert.ok(node.quaternion.equals(node.quaternion.clone().identity()), `${name} carries no rotation`);
     let mesh = null;
     node.traverse(object => (mesh ??= object.isMesh ? object : null));
-    const [ax, ay, az] = symmetryAxis(mesh);
-    const cosine = Math.abs(ax * x + ay * y + az * z) / length;
+    const before = symmetryAxis(mesh);
+    const position = node.position.clone();
+    turnRotor(node, node.quaternion.clone(), TURN);
+    gltf.scene.updateMatrixWorld(true);
+    const after = symmetryAxis(mesh);
+    const cosine = Math.abs(before[0] * after[0] + before[1] * after[1] + before[2] * after[2]);
     const degrees = (Math.acos(Math.min(1, cosine)) * 180) / Math.PI;
-    assert.ok(degrees < TOLERANCE_DEG, `${name} axis is ${degrees.toFixed(2)}° off the drive axis`);
+    assert.ok(degrees < TOLERANCE_DEG, `${name} axis moved ${degrees.toFixed(2)}° when turned`);
+    assert.ok(node.position.equals(position), `${name} stays in place`);
   }
   gltf.scene.traverse(object => object.isMesh && object.geometry.dispose());
 });
