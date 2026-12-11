@@ -25,6 +25,7 @@ const legacyTransmission = [
   ['taller-moto:transmision:reto:v1', '{"step":1,"attempts":3,"assists":1,"hint":false}'],
 ];
 const legacySuspension = ['taller-moto:suspension:montaje:v1', '2'];
+const transmissionModeKey = 'taller-moto:transmision:modo:v1';
 
 test('a wheel v1 save in step 3 of reto resumes with confirmed moves and counters only', () => {
   const storage = createMemoryStorage([[wheelKey, JSON.stringify(legacyWheel)]]);
@@ -69,19 +70,42 @@ test('once saved, the wheel v2 run wins over its legacy keys', () => {
   expect(storage.getItem(wheelKey)).toBe(JSON.stringify(legacyWheel));
 });
 
-test('transmission and suspension always read legacy runs and never write v2 runs', () => {
+test('transmission and suspension write v2 runs and a saved v2 run wins over legacy keys', () => {
   const storage = createMemoryStorage([...legacyTransmission, legacySuspension]);
   for (const def of [TRANSMISSION, SUSPENSION]) {
     const key = `taller-moto:mision:${def.id}:run:guiado:v2`;
     const reset = createRun(def, 'guiado');
+    expect(loadRun(storage, def, 'guiado').done.length).toBeGreaterThan(0);
     saveRun(storage, reset);
-    expect(storage.getItem(key)).toBeNull();
-    storage.setItem(key, JSON.stringify(reset));
-    expect(loadRun(storage, def, 'guiado').done).not.toHaveLength(0);
+    expect.soft(storage.getItem(key)).toBe(JSON.stringify(reset));
+    expect.soft(loadRun(storage, def, 'guiado')).toEqual(reset);
   }
-  storage.setItem('taller-moto:transmision:modo:v1', 'challenge');
+});
+
+test('the transmission mode falls back to the legacy mode flag until a v2 mode is saved', () => {
+  const storage = createMemoryStorage([[transmissionModeKey, 'challenge']]);
   expect(loadMode(storage, 'transmision')).toBe('reto');
+  saveMode(storage, 'transmision', 'guiado');
+  expect(storage.getItem('taller-moto:mision:transmision:modo:v2')).toBe('guiado');
+  expect(loadMode(storage, 'transmision')).toBe('guiado');
+  expect(storage.getItem(transmissionModeKey)).toBe('challenge');
+});
+
+test('a suspension v2 run in reto survives a reload', () => {
+  const storage = createMemoryStorage([legacySuspension]);
+  const reto = {
+    ...createRun(SUSPENSION, 'reto'),
+    done: ['resorte_izquierdo'],
+    attempts: 2,
+    hints: 1,
+    elapsedMs: 1600,
+  };
+  saveRun(storage, reto);
+  expect(loadRun({ ...storage }, SUSPENSION, 'reto')).toEqual(reto);
   expect(loadMode(storage, 'suspension')).toBe('guiado');
+  saveMode(storage, 'suspension', 'reto');
+  expect(loadMode({ ...storage }, 'suspension')).toBe('reto');
+  expect(loadRun(storage, SUSPENSION, 'guiado').done).toEqual(['resorte_derecho']);
 });
 
 test('both transmission runs migrate', () => {
@@ -109,17 +133,34 @@ test('a suspension bitmask 0b10 becomes a guiado run with resorte_derecho done',
   expect(migrateLegacyRun(storage, SUSPENSION, 'reto')).toBeNull();
 });
 
-test('migration never writes legacy keys', () => {
-  const values = new Map([[wheelKey, JSON.stringify(legacyWheel)], ...legacyTransmission, legacySuspension]);
+test('migration never writes or deletes legacy keys', () => {
+  const values = new Map([
+    [wheelKey, JSON.stringify(legacyWheel)],
+    ...legacyTransmission,
+    legacySuspension,
+    [transmissionModeKey, 'challenge'],
+  ]);
   const before = [...values];
+  const writes = [];
   const storage = {
     getItem: key => values.get(key) ?? null,
-    setItem: (key, value) => values.set(key, value),
+    setItem(key, value) {
+      writes.push(key);
+      values.set(key, value);
+    },
+    removeItem(key) {
+      writes.push(key);
+      values.delete(key);
+    },
   };
   for (const def of [WHEEL, TRANSMISSION, SUSPENSION]) {
-    for (const mode of ['guiado', 'reto']) migrateLegacyRun(storage, def, mode);
+    for (const mode of ['guiado', 'reto']) {
+      expect(loadRun(storage, def, mode)).toEqual(migrateLegacyRun(storage, def, mode) ?? createRun(def, mode));
+    }
+    loadMode(storage, def.id);
   }
   expect([...values]).toEqual(before);
+  expect(writes.filter(key => key.includes(':v1'))).toEqual([]);
 });
 
 test('storage that throws, or holds corrupt JSON, yields a fresh run', () => {
@@ -156,6 +197,23 @@ test('a legacy record loads as scoring 1 and a better v2 record replaces it', ()
   expect(storage.getItem(key)).toBe(legacy);
 });
 
+test('a legacy transmission record loads as scoring 1 and a better v2 Reto record replaces it', () => {
+  const key = 'taller-moto:rueda-delantera:record:v1:transmision';
+  const legacy = '{"attempts":6,"assists":1}';
+  const storage = createMemoryStorage([[key, legacy]]);
+  expect(loadMissionRecord(storage, 'transmision')).toEqual({
+    version: 2,
+    hints: 1,
+    attempts: 6,
+    timeMs: null,
+    scoring: 1,
+  });
+  const better = { version: 2, hints: 0, attempts: 5, timeMs: 12000, scoring: 2 };
+  saveMissionRecord(storage, 'transmision', better);
+  expect(loadMissionRecord(storage, 'transmision')).toEqual(better);
+  expect(storage.getItem(key)).toBe(legacy);
+});
+
 test('the mission summary infers legacy completion and retains explicit completion marks', () => {
   const storage = createMemoryStorage([
     ['taller-moto:rueda-delantera:record:v1', '{"attempts":7,"assists":1}'],
@@ -170,4 +228,13 @@ test('the mission summary infers legacy completion and retains explicit completi
   markCompleted(storage);
   saveRun(storage, createRun(WHEEL, 'guiado'));
   expect(missionSummary(storage)[0].completed).toBe(true);
+});
+
+test('the mission summary counts a completed v2 run when the completion mark was never written', () => {
+  const storage = createMemoryStorage();
+  for (const definition of [WHEEL, TRANSMISSION, SUSPENSION]) {
+    const run = createRun(definition, 'guiado');
+    saveRun(storage, { ...run, done: definition.moves.map(move => move.id), completed: true });
+  }
+  expect(missionSummary(storage).map(({ completed }) => completed)).toEqual([true, true, true]);
 });

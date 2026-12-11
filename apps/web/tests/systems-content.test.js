@@ -31,13 +31,13 @@ test('one short Spanish sentence per system', () => {
   }
 });
 
-test('only the three systems with a mission page link to one', () => {
+test('every Explore mission link is a shell route', () => {
   const missions = Object.fromEntries(
     SYSTEM_ORDER.filter(id => SYSTEM_CONTENT[id].mission).map(id => [id, SYSTEM_CONTENT[id].mission]),
   );
   assert.deepEqual(missions, {
     'rueda-delantera': '/taller/rueda',
-    'suspension-delantera': '/suspension.html',
-    transmision: '/transmision.html',
+    'suspension-delantera': '/taller/suspension',
+    transmision: '/taller/transmision',
   });
 });

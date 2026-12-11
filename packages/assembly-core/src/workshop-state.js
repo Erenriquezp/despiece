@@ -2,12 +2,13 @@ import { stages } from './wheel-level.js';
 import { isCompleted, loadProgress } from './wheel-progress.js';
 import { readRecord } from './records.js';
 import { MISSIONS, WHEEL } from './missions/definitions.js';
-import { loadMissionRecord } from './missions/persistence.js';
+import { loadMissionRecord, readSavedRun } from './missions/persistence.js';
 import { transmissionSteps } from './transmission-level.js';
 import { preferredChallenge, restoreChallenge, restoreStep } from './transmission-progress.js';
 import { loadSuspension, springCount, springs } from './suspension-level.js';
 
 /** @typedef {import('./storage-port.js').StoragePort} StoragePort */
+const modes = /** @type {const} */ (['guiado', 'reto']);
 const recentKey = 'taller-moto:ultimo-nivel:v1';
 const levels = [
   { id: 'montaje', suffix: '', href: './rueda.html', name: 'Montar', total: stages.length },
@@ -84,7 +85,11 @@ export function missionSummary(storage) {
   return Object.keys(MISSIONS).map(id => {
     const legacyId = id === WHEEL.id ? 'montaje' : id;
     const record = loadMissionRecord(storage, id);
-    const completed = Boolean(record) || entries.some(entry => entry.id === legacyId && entry.completed);
+    // A completed run counts even when storage refused the record or the completion mark.
+    const completed =
+      Boolean(record) ||
+      entries.some(entry => entry.id === legacyId && entry.completed) ||
+      modes.some(mode => readSavedRun(storage, MISSIONS[id], mode)?.completed);
     return { id, completed, record };
   });
 }

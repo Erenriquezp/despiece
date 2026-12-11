@@ -26,7 +26,7 @@ export const SYSTEM_CONTENT = Object.freeze({
   'suspension-delantera': {
     color: '#E07B24',
     summary: 'Las barras de la horquilla y sus muelles absorben los golpes de la rueda delantera.',
-    mission: '/suspension.html',
+    mission: '/taller/suspension',
   },
   direccion: {
     color: '#7E5BB5',
@@ -39,7 +39,7 @@ export const SYSTEM_CONTENT = Object.freeze({
   transmision: {
     color: '#3C9A4B',
     summary: 'Piñón, cadena y corona llevan el giro del motor hasta la rueda trasera.',
-    mission: '/transmision.html',
+    mission: '/taller/transmision',
   },
   'rueda-trasera': {
     color: '#2BB8C4',

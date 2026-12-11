@@ -48,7 +48,27 @@ test('the wheel is completed by tapping Colocar six times', async ({ page }) => 
   expect(finished.attempts).toBe(6);
   await expect(page.getByRole('button', { name: 'Probar giro' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Volver al taller' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Siguiente misión' })).toHaveAttribute('href', '/transmision.html');
+  await expect(page.getByRole('link', { name: 'Siguiente misión' })).toHaveAttribute('href', '/taller/transmision');
+  expect(errors).toEqual([]);
+});
+
+test('«Siguiente misión» goes from the wheel to transmission without reloading the document', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto('/taller/rueda');
+  await ready(page);
+  await placeAllWithButton(page);
+  await page.evaluate(() => (window.__sameDocument = true));
+  await page.getByRole('link', { name: 'Siguiente misión' }).click();
+  await expect(page).toHaveURL(/\/taller\/transmision$/);
+  await page.waitForFunction(
+    () => window.__mission?.run.mission === 'transmision' && window.__mission.phase === 'playing',
+    null,
+    {
+      timeout: 60_000,
+    },
+  );
+  expect(await page.evaluate(() => window.__sameDocument)).toBe(true);
+  await expect(page.locator('.mission-title')).toContainText('Transmisión · 1 / 3');
   expect(errors).toEqual([]);
 });
 
@@ -210,9 +230,7 @@ test('reduced motion: the hand-over is a cut', async ({ page }) => {
   expect(await page.evaluate(() => window.__mission.handOverMs)).toBe(0);
 });
 
-test('missions without a presentation open their legacy page; unknown ones show a card', async ({ page }) => {
-  await page.goto('/taller/transmision');
-  await expect(page).toHaveURL(/\/transmision\.html$/);
+test('an unknown mission shows a card with a way back', async ({ page }) => {
   await page.goto('/taller/no-existe');
   await expect(page.locator('.mission-missing')).toContainText('No encontramos esa misión');
   await expect(page.getByRole('link', { name: 'Volver al taller' })).toBeVisible();
@@ -231,7 +249,7 @@ test('the hub lists the missions with their state and opens the wheel without a 
   await expect(page.locator('.workshop-card')).toHaveCount(5);
   await expect(page.locator('.workshop-card').first()).toContainText('8 piezas · 6 pasos');
   await expect(page.locator('.workshop-card.soon')).toHaveCount(2);
-  await expect(page.getByRole('link', { name: 'Empezar: Transmisión' })).toHaveAttribute('href', '/transmision.html');
+  await expect(page.getByRole('link', { name: 'Empezar: Transmisión' })).toHaveAttribute('href', '/taller/transmision');
   await page.evaluate(() => (window.__sameDocument = true));
   await page.getByRole('link', { name: 'Empezar: Rueda delantera' }).click();
   await expect(page).toHaveURL(/\/taller\/rueda$/);
@@ -261,10 +279,20 @@ test('Back and Forward move between Explore, the hub and the wheel', async ({ pa
   await expect(page).toHaveURL(/\/taller$/);
 });
 
-test('a backup exported from the hub restores a wheel run after clearing', async ({ page }) => {
+test('a backup exported from the hub restores runs of all three missions after clearing', async ({ page }) => {
+  // Three benches load in a row, each ~15 s with software rendering.
+  test.slow();
   await page.goto('/taller/rueda');
   await ready(page);
   await place(page).click();
+  await idle(page);
+  await page.goto('/taller/transmision');
+  await ready(page);
+  await place(page).click();
+  await idle(page);
+  await page.goto('/taller/suspension');
+  await ready(page);
+  await page.getByRole('button', { name: 'Colocar en pata izquierda' }).click();
   await idle(page);
   await page.goto('/taller');
   const download = page.waitForEvent('download');
@@ -275,8 +303,12 @@ test('a backup exported from the hub restores a wheel run after clearing', async
   await page.locator('.workshop input[type=file]').setInputFiles(file);
   await page.getByRole('button', { name: 'Aplicar' }).click();
   await expect(page.locator('.workshop-status')).toHaveText('Respaldo aplicado.');
-  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('taller-moto:mision:rueda:run:guiado:v2')));
-  expect(saved.done).toEqual(['rin']);
+  const saved = await page.evaluate(() =>
+    ['rueda', 'transmision', 'suspension'].map(
+      id => JSON.parse(localStorage.getItem(`taller-moto:mision:${id}:run:guiado:v2`))?.done,
+    ),
+  );
+  expect(saved).toEqual([['rin'], ['pinon'], ['resorte_izquierdo']]);
 });
 
 test('the retired pages land in the shell', async ({ page }) => {
@@ -285,6 +317,93 @@ test('the retired pages land in the shell', async ({ page }) => {
   await page.goto('/taller.html');
   await expect(page).toHaveURL(/\/taller$/);
   await expect(page.locator('.workshop h1')).toHaveText('Taller');
+});
+
+test('the retired transmission, suspension and evaluation pages land in the shell', async ({ page }) => {
+  for (const [from, to] of [
+    ['/transmision.html', /\/taller\/transmision$/],
+    ['/suspension.html?x=1', /\/taller\/suspension$/],
+    ['/evaluacion.html', /\/taller$/],
+  ]) {
+    const response = await page.goto(from);
+    expect(response?.request().redirectedFrom()?.url(), from).toContain(from.split('?')[0]);
+    await expect(page).toHaveURL(to);
+  }
+});
+
+test('a transmission Reto run saved on the old page resumes at /taller/transmision', async ({ page }) => {
+  await page.goto('/taller');
+  await page.evaluate(() => {
+    localStorage.setItem('taller-moto:transmision:modo:v1', 'challenge');
+    localStorage.setItem('taller-moto:transmision:reto:v1', '{"step":1,"attempts":3,"assists":1,"hint":false}');
+  });
+  await page.goto('/taller/transmision');
+  await ready(page);
+  expect(await run(page)).toMatchObject({ mode: 'reto', done: ['pinon'], attempts: 3, hints: 1 });
+  await expect(page.getByRole('button', { name: 'Reto' })).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('a suspension bitmask saved on the old page shows the right spring mounted', async ({ page }) => {
+  await page.goto('/taller');
+  await page.evaluate(() => localStorage.setItem('taller-moto:suspension:montaje:v1', '2'));
+  await page.goto('/taller/suspension');
+  await ready(page);
+  expect((await run(page)).done).toEqual(['resorte_derecho']);
+  await expect(page.locator('.mission-chip', { hasText: 'Resorte der.' })).toHaveAttribute('data-state', 'done');
+});
+
+test('the hub opens transmission and suspension without a reload, and Back returns to the hub', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto('/taller');
+  await page.evaluate(() => (window.__sameDocument = true));
+  for (const [name, path] of [
+    ['Transmisión', 'transmision'],
+    ['Suspensión', 'suspension'],
+  ]) {
+    await page.getByRole('link', { name: `Empezar: ${name}` }).click();
+    await expect(page).toHaveURL(new RegExp(`/taller/${path}$`));
+    await page.waitForFunction(
+      id => window.__mission?.run.mission === id && window.__mission.phase === 'playing',
+      path,
+      {
+        timeout: 60_000,
+      },
+    );
+    await page.goBack();
+    await expect(page).toHaveURL(/\/taller$/);
+    await expect(page.locator('.workshop h1')).toHaveText('Taller');
+  }
+  expect(await page.evaluate(() => window.__sameDocument)).toBe(true);
+  expect(errors).toEqual([]);
+});
+
+test('«Siguiente misión» chains wheel → transmission → suspension → hub without a reload', async ({ page }) => {
+  test.slow();
+  const playing = id =>
+    page.waitForFunction(id => window.__mission?.run.mission === id && window.__mission.phase === 'playing', id, {
+      timeout: 60_000,
+    });
+  await page.goto('/taller/rueda');
+  await ready(page);
+  await page.evaluate(() => (window.__sameDocument = true));
+  await placeAllWithButton(page);
+  await page.getByRole('link', { name: 'Siguiente misión' }).click();
+  await playing('transmision');
+  for (let step = 0; step < 3; step++) {
+    await idle(page);
+    await place(page).click();
+  }
+  await page.waitForFunction(() => window.__mission.run.completed);
+  await page.getByRole('link', { name: 'Siguiente misión' }).click();
+  await playing('suspension');
+  await page.getByRole('button', { name: 'Colocar en pata izquierda' }).click();
+  await idle(page);
+  await page.getByRole('button', { name: 'Colocar en pata derecha' }).click();
+  await page.waitForFunction(() => window.__mission.run.completed);
+  await page.locator('.mission-done').getByRole('link', { name: 'Volver al taller' }).click();
+  await expect(page).toHaveURL(/\/taller$/);
+  await expect(page.locator('.workshop-badge.done')).toHaveCount(3);
+  expect(await page.evaluate(() => window.__sameDocument)).toBe(true);
 });
 
 test('the hub works without 3D', async ({ page }) => {
@@ -432,5 +551,379 @@ test.describe('review fixes', () => {
     await expect(page).toHaveURL(/\/taller$/);
     await expect(page.locator('.workshop h1')).toHaveText('Taller', { timeout: 10_000 });
     await expect(page.locator('.mission')).toBeHidden();
+  });
+});
+
+test.describe('Suspensión: the target is an explicit choice', () => {
+  const leg = (page, side) => page.getByRole('button', { name: `Colocar en pata ${side}` });
+  const dragAlong = async (page, { start, end }) => {
+    await page.mouse.move(start[0], start[1]);
+    await page.mouse.down();
+    for (let i = 1; i <= 3; i++)
+      await page.mouse.move(start[0] + ((end[0] - start[0]) * i) / 3, start[1] + ((end[1] - start[1]) * i) / 3);
+    await page.mouse.up();
+  };
+
+  test('by keyboard: each spring placed with its own leg’s button', async ({ page }) => {
+    const errors = collectErrors(page);
+    await page.goto('/taller/suspension');
+    await ready(page);
+    await expect(page.locator('.mission-title')).toContainText('Suspensión · 1 / 2');
+    await expect(place(page)).toBeHidden();
+    await expect(leg(page, 'derecha')).toBeVisible(); // each spring offers both legs
+    await leg(page, 'izquierda').focus();
+    await page.keyboard.press('Enter');
+    await idle(page);
+    await leg(page, 'derecha').focus();
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => window.__mission.run.completed);
+    const state = await run(page);
+    expect(state.done).toEqual(['resorte_izquierdo', 'resorte_derecho']);
+    expect(state.attempts).toBe(2);
+    await expect(page.getByRole('heading', { name: '¡Suspensión montada!' })).toBeVisible();
+    await expect(page.locator('.mission-done').getByRole('link', { name: 'Volver al taller' })).toHaveCount(1);
+    expect(errors).toEqual([]);
+  });
+
+  test('the wrong leg’s button is rejected with a message and costs one attempt in Reto', async ({ page }) => {
+    await page.goto('/taller/suspension');
+    await ready(page);
+    await page.getByRole('button', { name: 'Reto' }).click();
+    await idle(page);
+    await page.locator('.mission-chip', { hasText: 'Resorte izq.' }).click();
+    await expect(leg(page, 'izquierda')).toBeVisible();
+    await leg(page, 'derecha').click();
+    await idle(page);
+    const state = await run(page);
+    expect(state.done).toEqual([]);
+    expect(state.attempts).toBe(1);
+    await expect(page.locator('.mission-message')).toHaveText('Ese no es su sitio.');
+  });
+
+  test('a drag released over the wrong leg returns the spring and costs one attempt in Reto', async ({ page }) => {
+    test.slow();
+    await page.goto('/taller/suspension');
+    await ready(page);
+    await page.getByRole('button', { name: 'Reto' }).click();
+    await idle(page);
+    await page.locator('.mission-chip', { hasText: 'Resorte izq.' }).click();
+    await idle(page);
+    const paths = await page.evaluate(() => window.__mission.pathsOnScreen());
+    const before = await page.evaluate(() => window.__mission.partOnScreen('resorte_izquierdo').start);
+    await dragAlong(
+      page,
+      paths.find(path => path.offer === 'pata_derecha'),
+    );
+    await idle(page);
+    const state = await run(page);
+    expect(state.done).toEqual([]);
+    expect(state.attempts).toBe(1);
+    const after = await page.evaluate(() => window.__mission.partOnScreen('resorte_izquierdo').start);
+    expect(Math.hypot(after[0] - before[0], after[1] - before[1])).toBeLessThan(4);
+    await expect(page.locator('.mission-message')).toHaveText('Ese no es su sitio.');
+  });
+
+  test('a release is scored over the leg it is let go on, not the last move', async ({ page }) => {
+    await page.goto('/taller/suspension');
+    await ready(page);
+    await page.getByRole('button', { name: 'Reto' }).click();
+    await idle(page);
+    await page.locator('.mission-chip', { hasText: 'Resorte izq.' }).click();
+    await idle(page);
+    const paths = await page.evaluate(() => window.__mission.pathsOnScreen());
+    const own = paths.find(path => path.offer === 'pata_izquierda');
+    const other = paths.find(path => path.offer === 'pata_derecha');
+    // The last move ends over its own leg; the release happens over the other one.
+    await page.evaluate(
+      ([down, moved, up]) => {
+        const canvas = document.querySelector('#scene canvas');
+        const fire = (type, [clientX, clientY]) =>
+          canvas.dispatchEvent(
+            new PointerEvent(type, {
+              bubbles: true,
+              cancelable: true,
+              pointerId: 1,
+              pointerType: 'mouse',
+              isPrimary: true,
+              button: 0,
+              buttons: type === 'pointerup' ? 0 : 1,
+              clientX,
+              clientY,
+            }),
+          );
+        fire('pointerdown', down);
+        fire('pointermove', moved);
+        fire('pointerup', up);
+      },
+      [own.start, own.end, other.end],
+    );
+    await idle(page);
+    const state = await run(page);
+    expect(state.done).toEqual([]);
+    expect(state.attempts).toBe(1);
+    await expect(page.locator('.mission-message')).toHaveText('Ese no es su sitio.');
+  });
+
+  test('an orbit that starts on the other leg costs nothing in Reto', async ({ page }) => {
+    await page.goto('/taller/suspension');
+    await ready(page);
+    await page.getByRole('button', { name: 'Reto' }).click();
+    await idle(page);
+    await page.locator('.mission-chip', { hasText: 'Resorte izq.' }).click();
+    await idle(page);
+    const [x, y] = await page.evaluate(() => window.__mission.nodeOnScreen('pata_derecha'));
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    for (let i = 1; i <= 4; i++) await page.mouse.move(x + i * 15, y);
+    await page.mouse.up();
+    await idle(page);
+    expect(await run(page)).toMatchObject({ done: [], attempts: 0 });
+  });
+
+  test('a pinch that starts on the other leg costs nothing in Reto', async ({ page }) => {
+    await page.goto('/taller/suspension');
+    await ready(page);
+    await page.getByRole('button', { name: 'Reto' }).click();
+    await idle(page);
+    await page.locator('.mission-chip', { hasText: 'Resorte izq.' }).click();
+    await idle(page);
+    const leg = await page.evaluate(() => window.__mission.nodeOnScreen('pata_derecha'));
+    // One finger rests on the wrong leg, a second joins to zoom, the first lifts without moving.
+    await page.evaluate(([x, y]) => {
+      const canvas = document.querySelector('#scene canvas');
+      const touch = (type, pointerId, clientX, clientY) =>
+        canvas.dispatchEvent(
+          new PointerEvent(type, {
+            bubbles: true,
+            cancelable: true,
+            pointerId,
+            pointerType: 'touch',
+            isPrimary: pointerId === 2,
+            clientX,
+            clientY,
+          }),
+        );
+      touch('pointerdown', 2, x, y);
+      touch('pointerdown', 3, x + 120, y + 120);
+      touch('pointerup', 2, x, y);
+      touch('pointerup', 3, x + 120, y + 120);
+    }, leg);
+    await idle(page);
+    expect(await run(page)).toMatchObject({ done: [], attempts: 0 });
+  });
+
+  test('each spring is completed by dragging it onto its leg', async ({ page }) => {
+    test.slow();
+    const errors = collectErrors(page);
+    await page.goto('/taller/suspension');
+    await ready(page);
+    for (let step = 0; step < 2; step++) {
+      await idle(page);
+      await dragAlong(page, await page.evaluate(() => window.__mission.pathOnScreen()));
+    }
+    await page.waitForFunction(() => window.__mission.run.completed);
+    expect((await run(page)).attempts).toBe(2);
+    expect(errors).toEqual([]);
+  });
+
+  test.describe('with motion', () => {
+    test.use({ reducedMotion: 'no-preference' });
+
+    test('a drag released while the mission leaves places and saves nothing', async ({ page }) => {
+      test.slow();
+      const errors = collectErrors(page);
+      await page.goto('/taller/suspension');
+      await ready(page);
+      await idle(page);
+      const { start, end } = await page.evaluate(() => window.__mission.pathOnScreen());
+      // Synthetic pointer events; each reports the act's phase in the same task as its dispatch, so
+      // the release provably lands while the act is leaving.
+      const fire = (type, point) =>
+        page.evaluate(
+          ([type, [clientX, clientY]]) => {
+            const phase = window.__mission?.phase;
+            document.querySelector('#scene canvas').dispatchEvent(
+              new PointerEvent(type, {
+                bubbles: true,
+                cancelable: true,
+                pointerId: 1,
+                pointerType: 'mouse',
+                isPrimary: true,
+                button: 0,
+                buttons: type === 'pointerup' ? 0 : 1,
+                clientX,
+                clientY,
+              }),
+            );
+            return phase;
+          },
+          [type, point],
+        );
+      await fire('pointerdown', start);
+      await fire('pointermove', end); // past the snap point
+      // Leave with the spring still held (as a Back gesture would), then let go during the exit.
+      await page.evaluate(() => document.querySelector('nav a[href="/taller"]').click());
+      await page.waitForFunction(() => window.__mission?.phase === 'leaving');
+      expect(await fire('pointerup', end)).toBe('leaving');
+      // Released at the end of its path, the spring would be placed and saved at once (no animation
+      // left to play), so a short wait is enough to see that nothing was. The test does not wait for
+      // the exit to finish: headless Chromium with software GL can stop servicing animation frames
+      // during it, which says nothing about the game.
+      await page.waitForTimeout(500);
+      expect(await page.evaluate(() => window.__mission?.run.done ?? [])).toEqual([]);
+      const saved = await page.evaluate(() => localStorage.getItem('taller-moto:mision:suspension:run:guiado:v2'));
+      expect(saved === null ? [] : JSON.parse(saved).done).toEqual([]);
+      expect(errors).toEqual([]);
+    });
+
+    // The exit above is left stalled with its WebGPU canvas; unload it so its software renderer
+    // does not hold up the next test's browser context. Unloading it can be slow; it never fails the test.
+    test.afterEach(async ({ page }) => {
+      await page.goto('about:blank', { timeout: 60_000 }).catch(() => {});
+    });
+  });
+
+  test('tapping a leg with a spring selected places it there', async ({ page }) => {
+    await page.goto('/taller/suspension');
+    await ready(page);
+    await page.locator('.mission-chip', { hasText: 'Resorte der.' }).click();
+    await idle(page);
+    const [x, y] = await page.evaluate(() => window.__mission.nodeOnScreen('pata_derecha'));
+    await page.mouse.click(x, y);
+    await page.waitForFunction(() => window.__mission.run.done.length === 1);
+    expect((await run(page)).done).toEqual(['resorte_derecho']);
+  });
+
+  test('the springs can go in either order', async ({ page }) => {
+    await page.goto('/taller/suspension');
+    await ready(page);
+    await page.locator('.mission-chip', { hasText: 'Resorte der.' }).click();
+    await leg(page, 'derecha').click();
+    await idle(page);
+    await leg(page, 'izquierda').click();
+    await page.waitForFunction(() => window.__mission.run.completed);
+    expect((await run(page)).done).toEqual(['resorte_derecho', 'resorte_izquierdo']);
+  });
+});
+
+test.describe('Transmisión: the drive bench', () => {
+  const reward = page => page.evaluate(() => window.__mission.reward);
+  const finish = async page => {
+    await page.goto('/taller/transmision');
+    await ready(page);
+    for (let step = 0; step < 3; step++) {
+      await idle(page);
+      await place(page).click();
+    }
+    await page.waitForFunction(() => window.__mission.run.completed);
+  };
+
+  test('completed by drag, then the bench runs, pauses, reverses and stops on undo', async ({ page }) => {
+    test.slow();
+    const errors = collectErrors(page);
+    await page.goto('/taller/transmision');
+    await ready(page);
+    for (let step = 0; step < 3; step++) {
+      await idle(page);
+      const { start, end } = await page.evaluate(() => window.__mission.pathOnScreen());
+      await page.mouse.move(start[0], start[1]);
+      await page.mouse.down();
+      for (let i = 1; i <= 3; i++)
+        await page.mouse.move(start[0] + ((end[0] - start[0]) * i) / 3, start[1] + ((end[1] - start[1]) * i) / 3);
+      await page.mouse.up();
+    }
+    await page.waitForFunction(() => window.__mission.run.completed);
+    await expect(page.getByRole('heading', { name: '¡Transmisión montada!' })).toBeVisible();
+    expect((await reward(page)).running).toBe(false);
+    await page.getByRole('button', { name: 'Iniciar prueba' }).click();
+    await page.waitForFunction(() => window.__mission.reward.running && window.__mission.reward.links);
+    expect((await reward(page)).chainVisible).toBe(false);
+    await page.waitForFunction(() => window.__mission.reward.turn > 0);
+    await page.getByRole('button', { name: 'Pausar prueba' }).click();
+    expect((await reward(page)).running).toBe(false);
+    await page.getByRole('button', { name: 'Invertir sentido' }).click();
+    await expect(page.getByRole('button', { name: 'Invertir sentido' })).toHaveAttribute('aria-pressed', 'true');
+    const paused = (await reward(page)).turn;
+    await page.getByRole('button', { name: 'Reanudar prueba' }).click();
+    await page.waitForFunction(turn => window.__mission.reward.turn < turn, paused);
+    await page.getByRole('button', { name: 'Deshacer' }).click();
+    const after = await reward(page);
+    expect(after).toMatchObject({ running: false, links: false, chainVisible: true });
+    expect(errors).toEqual([]);
+  });
+
+  test('by keyboard only, including starting the drive bench', async ({ page }) => {
+    await page.goto('/taller/transmision');
+    await ready(page);
+    for (let step = 0; step < 3; step++) {
+      await idle(page);
+      await place(page).focus();
+      await page.keyboard.press('Enter');
+    }
+    await page.waitForFunction(() => window.__mission.run.completed);
+    await page.getByRole('button', { name: 'Iniciar prueba' }).focus();
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => window.__mission.reward.running);
+  });
+
+  test('the readouts follow the speed slider', async ({ page }) => {
+    await finish(page);
+    await expect(page.locator('.mission-readout')).toHaveText('Piñón 45 rpm · Rueda 31 rpm');
+    await page.getByLabel('Velocidad del piñón').fill('90');
+    await expect(page.locator('.mission-readout')).toHaveText('Piñón 90 rpm · Rueda 63 rpm');
+  });
+
+  test('a stalled link download does not start the bench after undo', async ({ page }) => {
+    let held = null;
+    await page.route(/eslabon[^/]*\.glb/, route => (held = route));
+    await finish(page);
+    await page.getByRole('button', { name: 'Iniciar prueba' }).click();
+    await expect.poll(() => held !== null).toBe(true);
+    await page.getByRole('button', { name: 'Deshacer' }).click();
+    await held.continue();
+    await page.waitForFunction(() => window.__mission.reward.loaded);
+    expect(await reward(page)).toMatchObject({ running: false, links: false, chainVisible: true });
+  });
+});
+
+test.describe('Suspensión: the compression bench', () => {
+  const reward = page => page.evaluate(() => window.__mission.reward);
+  const finish = async page => {
+    await page.goto('/taller/suspension');
+    await ready(page);
+    await page.getByRole('button', { name: 'Colocar en pata izquierda' }).click();
+    await idle(page);
+    await page.getByRole('button', { name: 'Colocar en pata derecha' }).click();
+    await page.waitForFunction(() => window.__mission.run.completed);
+  };
+
+  test('the bench cycles and Liberar returns both springs to rest', async ({ page }) => {
+    const errors = collectErrors(page);
+    await finish(page);
+    expect((await reward(page)).running).toBe(false);
+    await page.getByRole('button', { name: 'Reproducir ciclo' }).click();
+    await page.waitForFunction(() => window.__mission.reward.running && window.__mission.reward.amount > 0);
+    expect((await reward(page)).held).toEqual(['resorte_izquierdo', 'resorte_derecho']);
+    await page.getByRole('button', { name: 'Liberar resortes' }).click();
+    expect(await reward(page)).toMatchObject({ running: false, amount: 0 });
+    await expect(page.getByLabel(/Acortamiento/)).toHaveValue('0');
+    expect(errors).toEqual([]);
+  });
+
+  test('one spring can be compressed alone', async ({ page }) => {
+    await finish(page);
+    await page.getByRole('button', { name: 'Izquierdo', exact: true }).click();
+    await page.getByLabel(/Acortamiento/).fill('20');
+    expect(await reward(page)).toMatchObject({ amount: 20, side: 'izquierdo', held: ['resorte_izquierdo'] });
+  });
+
+  test('Reiniciar while cycling stops the bench and returns the springs', async ({ page }) => {
+    await finish(page);
+    await page.getByRole('button', { name: 'Reproducir ciclo' }).click();
+    await page.waitForFunction(() => window.__mission.reward.running);
+    await idle(page); // past the placement lock, so Reiniciar is not silently ignored
+    await page.getByRole('button', { name: 'Reiniciar' }).click();
+    expect(await reward(page)).toMatchObject({ running: false, amount: 0, held: [] });
+    expect((await run(page)).done).toEqual([]);
   });
 });

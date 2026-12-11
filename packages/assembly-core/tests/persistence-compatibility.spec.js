@@ -13,7 +13,7 @@ import {
   rememberMode,
   saveProgress,
   saveRun,
-  storeStep,
+  SUSPENSION,
   TRANSMISSION,
   WHEEL,
   workshopState,
@@ -49,6 +49,7 @@ const legacyBackup = readFileSync(new URL('./fixtures/backup-v1.json', import.me
 const backupV2 = readFileSync(new URL('./fixtures/backup-v2.json', import.meta.url), 'utf8')
   .replaceAll('\r\n', '\n')
   .trimEnd();
+const phase4aBackup = readFileSync(new URL('./fixtures/backup-v2-phase-4a.json', import.meta.url), 'utf8');
 
 test('a v1 backup parses, keeps every legacy field and migrates the wheel into missions.rueda', () => {
   const storage = createMemoryStorage(savedValues);
@@ -57,14 +58,12 @@ test('a v1 backup parses, keeps every legacy field and migrates the wheel into m
   const original = JSON.parse(legacyBackup);
   delete original.version;
   expect(legacy).toEqual(original);
-  expect(missions).toEqual({
-    rueda: {
-      runs: {
-        reto: { ...createRun(WHEEL, 'reto'), done: ['rin', 'eje'], attempts: 3, hints: 1 },
-      },
-      mode: 'reto',
-      record: { version: 2, hints: 0, attempts: 7, timeMs: null, scoring: 1 },
+  expect(missions.rueda).toEqual({
+    runs: {
+      reto: { ...createRun(WHEEL, 'reto'), done: ['rin', 'eje'], attempts: 3, hints: 1 },
     },
+    mode: 'reto',
+    record: { version: 2, hints: 0, attempts: 7, timeMs: null, scoring: 1 },
   });
   expect(createBackup(storage)).toEqual(parseBackup(legacyBackup));
 
@@ -74,7 +73,44 @@ test('a v1 backup parses, keeps every legacy field and migrates the wheel into m
   expect(finished).toBe(4);
 });
 
-test('a v2 backup round-trips byte for byte', () => {
+test('a v1 backup migrates transmission runs and the suspension bitmask into missions', () => {
+  const parsed = parseBackup(legacyBackup);
+  const { transmision, suspension } = parsed.missions;
+  expect(transmision).toEqual({
+    runs: {
+      guiado: {
+        ...createRun(TRANSMISSION, 'guiado'),
+        done: ['pinon', 'corona', 'cadena'],
+        attempts: 3,
+        completed: true,
+      },
+      reto: { ...createRun(TRANSMISSION, 'reto'), done: ['pinon'], attempts: 2, hints: 1 },
+    },
+    mode: 'reto',
+    record: { version: 2, hints: 0, attempts: 4, timeMs: null, scoring: 1 },
+  });
+  expect(suspension).toEqual({
+    runs: { guiado: { ...createRun(SUSPENSION, 'guiado'), done: ['resorte_derecho'], attempts: 1 } },
+    mode: 'guiado',
+    record: null,
+  });
+  const storage = createMemoryStorage();
+  expect(applyBackup(storage, parsed)).toBe(true);
+  expect(createBackup(storage)).toEqual(parsed);
+});
+
+test('a 4a-era v2 backup without transmision or suspension entries falls back to their legacy fields', () => {
+  const parsed = parseBackup(phase4aBackup);
+  const legacy = parseBackup(legacyBackup);
+  expect(parsed.missions).toEqual({ ...legacy.missions, rueda: JSON.parse(phase4aBackup).missions.rueda });
+  const storage = createMemoryStorage();
+  expect(applyBackup(storage, parsed)).toBe(true);
+  expect(createBackup(storage)).toEqual(parsed);
+  expect(storage.getItem('taller-moto:mision:transmision:run:reto:v2')).not.toBeNull();
+  expect(storage.getItem('taller-moto:mision:suspension:run:guiado:v2')).not.toBeNull();
+});
+
+test('a v2 backup with all three missions round-trips byte for byte', () => {
   const expected = JSON.stringify(JSON.parse(backupV2));
   const parsed = parseBackup(backupV2);
   expect(JSON.stringify(parsed)).toBe(expected);
@@ -91,14 +127,90 @@ test('importing a v1 backup into storage with a longer wheel v2 run keeps the lo
   expect(loadRun(storage, WHEEL, 'reto')).toEqual(run);
 });
 
-test('importing a v2 backup then saving on the legacy transmission page keeps the legacy save authoritative', () => {
+test('importing into storage with a longer transmission v2 run keeps the longer run', () => {
   const storage = createMemoryStorage();
-  expect(applyBackup(storage, parseBackup(backupV2))).toBe(true);
-  expect(loadRun(storage, TRANSMISSION, 'guiado').done).toEqual(['pinon', 'corona', 'cadena']);
-  storeStep(storage, 1);
-  expect(loadRun(storage, TRANSMISSION, 'guiado').done).toEqual(['pinon']);
-  expect(createBackup(storage).transmision.guided).toBe(1);
-  expect(storage.getItem('taller-moto:mision:transmision:run:guiado:v2')).toBeNull();
+  const run = {
+    ...createRun(TRANSMISSION, 'reto'),
+    done: ['pinon', 'corona', 'cadena'],
+    attempts: 4,
+    elapsedMs: 7500,
+    completed: true,
+  };
+  saveRun(storage, run);
+  expect(applyBackup(storage, parseBackup(legacyBackup))).toBe(true);
+  expect(loadRun(storage, TRANSMISSION, 'reto')).toEqual(run);
+});
+
+test('importing the right spring into storage with only the left spring keeps both', () => {
+  const storage = createMemoryStorage([['taller-moto:suspension:montaje:v1', '1']]);
+  const imported = parseBackup(phase4aBackup);
+  const merged = mergeBackup(createBackup(storage), imported);
+  const run = {
+    ...createRun(SUSPENSION, 'guiado'),
+    done: ['resorte_izquierdo', 'resorte_derecho'],
+    attempts: 2,
+    completed: true,
+  };
+  expect(merged.suspension.mounted).toBe(3);
+  expect(merged.missions.suspension?.runs.guiado).toEqual(run);
+  expect(applyBackup(storage, imported)).toBe(true);
+  expect(storage.getItem('taller-moto:mision:suspension:run:guiado:v2')).toBe(JSON.stringify(run));
+  expect(loadRun(storage, SUSPENSION, 'guiado')).toEqual(run);
+});
+
+test('a saved suspension reset excludes its legacy spring from the merged run', () => {
+  const storage = createMemoryStorage([['taller-moto:suspension:montaje:v1', '1']]);
+  saveRun(storage, createRun(SUSPENSION, 'guiado'));
+  const imported = parseBackup(phase4aBackup);
+  const merged = mergeBackup(createBackup(storage), imported);
+  expect(merged.suspension.mounted).toBe(3);
+  expect(merged.missions.suspension?.runs.guiado).toEqual(imported.missions.suspension?.runs.guiado);
+  expect(applyBackup(storage, imported)).toBe(true);
+  expect(loadRun(storage, SUSPENSION, 'guiado').done).toEqual(['resorte_derecho']);
+});
+
+test('the left spring played on in the shell still joins an imported right spring, keeping its time', () => {
+  const storage = createMemoryStorage([['taller-moto:suspension:montaje:v1', '1']]);
+  // The migrated run after one clock tick in the new mission: same springs, more time.
+  saveRun(storage, { ...loadRun(storage, SUSPENSION, 'guiado'), elapsedMs: 1000 });
+  expect(applyBackup(storage, parseBackup(phase4aBackup))).toBe(true);
+  expect(loadRun(storage, SUSPENSION, 'guiado')).toMatchObject({
+    done: ['resorte_izquierdo', 'resorte_derecho'],
+    elapsedMs: 1000,
+    completed: true,
+  });
+});
+
+test('joining the springs keeps the attempts and hints both runs spent', () => {
+  const storage = createMemoryStorage([['taller-moto:suspension:montaje:v1', '1']]);
+  // The left spring undone and placed again in the shell: same springs, two more attempts, a hint.
+  const migrated = loadRun(storage, SUSPENSION, 'guiado');
+  saveRun(storage, { ...migrated, attempts: migrated.attempts + 2, hints: 1 });
+  const imported = parseBackup(phase4aBackup);
+  const right = imported.missions.suspension.runs.guiado;
+  expect(applyBackup(storage, imported)).toBe(true);
+  expect(loadRun(storage, SUSPENSION, 'guiado')).toMatchObject({
+    done: ['resorte_izquierdo', 'resorte_derecho'],
+    attempts: migrated.attempts + 2 + (right?.attempts ?? 1),
+    hints: 1 + (right?.hints ?? 0),
+  });
+});
+
+test('a refused spring run write leaves the legacy mask alone, so a retry still joins both springs', () => {
+  const storage = createMemoryStorage([['taller-moto:suspension:montaje:v1', '1']]);
+  saveRun(storage, { ...loadRun(storage, SUSPENSION, 'guiado'), elapsedMs: 1000 });
+  const imported = parseBackup(phase4aBackup);
+  const failKey = 'taller-moto:mision:suspension:run:guiado:v2';
+  const blocked = {
+    ...storage,
+    setItem(key, value) {
+      if (key !== failKey) storage.setItem(key, value);
+    },
+  };
+  expect(applyBackup(blocked, imported)).toBe(false);
+  expect(storage.getItem('taller-moto:suspension:montaje:v1')).toBe('1');
+  expect(applyBackup(storage, imported)).toBe(true);
+  expect(loadRun(storage, SUSPENSION, 'guiado').done).toEqual(['resorte_izquierdo', 'resorte_derecho']);
 });
 
 test('applyBackup reports a failed write', () => {
@@ -116,11 +228,13 @@ test('applyBackup reports a failed write', () => {
   expect(createBackup(storage).missions).toEqual(imported.missions);
 });
 
-test('the merged backup keeps both wheel modes and the better record within backupMaxBytes', () => {
+test('the merged backup with all three missions in both modes stays within backupMaxBytes', () => {
   const legacy = parseBackup(legacyBackup);
   const current = parseBackup(backupV2);
   const merged = mergeBackup(current, legacy);
-  expect(merged.missions.rueda).toEqual(current.missions.rueda);
+  expect(merged.missions).toEqual(current.missions);
+  expect(Object.keys(merged.missions)).toEqual(['rueda', 'transmision', 'suspension']);
+  for (const { runs } of Object.values(merged.missions)) expect(Object.keys(runs)).toEqual(['guiado', 'reto']);
   expect(Buffer.byteLength(JSON.stringify(merged, null, 2))).toBeLessThanOrEqual(backupMaxBytes);
 });
 
@@ -131,6 +245,9 @@ test('the v2 parser rejects invalid runs and records', () => {
   const invalidRecord = JSON.parse(backupV2);
   invalidRecord.missions.rueda.record.scoring = 3;
   expect(() => parseBackup(JSON.stringify(invalidRecord))).toThrow();
+  const invalidSuspension = JSON.parse(backupV2);
+  invalidSuspension.missions.suspension = null;
+  expect(() => parseBackup(JSON.stringify(invalidSuspension))).toThrow();
 });
 
 test('writes wheel progress, guided mode and the recent level in their original format', () => {

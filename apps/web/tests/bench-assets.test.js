@@ -15,7 +15,7 @@ const BENCHES = {
   'bench-transmision.glb': ['cadena', 'corona', 'pinon', 'rin_trasero', 'rueda_trasera', 'soporte'],
   'bench-suspension.glb': ['pata_derecha', 'pata_izquierda', 'resorte_derecho', 'resorte_izquierdo'],
 };
-// The legacy pages (and evaluacion.html) still load these: they must stay byte-identical.
+// The bench pipeline and look-dev still read these sources: they must stay byte-identical.
 const LEGACY = {
   'assets/runtime/transmision.glb': 'c8528c3498e309d5a6adfffd5ba776419ebee468d204190c8d55ac7f7cb1edb1',
   'assets/runtime/rueda_delantera.glb': 'ecec32593d50a7dc834635de0475db7675da73d7ab72ad400d707f06a96f8464',

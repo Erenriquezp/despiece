@@ -69,3 +69,14 @@ test('the retired wheel and workshop pages redirect into the shell', () => {
   assert.deepEqual(parseRoute('/rueda.html'), { redirect: '/taller/rueda' });
   assert.deepEqual(parseRoute('/taller.html'), { redirect: '/taller' });
 });
+
+test('the retired transmission, suspension and evaluation pages redirect into the shell', () => {
+  for (const [path, redirect] of [
+    ['/transmision.html', '/taller/transmision'],
+    ['/suspension.html', '/taller/suspension'],
+    ['/evaluacion.html', '/taller'],
+  ]) {
+    assert.deepEqual(parseRoute(path), { redirect }, path);
+    assert.deepEqual(parseRoute(path, '?x=1'), { redirect }, `${path}?x=1`);
+  }
+});

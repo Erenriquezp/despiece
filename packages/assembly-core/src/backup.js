@@ -14,7 +14,7 @@ import {
   validTransmissionChallenge,
   validTransmissionStep,
 } from './transmission-progress.js';
-import { MISSIONS, V2_MISSIONS, WHEEL } from './missions/definitions.js';
+import { MISSIONS, SUSPENSION, V2_MISSIONS, WHEEL } from './missions/definitions.js';
 import {
   loadMissionRecord,
   loadMode,
@@ -99,11 +99,16 @@ function missionEntries(storage) {
   );
 }
 
-/** @param {WheelEntry} wheel */
-function legacyMissions(wheel) {
+/** @param {LegacyFields} fields */
+function legacyMissions({ montaje, transmision, suspension }) {
   const storage = createMemoryStorage();
-  saveProgress(storage, wheel.progress);
-  saveRecord(storage, wheel.record);
+  saveProgress(storage, montaje.progress);
+  saveRecord(storage, montaje.record);
+  storeStep(storage, transmision.guided);
+  storeChallenge(storage, transmision.challenge);
+  rememberMode(storage, transmision.mode);
+  saveRecord(storage, transmision.record, transmission);
+  saveSuspension(storage, suspension.mounted);
   return missionEntries(storage);
 }
 
@@ -154,16 +159,22 @@ export function parseBackup(text) {
   const evaluation = data.evaluation === undefined ? 0 : data.evaluation;
   if (!validEvaluationScore(evaluation)) throw new Error('El respaldo contiene una puntuación inválida.');
   result.evaluation = evaluation;
-  result.missions = data.version === 1 ? legacyMissions(result.montaje) : parseMissionEntries(data.missions);
+  const fallbacks = legacyMissions(result);
+  result.missions = data.version === 1 ? fallbacks : parseMissionEntries(data.missions, fallbacks);
   return result;
 }
 
-/** @param {unknown} value @returns {Record<string, MissionEntry>} */
-function parseMissionEntries(value) {
+/**
+ * @param {unknown} value
+ * @param {Record<string, MissionEntry>} fallbacks
+ * @returns {Record<string, MissionEntry>}
+ */
+function parseMissionEntries(value, fallbacks) {
   const entries = /** @type {Record<string, Partial<MissionEntry>> | null | undefined} */ (value);
   return Object.fromEntries(
     [...V2_MISSIONS].map(id => {
       const entry = entries?.[id];
+      if (entry === undefined && id !== WHEEL.id) return [id, fallbacks[id]];
       if (
         !entry ||
         (entry.mode !== 'guiado' && entry.mode !== 'reto') ||
@@ -266,13 +277,44 @@ export function mergeBackup(local, imported) {
     completed: local.suspension.completed || imported.suspension.completed || mounted === suspensionComplete,
   };
   merged.evaluation = Math.max(local.evaluation, imported.evaluation);
-  const incomingMissions = imported.version === 1 ? legacyMissions(imported.montaje) : imported.missions;
-  const legacyFallbacks = legacyMissions(merged.montaje);
+  const incomingMissions = imported.version === 1 ? legacyMissions(imported) : imported.missions;
+  const legacyFallbacks = legacyMissions(merged);
   merged.missions = Object.fromEntries(
     [...V2_MISSIONS].map(id => [id, mergeMission(local.missions[id], incomingMissions[id], legacyFallbacks[id])]),
   );
+  // Complementary legacy bitmasks can contribute both springs when both guided runs still hold
+  // exactly their mask's springs (time spent in the shell since the migration does not matter).
+  const union = legacyFallbacks[SUSPENSION.id].runs.guiado;
+  if (
+    union &&
+    mounted > Math.max(local.suspension.mounted, imported.suspension.mounted) &&
+    matchesLegacySuspension(local, local.missions) &&
+    matchesLegacySuspension(imported, incomingMissions)
+  ) {
+    // Each run placed its own spring: their attempts and hints add up; time is the longer one.
+    const runs = [local.missions, incomingMissions].map(missions => missions[SUSPENSION.id].runs.guiado);
+    /** @param {'attempts' | 'hints'} key */
+    const spent = key =>
+      Math.max(
+        union[key],
+        runs.reduce((total, run) => total + (run?.[key] ?? 0), 0),
+      );
+    merged.missions[SUSPENSION.id].runs.guiado = {
+      ...union,
+      attempts: spent('attempts'),
+      hints: spent('hints'),
+      elapsedMs: Math.max(union.elapsedMs, ...runs.map(run => run?.elapsedMs ?? 0)),
+    };
+  }
   if (Object.values(merged.missions[WHEEL.id].runs).some(run => run.completed)) merged.montaje.completed = true;
   return merged;
+}
+
+/** @param {LegacyFields} fields @param {Record<string, MissionEntry>} missions */
+function matchesLegacySuspension(fields, missions) {
+  /** @param {Run | undefined} run */
+  const springs = run => (run ? [...run.done].sort().join() : '');
+  return springs(missions[SUSPENSION.id].runs.guiado) === springs(legacyMissions(fields)[SUSPENSION.id].runs.guiado);
 }
 
 /** @param {MissionEntry} local @param {MissionEntry} imported @param {MissionEntry} fallback @returns {MissionEntry} */
@@ -302,10 +344,14 @@ export function applyBackup(storage, imported) {
     const { runs, mode, record } = merged.missions[id];
     saveMode(storage, id, mode);
     if (loadMode(storage, id) !== mode) return false;
-    for (const run of Object.values(runs)) saveRun(storage, run);
+    for (const run of Object.values(runs)) {
+      saveRun(storage, run);
+      // Stop before the legacy fields: a retry merges from the same legacy state again.
+      if (JSON.stringify(readSavedRun(storage, MISSIONS[id], run.mode)) !== JSON.stringify(run)) return false;
+    }
     if (record) saveMissionRecord(storage, id, record);
   }
-  // Keep the v1 snapshot exportable, including fields the v2 wheel run does not use.
+  // Keep the v1 snapshot exportable, including fields the v2 runs do not use.
   for (const [id, suffix] of wheelLevels) {
     const entry = merged[id];
     if (entry.progress !== current[id].progress) saveProgress(storage, entry.progress, suffix);

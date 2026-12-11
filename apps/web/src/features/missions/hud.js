@@ -1,28 +1,16 @@
 // Mission HUD, owner's option B: title and step top left, mode and tools top right, the part chips and
 // «Colocar pieza» in a bottom bar like the Explore dock. Real buttons and links throughout.
 import { formatDuration } from '../experience/format.js';
-
-const element = (tag, className, text) => {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-};
-
-const button = (className, text, onClick) => {
-  const node = element('button', className, text);
-  node.type = 'button';
-  node.addEventListener('click', onClick);
-  return node;
-};
+import { button, element } from './dom.js';
 
 /**
  * @param {HTMLElement} section
- * @param {{ title: string, moves: { id: string, label: string }[] }} def
- * @param {{ chips: Record<string, string>, details: Record<string, string>, next: string }} presentation
- * @param {Record<string, Function>} handlers onSelect(id), onPlace, onHint, onUndo, onReset, onMode(mode), onSpin
+ * @param {{ title: string, moves: { id: string, label: string, offers?: string[] }[] }} def
+ * @param {{ chips: Record<string, string>, details: Record<string, string>, next: string, doneTitle: string, targets?: Record<string, string> }} presentation
+ * @param {Record<string, Function>} handlers onSelect(id), onPlace(target?), onHint, onUndo, onReset, onMode(mode)
+ * @param {{ controls: HTMLElement } | null} reward  its controls go in the done card
  */
-export function createHud(section, def, presentation, handlers) {
+export function createHud(section, def, presentation, handlers, reward = null) {
   const title = element('div', 'mission-title glass');
   const step = element('p', 'mission-step');
   const heading = element('h2');
@@ -54,26 +42,44 @@ export function createHud(section, def, presentation, handlers) {
     }),
   );
   const place = button('pill ink mission-place', 'Colocar pieza', () => handlers.onPlace());
-  place.dataset.autofocus = '';
   place.dataset.focusKey = 'mission-place';
-  bar.append(...chips.values(), place);
+  // A move with several targets (suspension: either leg) names the target on the button itself, so
+  // a keyboard player makes the same choice as a pointer player (missions design §5).
+  const offers = [...new Set(def.moves.flatMap(move => move.offers ?? []))];
+  const targets = new Map(
+    offers.map(offer => {
+      const target = button('pill ink mission-place', presentation.targets?.[offer] ?? offer, () =>
+        handlers.onPlace(offer),
+      );
+      target.dataset.focusKey = `target:${offer}`;
+      target.hidden = true;
+      return [offer, target];
+    }),
+  );
+  (targets.values().next().value ?? place).dataset.autofocus = '';
+  bar.append(...chips.values(), place, ...targets.values());
 
   const message = element('p', 'mission-message');
   message.setAttribute('aria-live', 'polite');
 
   const done = element('div', 'mission-done glass');
   done.hidden = true;
-  const doneTitle = element('h2', '', `¡${def.title} montada!`);
+  const doneTitle = element('h2', '', presentation.doneTitle);
   const doneStats = element('p', 'mission-stats');
-  const spin = button('pill glass', 'Probar giro', () => handlers.onSpin());
-  const back = element('a', 'pill glass', 'Volver al taller');
-  back.href = '/taller';
-  back.dataset.route = '/taller';
-  const next = element('a', 'pill ink', 'Siguiente misión');
-  next.href = presentation.next;
   const doneActions = element('div', 'card-actions');
-  doneActions.append(spin, back, next);
-  done.append(doneTitle, doneStats, doneActions);
+  // The last mission so far leads back to the hub: one link, not two to the same place.
+  const toHub = presentation.next === '/taller';
+  if (!toHub) {
+    const back = element('a', 'pill glass', 'Volver al taller');
+    back.href = '/taller';
+    back.dataset.route = '/taller';
+    doneActions.append(back);
+  }
+  const next = element('a', 'pill ink', toHub ? 'Volver al taller' : 'Siguiente misión');
+  next.href = presentation.next;
+  next.dataset.route = presentation.next;
+  doneActions.append(next);
+  done.append(doneTitle, doneStats, ...(reward ? [reward.controls] : []), doneActions);
 
   section.replaceChildren(title, tools, bar, message, done);
 
@@ -96,22 +102,29 @@ export function createHud(section, def, presentation, handlers) {
       modeButtons.reto.setAttribute('aria-pressed', String(run.mode === 'reto'));
       hint.hidden = run.mode !== 'reto' || run.completed;
       undo.disabled = run.done.length === 0;
+      const choose = move?.offers ?? [];
+      place.hidden = choose.length > 0;
       place.disabled = run.completed;
+      for (const [offer, target] of targets) {
+        target.hidden = !choose.includes(offer);
+        target.disabled = run.completed;
+      }
       bar.setAttribute('aria-busy', String(busy));
     },
     say(text) {
       message.textContent = text;
     },
-    showDone(run, spinning) {
+    showDone(run) {
       doneStats.textContent = `${run.attempts} intentos · ${run.hints} pistas · ${formatDuration(run.elapsedMs)}`;
-      spin.textContent = spinning ? 'Pausar giro' : 'Probar giro';
-      spin.setAttribute('aria-pressed', String(spinning));
       done.hidden = false;
+      section.dataset.done = '';
     },
     hideDone() {
       done.hidden = true;
+      delete section.dataset.done;
     },
     dispose() {
+      delete section.dataset.done;
       section.replaceChildren();
     },
   };

@@ -1,5 +1,5 @@
 // The workshop hub at /taller (owner's option A): a card per mission, the showroom below, and the
-// progress backup. Missions not yet in the shell open their legacy page.
+// progress backup.
 import {
   MISSIONS,
   applyBackup,
@@ -10,7 +10,6 @@ import {
   parseBackup,
 } from '@taller-moto/assembly-core';
 import { formatDuration } from '../experience/format.js';
-import { LEGACY_MISSION_PAGES, MISSION_PRESENTATIONS } from './presentations.js';
 
 const CARDS = [
   { id: 'rueda', name: 'Rueda delantera', system: 'rueda-delantera' },
@@ -70,10 +69,8 @@ export function mountWorkshop(context, _route, { signal }) {
       if (completed) foot.append(element('span', 'workshop-badge done', 'Hecha ✓'));
       const action = element('a', 'pill ink', completed ? 'Repetir' : 'Empezar');
       action.setAttribute('aria-label', `${completed ? 'Repetir' : 'Empezar'}: ${name}`);
-      if (MISSION_PRESENTATIONS[id]) {
-        action.href = `/taller/${id}`;
-        action.dataset.route = `/taller/${id}`;
-      } else action.href = LEGACY_MISSION_PAGES[id];
+      action.href = `/taller/${id}`;
+      action.dataset.route = `/taller/${id}`;
       action.dataset.focusKey = `workshop:${id}`;
       if (index === 0) action.dataset.autofocus = '';
       foot.append(action);
@@ -135,12 +132,11 @@ export function mountWorkshop(context, _route, { signal }) {
         throw new Error('El archivo es demasiado grande para un respaldo de Taller Moto.');
       imported = parseBackup(await file.text());
       const merged = mergeBackup(createBackup(storage), imported);
-      const items = [
-        `Rueda delantera · ${Math.max(...Object.values(merged.missions.rueda?.runs ?? {}).map(r => r.done.length), 0)}/${MISSIONS.rueda.moves.length} pasos`,
-        `Transmisión · Guiado ${merged.transmision.guided}/3 · Reto ${merged.transmision.challenge.step}/3`,
-        `Suspensión · ${[0, 1].filter(side => merged.suspension.mounted & (1 << side)).length}/2 muelles`,
-      ];
-      preview.replaceChildren(...items.map(text => element('li', '', text)));
+      const items = Object.values(MISSIONS).map(({ id, title, moves }) => {
+        const done = Math.max(0, ...Object.values(merged.missions[id].runs).map(run => run.done.length));
+        return element('li', '', `${title} · ${done}/${moves.length} pasos`);
+      });
+      preview.replaceChildren(...items);
       dialog.returnValue = 'cancel';
       dialog.showModal();
     } catch (error) {

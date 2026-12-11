@@ -6,34 +6,54 @@ import { createServer } from 'vite';
 import { parseAst } from 'rollup/parseAst';
 import config from '../vite.restricted.config.js';
 
-test('restricted development serves all entry module graphs and denies private files', { timeout: 30000 }, async t => {
-  const app = new URL('../', import.meta.url);
-  const server = await createServer({
+const app = new URL('../', import.meta.url);
+
+function createTestServer() {
+  return createServer({
     ...config,
     root: fileURLToPath(app),
     configFile: false,
     logLevel: 'silent',
-    server: { ...config.server, host: '127.0.0.1', port: 0, open: false },
+    // These requests need no file watching, which can outlive an early assertion failure.
+    server: { ...config.server, host: '127.0.0.1', port: 0, open: false, watch: null },
   });
+}
+
+test('the dev server answers the retired pages with a 301 to their shell route', { timeout: 30000 }, async t => {
+  const server = await createTestServer();
+  t.after(() => server.close());
+  await server.listen();
+  const origin = `http://127.0.0.1:${server.httpServer.address().port}`;
+  for (const [path, destination] of [
+    ['/transmision.html', '/taller/transmision'],
+    ['/suspension.html', '/taller/suspension'],
+    ['/evaluacion.html', '/taller'],
+  ]) {
+    for (const query of ['', '?x=1']) {
+      const url = path + query;
+      const response = await fetch(origin + url, { redirect: 'manual' });
+      await response.body?.cancel();
+      assert.equal(response.status, 301, url);
+      assert.equal(response.headers.get('location'), destination, url);
+    }
+  }
+});
+
+test('restricted development serves all entry module graphs and denies private files', { timeout: 30000 }, async t => {
+  const server = await createTestServer();
   try {
     await server.listen();
     const origin = `http://127.0.0.1:${server.httpServer.address().port}`;
-    const queue = [
-      '/src/pages/transmission.js',
-      '/src/pages/suspension.js',
-      '/src/pages/evaluation.js',
-      '/src/pages/experience.js',
-      '/src/pages/lookdev.js',
-    ];
+    const queue = ['/src/pages/experience.js', '/src/pages/lookdev.js'];
     const visited = new Set();
-    for (const page of ['index.html', 'transmision.html', 'suspension.html', 'evaluacion.html', 'lookdev.html']) {
+    for (const page of ['index.html', 'lookdev.html']) {
       const response = await fetch(`${origin}/${page}`);
       assert.equal(response.status, 200, page);
       const html = await response.text();
       assert.match(html, /<script type="module"/);
       const head = html.match(/<head>([\s\S]*?)<\/head>/)?.[1];
       assert.ok(head, page);
-      const stylesheet = { 'lookdev.html': 'lookdev', 'index.html': 'experience' }[page] ?? 'main';
+      const stylesheet = { 'lookdev.html': 'lookdev', 'index.html': 'experience' }[page];
       assert.match(
         head,
         new RegExp(`<link rel="stylesheet" href="(?:\\./|/)src/styles/${stylesheet}\\.css">`),
@@ -44,7 +64,7 @@ test('restricted development serves all entry module graphs and denies private f
     const shell = await (await fetch(`${origin}/explorar/motor`)).text();
     assert.match(shell, /src\/pages\/experience\.js/);
     assert.doesNotMatch(shell, /\{\{/);
-    const stylesheet = await fetch(origin + '/src/styles/main.css', { headers: { Accept: 'text/css' } });
+    const stylesheet = await fetch(origin + '/src/styles/experience.css', { headers: { Accept: 'text/css' } });
     assert.equal(stylesheet.status, 200);
     assert.match(stylesheet.headers.get('content-type'), /text\/css/);
     assert.match(await stylesheet.text(), /:root\s*\{/);

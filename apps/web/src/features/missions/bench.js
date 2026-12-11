@@ -25,6 +25,15 @@ const unionBounds = (catalog, ids) => {
 export async function loadBench(url, { fit, catalog }) {
   const gltf = await createModelLoader().loadAsync(url);
   const model = gltf.scene;
+  // Each node's first slot, read before the slots replace the source materials (rewards reuse it).
+  const slots = new Map();
+  for (const child of model.children)
+    child.traverse(object => {
+      if (object.isMesh && !slots.has(child.name)) {
+        const material = Array.isArray(object.material) ? object.material[0] : object.material;
+        slots.set(child.name, slotForSourceMaterial(material.name));
+      }
+    });
   const materials = applySlots(model, name => slotForSourceMaterial(name));
   const nodes = new Map();
   for (const child of model.children) nodes.set(child.name, { object: child, rest: child.position.clone() });
@@ -91,6 +100,8 @@ export async function loadBench(url, { fit, catalog }) {
     /** World bounds of the whole bench as posed now. */
     bounds: () => new Box3().setFromObject(root),
     nodeObject: name => nodes.get(name)?.object ?? null,
+    /** Material slot of a node (its first primitive). */
+    slotOf: name => slots.get(name) ?? null,
     restOf: name => nodes.get(name).rest.clone(),
     matrix: new Matrix4().copy(root.matrix),
     dispose() {

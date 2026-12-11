@@ -667,6 +667,13 @@ html:is([data-act='explore'], [data-act='mission'], [data-act='workshop']) .scro
   border: 0;
   cursor: pointer;
 }
+.mission-bar [hidden] {
+  display: none;
+}
+/* Once assembled, the parts bar has nothing left to offer: the done card takes its place. */
+.mission[data-done] .mission-bar {
+  display: none;
+}
 .mission button:focus-visible,
 .mission a:focus-visible {
   outline: 2px solid var(--signal);
@@ -701,6 +708,40 @@ html:is([data-act='explore'], [data-act='mission'], [data-act='workshop']) .scro
 }
 .mission-done[hidden] {
   display: none;
+}
+/* The done card sits low (over the finished parts bar), so the reward bench stays in view. */
+.mission-done {
+  top: auto;
+  bottom: 12px;
+  z-index: 3;
+  transform: translateX(-50%);
+  width: min(420px, calc(100vw - 24px));
+  max-height: calc(100dvh - 120px);
+  overflow-y: auto;
+}
+.mission-reward {
+  display: grid;
+  gap: 8px;
+  margin: 10px 0 12px;
+  justify-items: center;
+}
+.mission-reward label,
+.mission-reward-label {
+  margin: 0;
+  font: 600 0.82rem var(--font-ui);
+  color: var(--ink-soft);
+}
+.mission-reward input[type='range'] {
+  width: 100%;
+  accent-color: var(--ink);
+}
+.mission-readout {
+  margin: 0;
+  font-family: var(--font-count);
+}
+.mission-reward .card-actions {
+  justify-content: center;
+  flex-wrap: wrap;
 }
 .mission-done h2,
 .mission-missing h2 {
@@ -773,5 +814,16 @@ html:is([data-act='explore'], [data-act='mission'], [data-act='workshop']) .scro
   .mission-message {
     bottom: 230px;
     max-width: calc(100vw - 24px);
+  }
+  /* The done card (with its reward) fills the bottom: the tools move up, over the title. */
+  .mission[data-done] .mission-title {
+    display: none;
+  }
+  .mission[data-done] .mission-tools {
+    top: 64px;
+    bottom: auto;
+  }
+  .mission-done {
+    max-height: calc(100dvh - 140px);
   }
 }
