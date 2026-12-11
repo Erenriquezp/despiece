@@ -186,3 +186,35 @@ test('dispose removes the dots and the frame callback', () => {
   assert.equal(stage.content, 0);
   assert.equal(stage.callbacks.size, 0);
 });
+
+test('a taller parts bar lifts the blocks clear of it', () => {
+  const { subject, stage } = setup({ aspect: 360 / 740 });
+  const lowest = covered => {
+    const view = subject.view(stage.camera, 'play', covered);
+    stage.camera.position.fromArray(view.position);
+    stage.camera.lookAt(...view.target);
+    stage.camera.updateMatrixWorld();
+    const pose = subject.pose([]);
+    const ys = Object.keys(pose).map(id => subject.centreOf(id, pose[id]).project(stage.camera).y);
+    return (Math.min(...ys) + 1) * 400; // CSS px from the bottom of the 800 px canvas
+  };
+  for (const covered of [236, 300]) assert.ok(lowest(covered) > covered, `${covered}: ${lowest(covered)}`);
+  subject.dispose();
+});
+
+test('the finished bike is shown larger than while it was built, on any screen', () => {
+  for (const aspect of [1280 / 800, 768 / 1024, 390 / 844]) {
+    const { subject, stage } = setup({ aspect });
+    const wheelbase = moment => {
+      const view = subject.view(stage.camera, moment, 200);
+      stage.camera.position.fromArray(view.position);
+      stage.camera.lookAt(...view.target);
+      stage.camera.updateMatrixWorld();
+      const [a, b] = ['rueda', 'trasera'].map(id => subject.centreOf(id).project(stage.camera));
+      return Math.hypot((a.x - b.x) * aspect, a.y - b.y);
+    };
+    const ratio = wheelbase('finished') / wheelbase('play');
+    assert.ok(ratio > 1.2, `${aspect}: ${ratio}`);
+    subject.dispose();
+  }
+});

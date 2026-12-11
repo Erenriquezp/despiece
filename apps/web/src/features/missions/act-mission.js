@@ -61,10 +61,10 @@ function staticCard(section, presentation, def, { failed = false } = {}) {
   if (failed) card.dataset.failed = '';
   const image = document.createElement('img');
   image.src = presentation.poster;
-  image.alt = `${def.title}: render del banco de la misión`;
+  image.alt = presentation.posterAlt ?? `${def.title}: render del banco de la misión`;
   const loading = document.createElement('p');
   loading.className = 'mission-loading';
-  loading.textContent = 'Cargando el banco…';
+  loading.textContent = presentation.loading ?? 'Cargando el banco…';
   const off = document.createElement('p');
   off.className = 'mission-nogl';
   off.textContent = 'Esta misión necesita 3D, que tu navegador no ha podido iniciar.';
@@ -209,6 +209,9 @@ export async function mountMission(context, route, { signal }) {
   const onControlsChange = () => stage.request();
   controls.addEventListener('change', onControlsChange);
   let goal = null;
+  let framed = null;
+  /** @type {ReturnType<typeof createHud> | null} */
+  let hud = null;
   cleanups.push(() => {
     controls.removeEventListener('change', onControlsChange);
     document.dispatchEvent(new KeyboardEvent('keyup', { key: 'Control' }));
@@ -234,7 +237,8 @@ export async function mountMission(context, route, { signal }) {
   );
   /** Fly to the subject's view of a moment of the mission. */
   const frame = moment => {
-    const view = subject.view(stage.camera, moment);
+    const view = subject.view(stage.camera, moment, hud?.coveredBottom());
+    framed = moment;
     controls.minDistance = view.size * 0.3;
     controls.maxDistance = Math.max(view.size * 4, view.distance * 1.5);
     const from = goal
@@ -245,6 +249,8 @@ export async function mountMission(context, route, { signal }) {
     stage.rig.setView(view, { from, halfLife: reducedMotion ? 0 : FLIGHT_HALF_LIFE });
     stage.request();
   };
+  /** Blocks around the bike while it is being built, then the whole bike. A bench keeps one view. */
+  const restingMoment = () => (run.completed && subject.solid ? 'finished' : 'play');
   cleanups.push(
     stage.onResize(aspect => {
       const rearranged = subject.resize(aspect);
@@ -256,7 +262,7 @@ export async function mountMission(context, route, { signal }) {
         stage.markShadowsDirty();
         refresh();
       }
-      frame('play');
+      frame(restingMoment());
     }),
   );
 
@@ -283,12 +289,10 @@ export async function mountMission(context, route, { signal }) {
     dispose();
     return null;
   }
-  frame('play');
-
   // The reward (wheel spin, drive bench, compression bench) and the HUD that hosts its controls.
   reward = createReward(presentation.reward, { stage, bench: subject.bench, reducedMotion });
   cleanups.push(() => reward?.dispose());
-  const hud = createHud(
+  hud = createHud(
     section,
     def,
     presentation,
@@ -375,6 +379,7 @@ export async function mountMission(context, route, { signal }) {
     });
     const target = run.completed ? null : run.mode === 'guiado' || state.ghostShown ? currentMove() : null;
     subject.showTarget(target, run.done);
+    if (framed !== restingMoment()) frame(restingMoment());
   }
 
   function dispatch(action) {

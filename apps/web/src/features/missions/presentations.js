@@ -54,11 +54,13 @@ export const MISSION_PRESENTATIONS = Object.freeze({
       pata_izquierda: 'Colocar en pata izquierda',
       pata_derecha: 'Colocar en pata derecha',
     }),
-    next: '/taller',
+    next: '/taller/ensamblaje',
   }),
   ensamblaje: Object.freeze({
     subject: 'hero',
     poster: runtime('hero-poster-landscape.webp'),
+    posterAlt: 'La moto terminada',
+    loading: 'Cargando la moto…',
     reward: null,
     doneTitle: '¡Moto terminada!',
     chips: Object.freeze({

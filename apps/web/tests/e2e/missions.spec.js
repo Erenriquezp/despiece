@@ -248,7 +248,13 @@ test('the hub lists the missions with their state and opens the wheel without a 
   await expect(page.locator('.workshop h1')).toHaveText('Taller');
   await expect(page.locator('.workshop-card')).toHaveCount(5);
   await expect(page.locator('.workshop-card').first()).toContainText('8 piezas · 6 pasos');
-  await expect(page.locator('.workshop-card.soon')).toHaveCount(2);
+  await expect(page.locator('.workshop-card.soon')).toHaveCount(1);
+  await expect(page.locator('.workshop-card.soon')).toContainText('Showroom');
+  await expect(page.locator('.workshop-card', { hasText: 'Ensamblaje final' })).toContainText('353 piezas · 7 bloques');
+  await expect(page.getByRole('link', { name: 'Empezar: Ensamblaje final' })).toHaveAttribute(
+    'href',
+    '/taller/ensamblaje',
+  );
   await expect(page.getByRole('link', { name: 'Empezar: Transmisión' })).toHaveAttribute('href', '/taller/transmision');
   await page.evaluate(() => (window.__sameDocument = true));
   await page.getByRole('link', { name: 'Empezar: Rueda delantera' }).click();
@@ -377,7 +383,9 @@ test('the hub opens transmission and suspension without a reload, and Back retur
   expect(errors).toEqual([]);
 });
 
-test('«Siguiente misión» chains wheel → transmission → suspension → hub without a reload', async ({ page }) => {
+test('«Siguiente misión» chains wheel → transmission → suspension → final assembly without a reload', async ({
+  page,
+}) => {
   test.slow();
   const playing = id =>
     page.waitForFunction(id => window.__mission?.run.mission === id && window.__mission.phase === 'playing', id, {
@@ -400,7 +408,9 @@ test('«Siguiente misión» chains wheel → transmission → suspension → hub
   await idle(page);
   await page.getByRole('button', { name: 'Colocar en pata derecha' }).click();
   await page.waitForFunction(() => window.__mission.run.completed);
-  await page.locator('.mission-done').getByRole('link', { name: 'Volver al taller' }).click();
+  await page.getByRole('link', { name: 'Siguiente misión' }).click();
+  await playing('ensamblaje');
+  await page.locator('.navbar').getByRole('link', { name: 'Taller', exact: true }).click();
   await expect(page).toHaveURL(/\/taller$/);
   await expect(page.locator('.workshop-badge.done')).toHaveCount(3);
   expect(await page.evaluate(() => window.__sameDocument)).toBe(true);
@@ -1052,5 +1062,133 @@ test.describe('Ensamblaje final: blocks of the hero', () => {
     await ready(page);
     expect((await run(page)).done).toEqual(['motor', 'escape']);
     await expect(page.locator('.mission-title')).toContainText('3 / 7');
+  });
+});
+
+test.describe('Ensamblaje final: around the mission', () => {
+  const settled = page =>
+    page.waitForFunction(() => document.getElementById('stage')?.classList.contains('ready'), null, {
+      timeout: 60_000,
+    });
+
+  /** The named pieces of the HUD fit the screen and none covers another. */
+  const apart = async (page, width, mission, names) => {
+    const boxes = await page.evaluate(
+      names =>
+        names.map(name => {
+          const { left, right, top, bottom } = document.querySelector(name).getBoundingClientRect();
+          return { name, left, right, top, bottom };
+        }),
+      names,
+    );
+    for (const [i, a] of boxes.entries()) {
+      expect(a.left, `${mission} ${a.name}`).toBeGreaterThanOrEqual(0);
+      expect(a.right, `${mission} ${a.name}`).toBeLessThanOrEqual(width);
+      for (const b of boxes.slice(i + 1)) {
+        const clear = a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top;
+        expect(clear, `${mission}: ${a.name} over ${b.name}`).toBe(true);
+      }
+    }
+  };
+
+  test('without 3D the final assembly shows its card and the way back', async ({ page }) => {
+    await page.goto('/taller/ensamblaje?nogl');
+    const image = page.getByRole('img', { name: 'La moto terminada' });
+    await expect(image).toBeVisible();
+    await expect(image).toHaveAttribute('src', /hero-poster-landscape/);
+    await expect(page.locator('.mission-static').getByRole('link', { name: 'Volver al taller' })).toBeVisible();
+  });
+
+  for (const [width, height] of [
+    [390, 844],
+    [360, 740],
+    [768, 1024],
+  ])
+    test(`at ${width} px the tools, the message and the bar do not overlap`, async ({ page }) => {
+      test.slow();
+      await page.setViewportSize({ width, height });
+      for (const [mission, early] of [
+        ['ensamblaje', 'Escape'],
+        ['rueda', 'Seguro'],
+      ]) {
+        await page.goto(`/taller/${mission}`);
+        await ready(page);
+        await idle(page);
+        if (mission === 'ensamblaje') {
+          // Every pending block can be grabbed: its start is on the canvas, not under the HUD.
+          await page.waitForFunction(
+            () =>
+              ['direccion', 'rueda', 'motor', 'trasera', 'transmision', 'escape', 'carroceria'].every(id => {
+                const [x, y] = window.__mission.partOnScreen(id).start;
+                return document.elementFromPoint(x, y)?.tagName === 'CANVAS';
+              }),
+            null,
+            { timeout: 20_000 },
+          );
+        }
+        await expect(page.getByRole('button', { name: 'Pista' })).toBeHidden(); // Guiado already shows it
+        await apart(page, width, mission, ['.mission-title', '.mission-tools', '.mission-bar']);
+        await page.getByRole('button', { name: 'Reto' }).click();
+        await idle(page);
+        await expect(page.getByRole('button', { name: 'Pista' })).toBeVisible();
+        await page.locator('.mission-chip', { hasText: early }).click();
+        await place(page).click();
+        await expect(page.locator('.mission-message')).not.toBeEmpty();
+        await apart(page, width, mission, ['.mission-title', '.mission-tools', '.mission-message', '.mission-bar']);
+      }
+    });
+
+  test('finishing brings the whole bike closer and undoing shows the blocks again', async ({ page }) => {
+    test.slow();
+    await page.goto('/taller/ensamblaje');
+    await ready(page);
+    // Wheelbase on screen between the assembled places of both wheels.
+    const wheelbase = () =>
+      page.evaluate(() => {
+        const [a, b] = ['rueda', 'trasera'].map(id => window.__mission.nodeOnScreen(id));
+        return Math.hypot(a[0] - b[0], a[1] - b[1]);
+      });
+    for (let step = 0; step < 6; step++) {
+      await idle(page);
+      await place(page).click();
+    }
+    await idle(page);
+    const playing = await wheelbase();
+    await place(page).click();
+    await page.waitForFunction(() => window.__mission.run.completed);
+    await expect.poll(wheelbase).toBeGreaterThan(playing * 1.15);
+    await idle(page);
+    await page.getByRole('button', { name: 'Deshacer' }).click();
+    await expect.poll(async () => Math.abs((await wheelbase()) - playing)).toBeLessThan(2);
+  });
+
+  test('leaving half assembled gives Explore its own bike back', async ({ page }) => {
+    test.slow();
+    const errors = collectErrors(page);
+    await page.goto('/explorar/chasis');
+    await settled(page);
+    const state = () => page.evaluate(() => window.__hero());
+    let fresh = await state();
+    await expect
+      .poll(async () => {
+        const before = JSON.stringify(fresh);
+        await page.waitForTimeout(300);
+        fresh = await state();
+        return JSON.stringify(fresh) === before;
+      })
+      .toBe(true);
+    await page.getByRole('link', { name: 'Entrar al taller' }).click();
+    await expect(page).toHaveURL(/\/taller\/ensamblaje$/);
+    await ready(page);
+    for (let step = 0; step < 2; step++) {
+      await idle(page);
+      await place(page).click();
+    }
+    await page.waitForFunction(() => window.__mission.run.done.length === 2);
+    expect(await state()).not.toEqual(fresh);
+    await page.goBack();
+    await expect(page).toHaveURL(/\/explorar\/chasis$/);
+    await expect.poll(async () => JSON.stringify(await state()) === JSON.stringify(fresh)).toBe(true);
+    expect(errors).toEqual([]);
   });
 });

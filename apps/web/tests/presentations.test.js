@@ -32,7 +32,8 @@ test('next links are shell routes', () => {
   }
   assert.equal(MISSION_PRESENTATIONS.rueda.next, '/taller/transmision');
   assert.equal(MISSION_PRESENTATIONS.transmision.next, '/taller/suspension');
-  assert.equal(MISSION_PRESENTATIONS.suspension.next, '/taller');
+  assert.equal(MISSION_PRESENTATIONS.suspension.next, '/taller/ensamblaje');
+  assert.equal(MISSION_PRESENTATIONS.ensamblaje.next, '/taller');
 });
 
 test('every offered target has a label', () => {

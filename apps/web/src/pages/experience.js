@@ -225,6 +225,11 @@ async function main() {
       },
     };
   }
+  // Read-only view for tests and the console: where every part is drawn and how it is tinted.
+  window.__hero = () => ({
+    offsets: [...scene.hero.partOffsets.current.image.data],
+    tints: [...scene.hero.tints.texture.image.data],
+  });
   Object.assign(context, {
     stage,
     hero: scene.hero,

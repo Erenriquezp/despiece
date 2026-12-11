@@ -9,10 +9,10 @@ import { VIEW_DIRECTION } from '../experience/act-intro.js';
 import { assembleHero } from './hand-over.js';
 import { createPathDots } from './path-dots.js';
 
-/** What the HUD covers, in CSS pixels: the title and, on a phone, the tools over the parts sheet. */
-const COVERED = { wide: { top: 72, bottom: 92 }, tall: { top: 172, bottom: 236 } };
+/** CSS pixels under the navbar and, on a phone, the title. The act measures what the HUD covers below. */
+const COVERED_TOP = { wide: 72, tall: 172 };
 const SIDE = 0.95;
-const MARGIN = { entry: 1.6, finished: 1.3 };
+const ENTRY_MARGIN = 1.6;
 const PULSE_SECONDS = 0.9;
 const PULSES = 3; // then the tint holds, so a waiting mission stops rendering
 const HELD = 0.45;
@@ -103,13 +103,15 @@ export function createHeroSubject(context) {
       return part ? blockOf.get(part) : null;
     },
     path,
-    view(camera, moment) {
+    view(camera, moment, coveredBottom = 0) {
       const lens = { fovDeg: camera.fov, aspect: camera.aspect, direction: VIEW_DIRECTION };
-      if (moment !== 'play') {
+      if (moment === 'entry') {
         const size = assembled.getSize(new Vector3()).length();
-        return { ...fitView(flat(assembled), { ...lens, margin: MARGIN[moment] }), size };
+        return { ...fitView(flat(assembled), { ...lens, margin: ENTRY_MARGIN }), size };
       }
-      const shown = [assembled, ...Object.entries(blockPose(layout, [])).map(([id, offset]) => shifted(id, offset))];
+      // Finished, the whole bike takes the room its blocks needed.
+      const waiting = moment === 'play' ? Object.entries(blockPose(layout, [])) : [];
+      const shown = [assembled, ...waiting.map(([id, offset]) => shifted(id, offset))];
       const size = shown
         .reduce((sum, box) => sum.union(box), new Box3())
         .getSize(new Vector3())
@@ -118,8 +120,8 @@ export function createHeroSubject(context) {
       const free = {
         left: -SIDE,
         right: SIDE,
-        bottom: -1 + (2 * COVERED[layout].bottom) / height,
-        top: 1 - (2 * COVERED[layout].top) / height,
+        bottom: -1 + (2 * coveredBottom) / height,
+        top: 1 - (2 * COVERED_TOP[layout]) / height,
       };
       return { ...fitBoxes(shown.map(flat), { ...lens, free }), size };
     },
