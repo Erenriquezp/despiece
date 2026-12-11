@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { parseHeroCatalog } from '../src/domain/hero-catalog.js';
-import { boundsAt, boundsTable, clusterBounds, fitView } from '../src/domain/framing.js';
+import { boundsAt, boundsTable, clusterBounds, fitBoxes, fitView } from '../src/domain/framing.js';
 
 const catalog = async () =>
   parseHeroCatalog(JSON.parse(await readFile(new URL('./fixtures/hero-parts.sample.json', import.meta.url), 'utf8')));
@@ -61,4 +61,43 @@ test('an unknown system has empty bounds', async () => {
   const out = new Float32Array(6);
   clusterBounds(await catalog(), 'motor', 0, out);
   assert.ok(out[0] > out[3], 'min > max marks an empty box');
+});
+
+test('fitBoxes keeps every corner inside the inset, with one of them touching it', () => {
+  const direction = [0.95, 0.38, 1.25];
+  const boxes = [
+    [-0.1, -0.025, 0, 0.23, 0.17, 0.115],
+    [0.2, -0.028, 0.3, 0.4, 0.08, 0.5],
+    [-0.4, 0.2, -0.1, -0.2, 0.35, 0.05],
+  ];
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  for (const { aspect, inset } of [
+    { aspect: 1280 / 800, inset: [0.94, 0.8] },
+    { aspect: 390 / 844, inset: [0.95, 0.66] },
+  ]) {
+    const { position, target, distance } = fitBoxes(boxes, { fovDeg: 38, aspect, direction, inset });
+    const length = Math.hypot(...direction);
+    const d = direction.map(v => v / length);
+    near(
+      position,
+      target.map((v, i) => v + d[i] * distance),
+      1e-9,
+    );
+    const level = Math.hypot(d[2], d[0]);
+    const r = [d[2] / level, 0, -d[0] / level];
+    const u = [d[1] * r[2] - d[2] * r[1], d[2] * r[0] - d[0] * r[2], d[0] * r[1] - d[1] * r[0]];
+    const tan = Math.tan((38 * Math.PI) / 360);
+    let reach = 0;
+    for (const box of boxes)
+      for (let k = 0; k < 8; k++) {
+        const corner = [box[k & 1 ? 3 : 0], box[k & 2 ? 4 : 1], box[k & 4 ? 5 : 2]];
+        const q = corner.map((v, i) => v - position[i]);
+        const depth = -dot(q, d);
+        const x = Math.abs(dot(q, r)) / (depth * tan * aspect) / inset[0];
+        const y = Math.abs(dot(q, u)) / (depth * tan) / inset[1];
+        assert.ok(x <= 1 + 1e-9 && y <= 1 + 1e-9, `corner at ${x}, ${y}`);
+        reach = Math.max(reach, x, y);
+      }
+    assert.ok(reach > 0.99, `the closest corner reaches ${reach}`);
+  }
 });

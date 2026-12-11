@@ -77,3 +77,39 @@ export function fitView(bounds, { fovDeg, aspect, direction, margin = 1.12 }) {
   const position = target.map((v, axis) => v + (direction[axis] / length) * distance);
   return { target, position, distance };
 }
+
+/** @param {number[]} a @param {number[]} b */
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+
+/**
+ * Camera target and position that fit every box's corners inside `inset` (the fraction of the screen's
+ * width and height left free by the HUD). Tighter than `fitView` for wide or tall arrangements, whose
+ * bounding sphere is mostly air.
+ * @param {Box6[]} boxes
+ * @param {{ fovDeg: number, aspect: number, direction: number[], inset: [number, number] }} view
+ */
+export function fitBoxes(boxes, { fovDeg, aspect, direction, inset }) {
+  const length = Math.hypot(direction[0], direction[1], direction[2]);
+  const d = direction.map(v => v / length);
+  const level = Math.hypot(d[2], d[0]);
+  const right = [d[2] / level, 0, -d[0] / level];
+  const up = [d[1] * right[2] - d[2] * right[1], d[2] * right[0] - d[0] * right[2], d[0] * right[1] - d[1] * right[0]];
+  const corners = boxes.flatMap(box =>
+    Array.from({ length: 8 }, (_, k) => [box[k & 1 ? 3 : 0], box[k & 2 ? 4 : 1], box[k & 4 ? 5 : 2]]),
+  );
+  /** @param {number[]} axis */
+  const middle = axis => {
+    const values = corners.map(corner => dot(corner, axis));
+    return (Math.min(...values) + Math.max(...values)) / 2;
+  };
+  const centre = [middle(right), middle(up), middle(d)];
+  const target = [0, 1, 2].map(i => right[i] * centre[0] + up[i] * centre[1] + d[i] * centre[2]);
+  const tall = Math.tan((fovDeg * Math.PI) / 360) * inset[1];
+  const wide = Math.tan((fovDeg * Math.PI) / 360) * aspect * inset[0];
+  let distance = 0;
+  for (const corner of corners) {
+    const q = corner.map((v, i) => v - target[i]);
+    distance = Math.max(distance, dot(q, d) + Math.abs(dot(q, right)) / wide, dot(q, d) + Math.abs(dot(q, up)) / tall);
+  }
+  return { target, position: target.map((v, i) => v + d[i] * distance), distance };
+}
