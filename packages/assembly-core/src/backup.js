@@ -291,10 +291,20 @@ export function mergeBackup(local, imported) {
     matchesLegacySuspension(local, local.missions) &&
     matchesLegacySuspension(imported, incomingMissions)
   ) {
-    const elapsed = [local.missions, incomingMissions].map(
-      missions => missions[SUSPENSION.id].runs.guiado?.elapsedMs ?? 0,
-    );
-    merged.missions[SUSPENSION.id].runs.guiado = { ...union, elapsedMs: Math.max(union.elapsedMs, ...elapsed) };
+    // Each run placed its own spring: their attempts and hints add up; time is the longer one.
+    const runs = [local.missions, incomingMissions].map(missions => missions[SUSPENSION.id].runs.guiado);
+    /** @param {'attempts' | 'hints'} key */
+    const spent = key =>
+      Math.max(
+        union[key],
+        runs.reduce((total, run) => total + (run?.[key] ?? 0), 0),
+      );
+    merged.missions[SUSPENSION.id].runs.guiado = {
+      ...union,
+      attempts: spent('attempts'),
+      hints: spent('hints'),
+      elapsedMs: Math.max(union.elapsedMs, ...runs.map(run => run?.elapsedMs ?? 0)),
+    };
   }
   if (Object.values(merged.missions[WHEEL.id].runs).some(run => run.completed)) merged.montaje.completed = true;
   return merged;

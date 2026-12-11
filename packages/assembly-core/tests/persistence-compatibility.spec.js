@@ -181,6 +181,21 @@ test('the left spring played on in the shell still joins an imported right sprin
   });
 });
 
+test('joining the springs keeps the attempts and hints both runs spent', () => {
+  const storage = createMemoryStorage([['taller-moto:suspension:montaje:v1', '1']]);
+  // The left spring undone and placed again in the shell: same springs, two more attempts, a hint.
+  const migrated = loadRun(storage, SUSPENSION, 'guiado');
+  saveRun(storage, { ...migrated, attempts: migrated.attempts + 2, hints: 1 });
+  const imported = parseBackup(phase4aBackup);
+  const right = imported.missions.suspension.runs.guiado;
+  expect(applyBackup(storage, imported)).toBe(true);
+  expect(loadRun(storage, SUSPENSION, 'guiado')).toMatchObject({
+    done: ['resorte_izquierdo', 'resorte_derecho'],
+    attempts: migrated.attempts + 2 + (right?.attempts ?? 1),
+    hints: 1 + (right?.hints ?? 0),
+  });
+});
+
 test('a refused spring run write leaves the legacy mask alone, so a retry still joins both springs', () => {
   const storage = createMemoryStorage([['taller-moto:suspension:montaje:v1', '1']]);
   saveRun(storage, { ...loadRun(storage, SUSPENSION, 'guiado'), elapsedMs: 1000 });
