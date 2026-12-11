@@ -11,21 +11,22 @@ import { createLinkLoop, loopFraction } from './chain.js';
 import { button, element } from './dom.js';
 
 const LINK_URL = new URL('../../../assets/runtime/eslabon.glb', import.meta.url).href;
-const WHEEL_CENTRE = { x: 0.0181, y: -0.0004 }; // rear wheel axle on the bench
-const AXIS = new Vector3(0, 0, 1);
+// Every rotor turns about the shafts' axis through its own origin (the bench pipeline centres each
+// part on its node). Turning about the bench's Z instead made the wheel wobble.
+const AXIS = new Vector3(driveGeometry.axis.x, driveGeometry.axis.y, driveGeometry.axis.z).normalize();
 const RPM = { min: 15, max: 120, step: 5, start: 45 };
 
 /** @param {{ stage: object, bench: object }} context */
 export function createDriveReward({ stage, bench }) {
   const rotors = [
-    ['pinon', driveGeometry.pinion, 'pinion'],
-    ['corona', driveGeometry.crown, 'crown'],
-    ['rueda_trasera', WHEEL_CENTRE, 'crown'],
-    ['rin_trasero', WHEEL_CENTRE, 'crown'],
+    ['pinon', 'pinion'],
+    ['corona', 'crown'],
+    ['rueda_trasera', 'crown'],
+    ['rin_trasero', 'crown'],
   ]
-    .map(([name, centre, gear]) => {
+    .map(([name, gear]) => {
       const object = bench.nodeObject(name);
-      return object && { object, gear, centre: new Vector3(centre.x, centre.y, 0), position: null, quaternion: null };
+      return object && { object, gear, quaternion: null };
     })
     .filter(Boolean);
   const chain = bench.nodeObject('cadena');
@@ -97,7 +98,6 @@ export function createDriveReward({ stage, bench }) {
     for (const rotor of rotors) {
       turnBy.setFromAxisAngle(AXIS, angles[rotor.gear]);
       rotor.object.quaternion.copy(rotor.quaternion).premultiply(turnBy);
-      rotor.object.position.copy(rotor.position).sub(rotor.centre).applyQuaternion(turnBy).add(rotor.centre);
     }
     const travelled = turn * driveGeometry.pinion.radius;
     for (let index = 0; index < count; index++) {
@@ -111,10 +111,7 @@ export function createDriveReward({ stage, bench }) {
   }
 
   function begin() {
-    for (const rotor of rotors) {
-      rotor.position = rotor.object.position.clone();
-      rotor.quaternion = rotor.object.quaternion.clone();
-    }
+    for (const rotor of rotors) rotor.quaternion = rotor.object.quaternion.clone();
     chain.parent.add(links.mesh);
     draw();
     links.show();
@@ -174,10 +171,7 @@ export function createDriveReward({ stage, bench }) {
     generation += 1;
     pause();
     if (active) {
-      for (const rotor of rotors) {
-        rotor.object.position.copy(rotor.position);
-        rotor.object.quaternion.copy(rotor.quaternion);
-      }
+      for (const rotor of rotors) rotor.object.quaternion.copy(rotor.quaternion);
       links.hide();
       links.mesh.removeFromParent();
       chain.visible = true;

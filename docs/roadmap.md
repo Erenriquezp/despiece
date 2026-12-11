@@ -44,6 +44,7 @@ npm run dev   # http://127.0.0.1:5173/  ·  /explorar/motor  ·  /taller  ·  /t
 
 **Known limits and polish**
 - Deferred from the Phase 4a review: a run open in one tab overwrites a backup imported or a run saved in another (the Phase 4b review found the same for transmission and suspension: the stale tab's next clock tick rewrites the run); the run clock is not flushed on completion, hide or reset (sub-second); entering from an exploded Explore collapses the bike before the dip; `/taller/` then «Taller» pushes a duplicate history entry; route lookups should use `Object.hasOwn` (`/taller/constructor`). (The `location.assign` bounce is gone with Phase 4b, and the hub now counts a completed v2 run when storage refused the completion mark.)
+- Showroom: the transmission's shafts are tilted about 9.7° from the bench's Z (owner saw the rear wheel wobble, fixed 2026-12-11). Any hero wheel or gear spin must turn about each part's measured symmetry axis, not a frame axis.
 - Deferred from the Phase 4b review: a Reto hint bought on a step is not remembered across a reload (v2 runs store the hint count, not whether the current step's guide is showing), so the player pays again to see it; this holds for all three missions, and a legacy transmission save migrated mid-hint behaves the same way.
 
 - WebGL2 does not report draw counts in three r181, so beat 4 keeps the HTML figures on that backend.
