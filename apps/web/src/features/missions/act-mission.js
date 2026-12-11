@@ -151,7 +151,7 @@ export async function mountMission(context, route, { signal }) {
 
   // Debug handle for tests and the console (read-only views of the act's state).
   const state = { phase: 'entering', busy: true, selected: null, ghostShown: false, lockedUntil: 0 };
-  /** @type {{ move: string, paths: any[], path: any, amount: number, pointerId: number } | null} */
+  /** @type {{ move: string, paths: any[], path: any, grip: number[], amount: number, pointerId: number } | null} */
   let drag = null;
   /** @type {import('./rewards.js').Reward | null} */
   let reward = null;
@@ -525,13 +525,16 @@ export async function mountMission(context, route, { signal }) {
     }
     state.selected = move.id;
     const paths = move.offers ? move.offers.map(offer => screenPath(move.id, offer)) : [screenPath(move.id)];
-    drag = { move: move.id, paths, path: paths[0], amount: 0, pointerId: event.pointerId };
+    // The part keeps the point it was taken by, so pressing off its centre does not move it.
+    const { start } = paths[0];
+    const grip = [event.clientX - start[0], event.clientY - start[1]];
+    drag = { move: move.id, paths, path: paths[0], grip, amount: 0, pointerId: event.pointerId };
     canvas.setPointerCapture(event.pointerId);
     controls.enabled = false;
     refresh();
   };
   function follow(event) {
-    const point = [event.clientX, event.clientY];
+    const point = [event.clientX - drag.grip[0], event.clientY - drag.grip[1]];
     drag.path = drag.paths[nearestPath(drag.paths, point)];
     drag.amount = projectOnPolyline(point, drag.path.points);
     subject.setPose(subject.pose(run.done, { move: drag.move, amount: drag.amount, offer: drag.path.offer }));

@@ -175,6 +175,8 @@ async function main() {
     navbar.setCurrent(formatRoute(next));
     return acts.show(next, {
       ...context,
+      // Read now: the outgoing act puts the hero back before the next one mounts.
+      explodeFrom: context.heroExplode?.() ?? 0,
       fromExplore: returningToStory && traversal,
       resetStoryScroll: returningToStory && !traversal,
     });

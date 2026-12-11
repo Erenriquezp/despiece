@@ -23,7 +23,7 @@ const HELD = 0.45;
  */
 export function createHeroSubject(context) {
   const { stage, hero, catalog, reducedMotion } = context;
-  const explodeFrom = context.heroExplode?.() ?? 0;
+  const { explodeFrom = 0 } = context;
   const blocks = blockParts(catalog);
   const blockOf = new Map();
   const boxes = new Map();

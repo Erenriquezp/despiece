@@ -45,7 +45,7 @@ function setup({ aspect = 1.6, reducedMotion = false, explode = 0 } = {}) {
     pickPart: () => hero.picked,
     tints: { set: (index, _r, _g, _b, amount) => (tints[index] = amount) },
   };
-  const subject = createHeroSubject({ stage, hero, catalog, reducedMotion, heroExplode: () => explode });
+  const subject = createHeroSubject({ stage, hero, catalog, reducedMotion, explodeFrom: explode });
   const offsetOf = index => [...texels.subarray(index * 4, index * 4 + 3)];
   const mountTints = block => BLOCKS[block].mounts.map(id => tints[indexOf(id)]);
   return { stage, hero, subject, tints, offsetOf, mountTints };

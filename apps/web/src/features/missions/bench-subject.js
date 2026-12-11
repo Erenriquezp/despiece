@@ -52,6 +52,8 @@ export async function createBenchSubject(
 ) {
   const { stage, hero, catalog, reducedMotion } = context;
   const { fit, lift } = BENCHES[def.id];
+  const { explodeFrom = 0 } = context;
+  hero.setExplode(explodeFrom); // as the last act showed it, until the bench has loaded
   let bench;
   try {
     // A newer navigation must not wait for a slow download; a late bench is released on arrival.
@@ -60,7 +62,6 @@ export async function createBenchSubject(
     veil.dispose();
     throw error;
   }
-  const explodeFrom = context.heroExplode?.() ?? 0;
   const moveOf = id => def.moves.find(move => move.id === id);
   const everyMove = def.moves.map(move => move.id);
 

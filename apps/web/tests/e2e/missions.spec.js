@@ -1,4 +1,7 @@
+import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
+import { blockParts } from '../../src/domain/final-assembly.js';
+import { parseHeroCatalog } from '../../src/domain/hero-catalog.js';
 
 // The mission act exposes a read-only debug handle (window.__mission) so tests can wait for the
 // hand-over and find where to drag; the controls themselves are exercised through the real UI.
@@ -1190,5 +1193,87 @@ test.describe('Ensamblaje final: around the mission', () => {
     await expect(page).toHaveURL(/\/explorar\/chasis$/);
     await expect.poll(async () => JSON.stringify(await state()) === JSON.stringify(fresh)).toBe(true);
     expect(errors).toEqual([]);
+  });
+});
+
+test.describe('Ensamblaje final: review fixes', () => {
+  const catalog = parseHeroCatalog(
+    JSON.parse(readFileSync(new URL('../../assets/runtime/hero-parts.json', import.meta.url), 'utf8')),
+  );
+  // The frame's parts explode in Explore and never move in a mission.
+  const frameParts = [...blockParts(catalog).get('chasis')];
+
+  test.describe('with motion', () => {
+    test.use({ reducedMotion: 'no-preference' });
+
+    for (const [system, mission] of [
+      ['chasis', 'ensamblaje'],
+      ['rueda-delantera', 'rueda'],
+    ])
+      test(`entering ${mission} from Explore gathers the exploded bike instead of cutting`, async ({ page }) => {
+        test.slow();
+        await page.setViewportSize({ width: 480, height: 400 });
+        await page.goto(`/explorar/${system}`);
+        await page.waitForFunction(() => document.getElementById('stage')?.classList.contains('ready'), null, {
+          timeout: 60_000,
+        });
+        await page.evaluate(parts => {
+          const spread = () => {
+            const { offsets } = window.__hero();
+            return parts.reduce((sum, i) => sum + Math.hypot(...offsets.slice(i * 4, i * 4 + 3)), 0);
+          };
+          // Software GL may draw one frame in the whole gather: slow the clock the animation reads.
+          const now = performance.now.bind(performance);
+          const from = now();
+          performance.now = () => from + (now() - from) / 8;
+          window.__exploded = spread();
+          window.__gather = [];
+          const sample = () => {
+            if (window.__mission) window.__gather.push(spread() / window.__exploded);
+            if (window.__mission?.phase !== 'playing') requestAnimationFrame(sample);
+          };
+          sample();
+        }, frameParts);
+        expect(await page.evaluate(() => window.__exploded)).toBeGreaterThan(0.1);
+        await page.getByRole('link', { name: 'Entrar al taller' }).click();
+        await ready(page);
+        const gather = await page.evaluate(() => window.__gather);
+        expect(gather.filter(share => share > 0.05 && share < 0.95).length).toBeGreaterThan(0);
+        expect(gather.at(-1)).toBeLessThan(0.001);
+        // It only ever closes: no jump back to the exploded pose.
+        for (let i = 1; i < gather.length; i++) expect(gather[i]).toBeLessThanOrEqual(gather[i - 1] + 1e-6);
+      });
+  });
+
+  test('a tap off the centre of a block selects it, and a drag from there keeps the grip', async ({ page }) => {
+    test.slow();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/taller/ensamblaje');
+    await ready(page);
+    await idle(page);
+    await page.waitForTimeout(500);
+    // The point of the block nearest to where it has to go.
+    const { grip, points } = await page.evaluate(() => {
+      const { points, start, end } = window.__mission.partOnScreen('trasera');
+      let grip = null;
+      for (let x = start[0] - 90; x < start[0] + 90; x += 4)
+        for (let y = start[1] - 90; y < start[1] + 90; y += 4) {
+          const distance = Math.hypot(x - end[0], y - end[1]);
+          if ((!grip || distance < grip.distance) && window.__mission.nodeUnder([x, y]) === 'trasera')
+            grip = { at: [x, y], distance };
+        }
+      return { grip: grip.at, points: points.map(({ point }) => point) };
+    });
+    await page.mouse.click(grip[0], grip[1]);
+    await idle(page);
+    expect(await run(page)).toMatchObject({ attempts: 0, done: [] });
+    await expect(page.locator('.mission-chip', { hasText: 'R. trasera' })).toHaveAttribute('aria-pressed', 'true');
+    await page.mouse.move(grip[0], grip[1]);
+    await page.mouse.down();
+    for (const [x, y] of points.slice(1))
+      await page.mouse.move(grip[0] + x - points[0][0], grip[1] + y - points[0][1], { steps: 3 });
+    await page.mouse.up();
+    await page.waitForFunction(() => window.__mission.run.done.length === 1);
+    expect(await run(page)).toMatchObject({ attempts: 1, done: ['trasera'] });
   });
 });
