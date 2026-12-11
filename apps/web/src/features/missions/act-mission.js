@@ -1,6 +1,7 @@
-// Act 3 — one mission on its bench in the shared stage (missions design §5). Driven by the mission
-// definition (assembly-core): the reducer decides, this act shows it, saves it and animates it.
-import { Box3, MeshBasicNodeMaterial, Raycaster, Vector2, Vector3 } from 'three/webgpu';
+// Act 3 — one mission in the shared stage (missions design §5). Driven by the mission definition
+// (assembly-core) and its subject (what moves on stage): the reducer decides, this act shows it,
+// saves it and animates it.
+import { Raycaster, Vector2 } from 'three/webgpu';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import {
   MISSIONS,
@@ -10,21 +11,15 @@ import {
   loadMode,
   loadRun,
   markCompleted,
-  missionPose,
   recordOf,
   reduceRun,
   saveMissionRecord,
   saveMode,
   saveRun,
 } from '@taller-moto/assembly-core';
-import { BENCHES } from '../../domain/bench-crosswalk.js';
-import { fitView } from '../../domain/framing.js';
-import { SYSTEM_CONTENT, SYSTEM_ORDER } from '../../domain/systems-content.js';
-import { createSystemTinter } from '../experience/system-tints.js';
-import { VIEW_DIRECTION } from '../experience/act-intro.js';
-import { loadBench } from './bench.js';
-import { nearestPath, projectOnPath, releaseOutcome } from './drag-placement.js';
-import { DIP_MS, abortable, animate, createVeil, enterBench, leaveBench } from './hand-over.js';
+import { createBenchSubject } from './bench-subject.js';
+import { nearestPath, projectOnPolyline, releaseOutcome } from './drag-placement.js';
+import { DIP_MS, animate } from './hand-over.js';
 import { createHud } from './hud.js';
 import { MISSION_PRESENTATIONS } from './presentations.js';
 import { createRunClock } from './run-clock.js';
@@ -35,7 +30,6 @@ const INPUT_LOCK_MS = 300; // after a placement, even an instant one: a double c
 const SPREAD_MS = 600;
 const GRAB_RADIUS = 48; // px around a part's centre that also grabs it (tyres and rims have holes)
 const TAP_SLOP = 8; // px a tap on a target may travel before it counts as an orbit instead
-const DIMMED = 0.75;
 const FLIGHT_HALF_LIFE = 0.25;
 const ARRIVED = 1e-3;
 const COMPLETION_SUFFIX = { rueda: '', transmision: ':transmision', suspension: ':suspension' };
@@ -85,13 +79,20 @@ function staticCard(section, presentation, def, { failed = false } = {}) {
   section.replaceChildren(card);
 }
 
+/** The pose `t` of the way from `a` to `b` (both cover the same names). */
+function mixPoses(a, b, t) {
+  return Object.fromEntries(
+    Object.entries(a).map(([name, from]) => [name, from.map((value, axis) => value + (b[name][axis] - value) * t)]),
+  );
+}
+
 /**
  * @param {object} context  see pages/experience.js
  * @param {{ act: 'mission', mission: string }} route
  * @param {{ signal: AbortSignal }} options
  */
 export async function mountMission(context, route, { signal }) {
-  const { stage, hero, catalog, navbar, reducedMotion, storage } = context;
+  const { stage, navbar, reducedMotion, storage } = context;
   const id = route.mission;
   const root = document.documentElement;
   const previousAct = root.dataset.act;
@@ -127,13 +128,10 @@ export async function mountMission(context, route, { signal }) {
   // Everything below changes the shared stage: dispose() puts it back (rollback contract, Task 8).
   const restoreHero = context.captureHeroAppearance?.();
   cleanups.push(() => restoreHero?.());
-  const explodeFrom = context.heroExplode?.() ?? 0;
-  let bench;
+  /** @type {import('./bench-subject.js').MissionSubject} */
+  let subject;
   try {
-    // A newer navigation must not wait for a slow download; a late bench is released on arrival.
-    bench = await abortable(loadBench(presentation.asset, { fit: BENCHES[id].fit, catalog }), signal, late =>
-      late.dispose(),
-    );
+    subject = await createBenchSubject(context, { def, presentation, signal });
   } catch (error) {
     if (signal.aborted) {
       dispose();
@@ -144,24 +142,7 @@ export async function mountMission(context, route, { signal }) {
     staticCard(section, presentation, def, { failed: true });
     return { dispose };
   }
-  cleanups.push(() => bench.dispose());
-
-  const lift = BENCHES[id].lift.map(partId => catalog.byId.get(partId).index);
-  const tinter = createSystemTinter(hero, catalog, SYSTEM_ORDER, SYSTEM_CONTENT);
-  for (const system of SYSTEM_ORDER) tinter.set(system, 'backdrop', presentation.lit.includes(system) ? 0 : DIMMED);
-  let removeBench = null;
-  const showBench = () => {
-    hero.setHidden(lift, true);
-    removeBench ??= stage.addContent(bench.root);
-  };
-  const hideBench = () => {
-    hero.setHidden(lift, false);
-    removeBench?.();
-    removeBench = null;
-  };
-  cleanups.push(hideBench);
-  const veil = createVeil();
-  cleanups.push(() => veil.dispose());
+  cleanups.push(() => subject.dispose());
 
   // Debug handle for tests and the console (read-only views of the act's state).
   const state = { phase: 'entering', busy: true, selected: null, ghostShown: false, lockedUntil: 0 };
@@ -199,12 +180,10 @@ export async function mountMission(context, route, { signal }) {
       return offers.map(offer => ({ offer, ...screenPath(moveId, offer) }));
     },
     partOnScreen: moveId => screenPath(moveId),
-    nodeOnScreen: name => project(bench.centreOf(name)),
+    nodeOnScreen: name => project(subject.centreOf(name)),
     ghostOnScreen: () => {
-      for (const copies of ghosts.values())
-        for (const { copy } of copies)
-          if (copy.visible) return project(new Box3().setFromObject(copy).getCenter(new Vector3()));
-      return null;
+      const centre = subject.targetCentre();
+      return centre && project(centre);
     },
   };
   window.__mission = debug;
@@ -244,16 +223,11 @@ export async function mountMission(context, route, { signal }) {
       return true;
     }),
   );
-  const frame = (box, margin) => {
-    const view = fitView([...box.min.toArray(), ...box.max.toArray()], {
-      fovDeg: stage.camera.fov,
-      aspect: stage.camera.aspect,
-      direction: VIEW_DIRECTION,
-      margin,
-    });
-    const size = box.getSize(new Vector3()).length();
-    controls.minDistance = size * 0.3;
-    controls.maxDistance = Math.max(size * 4, view.distance * 1.5);
+  /** Fly to the subject's view of a moment of the mission. */
+  const frame = moment => {
+    const view = subject.view(stage.camera, moment);
+    controls.minDistance = view.size * 0.3;
+    controls.maxDistance = Math.max(view.size * 4, view.distance * 1.5);
     const from = goal
       ? stage.rig.current()
       : { position: stage.camera.position.toArray(), target: controls.target.toArray() };
@@ -262,26 +236,14 @@ export async function mountMission(context, route, { signal }) {
     stage.rig.setView(view, { from, halfLife: reducedMotion ? 0 : FLIGHT_HALF_LIFE });
     stage.request();
   };
-  // Frame the bench with every part at its start, so the whole mission fits the screen.
-  const missionBounds = () => {
-    bench.setPose(missionPose(def, [], null));
-    const box = bench.bounds();
-    bench.setPose(missionPose(def, run.done, null));
-    return box;
-  };
-  cleanups.push(stage.onResize(() => state.phase === 'playing' && frame(missionBounds(), 1.08)));
+  cleanups.push(stage.onResize(() => state.phase === 'playing' && frame('play')));
 
-  // Hand-over in: the bike assembles, the rest dims, the dip swaps in the bench.
-  bench.setPose(
-    missionPose(
-      def,
-      def.moves.map(move => move.id),
-      null,
-    ),
-  );
-  const wheelBox = bench.bounds();
-  frame(wheelBox, 1.6);
-  await enterBench({ stage, hero, explodeFrom, reducedMotion, veil, showBench, signal });
+  // Hand-over in: the bike assembles, then its parts spread to where the run left them.
+  const everyMove = def.moves.map(move => move.id);
+  const assembledPose = subject.pose(everyMove);
+  subject.setPose(assembledPose);
+  frame('entry');
+  await subject.enter({ signal });
   if (signal.aborted) {
     dispose();
     return null;
@@ -290,19 +252,7 @@ export async function mountMission(context, route, { signal }) {
     stage,
     reducedMotion ? 0 : SPREAD_MS,
     t => {
-      const from = missionPose(
-        def,
-        def.moves.map(move => move.id),
-        null,
-      );
-      const to = missionPose(def, run.done, null);
-      const pose = {};
-      for (const name of bench.names) {
-        const a = from[name] ?? [0, 0, 0];
-        const b = to[name] ?? [0, 0, 0];
-        pose[name] = a.map((value, axis) => value + (b[axis] - value) * t);
-      }
-      bench.setPose(pose);
+      subject.setPose(mixPoses(assembledPose, subject.pose(run.done), t));
       stage.markShadowsDirty();
     },
     signal,
@@ -311,55 +261,10 @@ export async function mountMission(context, route, { signal }) {
     dispose();
     return null;
   }
-  frame(missionBounds(), 1.08);
-
-  // Ghost of the selected move at its target (Guiado, or Reto after a hint).
-  const ghostMaterial = new MeshBasicNodeMaterial({
-    color: '#2f7fc1',
-    transparent: true,
-    opacity: 0.28,
-    depthWrite: false,
-  });
-  const ghosts = new Map();
-  for (const move of def.moves) {
-    const copies = move.parts.map(name => {
-      const original = bench.nodeObject(name);
-      const copy = original.clone();
-      copy.traverse(object => {
-        if (object.isMesh) {
-          object.material = ghostMaterial;
-          object.castShadow = object.receiveShadow = false;
-        }
-      });
-      copy.position.copy(original.position); // replaced on show
-      copy.visible = false;
-      original.parent.add(copy);
-      return { copy, name };
-    });
-    ghosts.set(move.id, copies);
-  }
-  cleanups.push(() => {
-    for (const copies of ghosts.values()) for (const { copy } of copies) copy.removeFromParent();
-    ghostMaterial.dispose();
-  });
-  const assembledPose = missionPose(
-    def,
-    def.moves.map(move => move.id),
-    null,
-  );
-  // The ghost stands where the move lands on this step (the wheel's parts travel on together later).
-  function showGhost(moveId) {
-    const landing = moveId ? missionPose(def, run.done, { move: moveId, amount: 1 }) : {};
-    for (const [id2, copies] of ghosts)
-      for (const { copy, name } of copies) {
-        copy.visible = id2 === moveId;
-        if (copy.visible) copy.position.copy(bench.restOf(name)).add(new Vector3(...(landing[name] ?? [0, 0, 0])));
-      }
-    stage.request();
-  }
+  frame('play');
 
   // The reward (wheel spin, drive bench, compression bench) and the HUD that hosts its controls.
-  reward = createReward(presentation.reward, { stage, bench, reducedMotion });
+  reward = createReward(presentation.reward, { stage, bench: subject.bench, reducedMotion });
   cleanups.push(() => reward?.dispose());
   const hud = createHud(
     section,
@@ -386,7 +291,7 @@ export async function mountMission(context, route, { signal }) {
         hud.hideDone();
         reward?.stop();
         clock.start();
-        bench.setPose(missionPose(def, run.done, null));
+        subject.setPose(subject.pose(run.done));
         stage.markShadowsDirty();
         refresh();
       },
@@ -396,7 +301,7 @@ export async function mountMission(context, route, { signal }) {
         hud.hideDone();
         reward?.stop();
         clock.start();
-        bench.setPose(missionPose(def, run.done, null));
+        subject.setPose(subject.pose(run.done));
         stage.markShadowsDirty();
         refresh();
       },
@@ -411,7 +316,7 @@ export async function mountMission(context, route, { signal }) {
         state.ghostShown = false;
         hud.hideDone();
         reward?.stop();
-        bench.setPose(missionPose(def, run.done, null));
+        subject.setPose(subject.pose(run.done));
         stage.markShadowsDirty();
         if (!run.completed) clock.start();
         else hud.showDone(run);
@@ -446,8 +351,8 @@ export async function mountMission(context, route, { signal }) {
       busy: state.busy,
       showNext: run.mode === 'guiado' || state.ghostShown,
     });
-    const ghost = run.completed ? null : run.mode === 'guiado' || state.ghostShown ? currentMove() : null;
-    showGhost(ghost);
+    const target = run.completed ? null : run.mode === 'guiado' || state.ghostShown ? currentMove() : null;
+    subject.showTarget(target, run.done);
   }
 
   function dispatch(action) {
@@ -486,29 +391,13 @@ export async function mountMission(context, route, { signal }) {
   }
 
   const moveOf = moveId => def.moves.find(move => move.id === moveId);
-  /**
-   * The pose with a move `amount` of the way along its path. A move with several targets can travel
-   * to any of them (suspension: either leg); only its own target is accepted.
-   */
-  function poseAlong(moveId, amount, offer) {
-    const pose = missionPose(def, run.done, { move: moveId, amount });
-    const move = moveOf(moveId);
-    if (!offer || move.target === undefined || offer === move.target) return pose;
-    const shift = bench.restOf(offer).sub(bench.restOf(move.target)).multiplyScalar(amount);
-    for (const name of move.parts) {
-      const [x, y, z] = pose[name] ?? [0, 0, 0];
-      pose[name] = [x + shift.x, y + shift.y, z + shift.z];
-    }
-    return pose;
-  }
-
   /** Animate a move from `from` to `to` (0…1) along the path to `offer`, then resolve. */
   function animateMove(moveId, from, to, ms, offer) {
     return animate(
       stage,
       reducedMotion ? 0 : ms,
       t => {
-        bench.setPose(poseAlong(moveId, from + (to - from) * t, offer));
+        subject.setPose(subject.pose(run.done, { move: moveId, amount: from + (to - from) * t, offer }));
         stage.markShadowsDirty();
       },
       placing.signal,
@@ -529,7 +418,7 @@ export async function mountMission(context, route, { signal }) {
     if (fits && availableMoves(def, run).includes(moveId)) await animateMove(moveId, 0, 1, PLACE_MS);
     if (state.phase !== 'playing') return;
     const outcome = dispatch({ type: 'place', move: moveId, ...(target === undefined ? {} : { target }) });
-    bench.setPose(missionPose(def, run.done, null));
+    subject.setPose(subject.pose(run.done));
     stage.markShadowsDirty();
     state.busy = false;
     afterOutcome(outcome);
@@ -546,15 +435,13 @@ export async function mountMission(context, route, { signal }) {
   }
   function screenPath(moveId, offer) {
     if (!moveId) return null;
-    const move = moveOf(moveId);
-    const name = move.parts[0];
-    const startPose = poseAlong(moveId, 0, offer);
-    const endPose = poseAlong(moveId, 1, offer);
+    const points = subject.path(moveId, run.done, offer).map(({ at, point }) => ({ at, point: project(point) }));
     return {
       move: moveId,
-      offer: offer ?? move.target,
-      start: project(bench.centreOf(name, startPose[name] ?? [0, 0, 0])),
-      end: project(bench.centreOf(name, endPose[name] ?? [0, 0, 0])),
+      offer: offer ?? moveOf(moveId).target,
+      start: points[0].point,
+      end: points[points.length - 1].point,
+      points,
     };
   }
   function grab(event) {
@@ -564,8 +451,7 @@ export async function mountMission(context, route, { signal }) {
       -((event.clientY - rect.top) / rect.height) * 2 + 1,
     );
     raycaster.setFromCamera(pointer, stage.camera);
-    const hit = raycaster.intersectObjects(bench.meshes, false)[0];
-    const name = hit && bench.nodeOf(hit.object);
+    const name = subject.nodeAt(raycaster);
     // Tapping a target (a leg) with a part selected places that part there.
     const selected = currentMove();
     if (name && selected && moveOf(selected).offers?.includes(name)) return { target: name };
@@ -615,8 +501,8 @@ export async function mountMission(context, route, { signal }) {
   function follow(event) {
     const point = [event.clientX, event.clientY];
     drag.path = drag.paths[nearestPath(drag.paths, point)];
-    drag.amount = projectOnPath(point, drag.path.start, drag.path.end);
-    bench.setPose(poseAlong(drag.move, drag.amount, drag.path.offer));
+    drag.amount = projectOnPolyline(point, drag.path.points);
+    subject.setPose(subject.pose(run.done, { move: drag.move, amount: drag.amount, offer: drag.path.offer }));
     stage.markShadowsDirty();
   }
   const onMove = event => {
@@ -639,7 +525,7 @@ export async function mountMission(context, route, { signal }) {
     if (canvas.hasPointerCapture?.(drag.pointerId)) canvas.releasePointerCapture(drag.pointerId);
     drag = null;
     controls.enabled = !goal;
-    bench.setPose(missionPose(def, run.done, null));
+    subject.setPose(subject.pose(run.done));
   }
   // A cancelled pointer (a system gesture, lost capture) returns the part whatever its progress.
   const release = async (event, cancelled) => {
@@ -661,7 +547,7 @@ export async function mountMission(context, route, { signal }) {
       else await animateMove(move, amount, 0, PLACE_MS * amount, offer);
       if (state.phase !== 'playing') return;
       const outcome = dispatch({ type: 'place', move, ...target });
-      bench.setPose(missionPose(def, run.done, null));
+      subject.setPose(subject.pose(run.done));
       state.busy = false;
       controls.enabled = !goal;
       afterOutcome(outcome);
@@ -704,7 +590,7 @@ export async function mountMission(context, route, { signal }) {
 
   function stay() {
     placing = new AbortController();
-    bench.setPose(missionPose(def, run.done, null));
+    subject.setPose(subject.pose(run.done));
     stage.markShadowsDirty();
     state.phase = 'playing';
     state.busy = false;
@@ -731,23 +617,10 @@ export async function mountMission(context, route, { signal }) {
       cancelDrag();
       clock.stop();
       reward?.stop();
-      await animate(
-        stage,
-        reducedMotion ? 0 : 300,
-        t => {
-          const from = missionPose(def, run.done, null);
-          const pose = {};
-          for (const name of bench.names) {
-            const a = from[name] ?? [0, 0, 0];
-            const b = assembledPose[name] ?? [0, 0, 0];
-            pose[name] = a.map((value, axis) => value + (b[axis] - value) * t);
-          }
-          bench.setPose(pose);
-        },
-        leaving,
-      );
+      const from = subject.pose(run.done);
+      await animate(stage, reducedMotion ? 0 : 300, t => subject.setPose(mixPoses(from, assembledPose, t)), leaving);
       if (leaving.aborted) return stay();
-      const left = await leaveBench({ stage, reducedMotion, veil, hideBench, showBench, signal: leaving });
+      const left = await subject.leave({ signal: leaving });
       if (!left) stay();
     },
     dispose,
