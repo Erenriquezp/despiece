@@ -34,6 +34,7 @@ const PLACE_MS = 380;
 const INPUT_LOCK_MS = 300; // after a placement, even an instant one: a double click places once
 const SPREAD_MS = 600;
 const GRAB_RADIUS = 48; // px around a part's centre that also grabs it (tyres and rims have holes)
+const TAP_SLOP = 8; // px a tap on a target may travel before it counts as an orbit instead
 const DIMMED = 0.75;
 const FLIGHT_HALF_LIFE = 0.25;
 const ARRIVED = 1e-3;
@@ -168,6 +169,8 @@ export async function mountMission(context, route, { signal }) {
   let drag = null;
   /** @type {import('./rewards.js').Reward | null} */
   let reward = null;
+  // Aborted when the act starts leaving: a placement still animating is dropped, never saved.
+  let placing = new AbortController();
   // One guard for the HUD and the canvas: an animation, a drag in progress or the post-placement lock.
   const inputLocked = () => state.busy || drag !== null || performance.now() < state.lockedUntil;
   let run = loadRun(storage, def, loadMode(storage, id));
@@ -501,10 +504,15 @@ export async function mountMission(context, route, { signal }) {
 
   /** Animate a move from `from` to `to` (0…1) along the path to `offer`, then resolve. */
   function animateMove(moveId, from, to, ms, offer) {
-    return animate(stage, reducedMotion ? 0 : ms, t => {
-      bench.setPose(poseAlong(moveId, from + (to - from) * t, offer));
-      stage.markShadowsDirty();
-    });
+    return animate(
+      stage,
+      reducedMotion ? 0 : ms,
+      t => {
+        bench.setPose(poseAlong(moveId, from + (to - from) * t, offer));
+        stage.markShadowsDirty();
+      },
+      placing.signal,
+    );
   }
 
   async function placeWithButton(target) {
@@ -519,6 +527,7 @@ export async function mountMission(context, route, { signal }) {
     refresh();
     const fits = move.target === undefined || target === move.target;
     if (fits && availableMoves(def, run).includes(moveId)) await animateMove(moveId, 0, 1, PLACE_MS);
+    if (state.phase !== 'playing') return;
     const outcome = dispatch({ type: 'place', move: moveId, ...(target === undefined ? {} : { target }) });
     bench.setPose(missionPose(def, run.done, null));
     stage.markShadowsDirty();
@@ -576,16 +585,19 @@ export async function mountMission(context, route, { signal }) {
     }
     return move ? { move } : null;
   }
+  // A tap on a target places on release, so an orbit that starts on a leg (or a cancelled touch)
+  // never costs an attempt; the orbit controls still see the press.
+  let tap = null;
   const onDown = event => {
     if (inputLocked() || run.completed || state.phase !== 'playing' || event.button > 0) return;
     const grabbed = grab(event);
     if (!grabbed) return;
-    event.preventDefault();
-    event.stopImmediatePropagation();
     if (grabbed.target) {
-      placeWithButton(grabbed.target);
+      tap = { target: grabbed.target, pointerId: event.pointerId, x: event.clientX, y: event.clientY };
       return;
     }
+    event.preventDefault();
+    event.stopImmediatePropagation();
     const { move } = grabbed;
     if (!availableMoves(def, run).includes(move.id)) {
       // Reto: grabbing the wrong part is a wrong placement; Guiado just explains.
@@ -599,17 +611,41 @@ export async function mountMission(context, route, { signal }) {
     controls.enabled = false;
     refresh();
   };
-  const onMove = event => {
-    if (!drag || event.pointerId !== drag.pointerId) return;
+  function follow(event) {
     const point = [event.clientX, event.clientY];
     drag.path = drag.paths[nearestPath(drag.paths, point)];
     drag.amount = projectOnPath(point, drag.path.start, drag.path.end);
     bench.setPose(poseAlong(drag.move, drag.amount, drag.path.offer));
     stage.markShadowsDirty();
+  }
+  const onMove = event => {
+    if (tap?.pointerId === event.pointerId && Math.hypot(event.clientX - tap.x, event.clientY - tap.y) > TAP_SLOP)
+      tap = null;
+    if (!drag || event.pointerId !== drag.pointerId) return;
+    follow(event);
   };
+  function endTap(event, cancelled) {
+    if (tap?.pointerId !== event.pointerId) return;
+    const { target, x, y } = tap;
+    tap = null;
+    if (cancelled || state.phase !== 'playing' || Math.hypot(event.clientX - x, event.clientY - y) > TAP_SLOP) return;
+    placeWithButton(target);
+  }
+  /** Drop a drag in progress without placing anything (the act is leaving). */
+  function cancelDrag() {
+    tap = null;
+    if (!drag) return;
+    if (canvas.hasPointerCapture?.(drag.pointerId)) canvas.releasePointerCapture(drag.pointerId);
+    drag = null;
+    controls.enabled = !goal;
+    bench.setPose(missionPose(def, run.done, null));
+  }
   // A cancelled pointer (a system gesture, lost capture) returns the part whatever its progress.
   const release = async (event, cancelled) => {
+    endTap(event, cancelled);
     if (!drag || event.pointerId !== drag.pointerId) return;
+    // Score where the pointer was let go, not where the last move event left it.
+    if (!cancelled) follow(event);
     const { move, amount } = drag;
     const { offer } = drag.path;
     state.busy = true;
@@ -620,14 +656,17 @@ export async function mountMission(context, route, { signal }) {
       const fits = !target.target || target.target === moveOf(move).target;
       // The wrong target is refused and the part travels back from where it was let go.
       if (fits) await animateMove(move, amount, 1, PLACE_MS * (1 - amount), offer);
+      if (state.phase !== 'playing') return;
       const outcome = dispatch({ type: 'place', move, ...target });
       if (!fits) await animateMove(move, amount, 0, PLACE_MS * amount, offer);
+      if (state.phase !== 'playing') return;
       bench.setPose(missionPose(def, run.done, null));
       state.busy = false;
       controls.enabled = !goal;
       afterOutcome(outcome);
     } else {
       await animateMove(move, amount, 0, PLACE_MS * amount, offer);
+      if (state.phase !== 'playing') return;
       state.busy = false;
       controls.enabled = !goal;
       refresh();
@@ -641,8 +680,7 @@ export async function mountMission(context, route, { signal }) {
   canvas.addEventListener('pointerup', onUp);
   canvas.addEventListener('pointercancel', onCancel);
   cleanups.push(() => {
-    if (drag && canvas.hasPointerCapture?.(drag.pointerId)) canvas.releasePointerCapture(drag.pointerId);
-    drag = null;
+    cancelDrag();
     canvas.removeEventListener('pointerdown', onDown, { capture: true });
     canvas.removeEventListener('pointermove', onMove);
     canvas.removeEventListener('pointerup', onUp);
@@ -650,7 +688,21 @@ export async function mountMission(context, route, { signal }) {
   });
 
   // A cancelled exit (Forward during it): back to the run as it was.
+  // Reward and HUD controls do nothing while the act leaves (a cancelled exit restores them). The
+  // events are swallowed rather than the controls disabled, so leaving changes no DOM state.
+  const swallowWhileLeaving = event => {
+    if (state.phase !== 'leaving') return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  };
+  const swallowed = ['click', 'input', 'change'];
+  for (const type of swallowed) section.addEventListener(type, swallowWhileLeaving, { capture: true });
+  cleanups.push(() => {
+    for (const type of swallowed) section.removeEventListener(type, swallowWhileLeaving, { capture: true });
+  });
+
   function stay() {
+    placing = new AbortController();
     bench.setPose(missionPose(def, run.done, null));
     stage.markShadowsDirty();
     state.phase = 'playing';
@@ -670,6 +722,8 @@ export async function mountMission(context, route, { signal }) {
     async leave(_next, { signal: leaving }) {
       state.phase = 'leaving';
       state.busy = true;
+      placing.abort();
+      cancelDrag();
       clock.stop();
       reward?.stop();
       await animate(

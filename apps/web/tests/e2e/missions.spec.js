@@ -620,6 +620,64 @@ test.describe('Suspensión: the target is an explicit choice', () => {
     expect(state.attempts).toBe(1);
     const after = await page.evaluate(() => window.__mission.partOnScreen('resorte_izquierdo').start);
     expect(Math.hypot(after[0] - before[0], after[1] - before[1])).toBeLessThan(4);
+    await expect(page.locator('.mission-message')).toHaveText('Ese no es su sitio.');
+  });
+
+  test('a release is scored over the leg it is let go on, not the last move', async ({ page }) => {
+    await page.goto('/taller/suspension');
+    await ready(page);
+    await page.getByRole('button', { name: 'Reto' }).click();
+    await idle(page);
+    await page.locator('.mission-chip', { hasText: 'Resorte izq.' }).click();
+    await idle(page);
+    const paths = await page.evaluate(() => window.__mission.pathsOnScreen());
+    const own = paths.find(path => path.offer === 'pata_izquierda');
+    const other = paths.find(path => path.offer === 'pata_derecha');
+    // The last move ends over its own leg; the release happens over the other one.
+    await page.evaluate(
+      ([down, moved, up]) => {
+        const canvas = document.querySelector('#scene canvas');
+        const fire = (type, [clientX, clientY]) =>
+          canvas.dispatchEvent(
+            new PointerEvent(type, {
+              bubbles: true,
+              cancelable: true,
+              pointerId: 1,
+              pointerType: 'mouse',
+              isPrimary: true,
+              button: 0,
+              buttons: type === 'pointerup' ? 0 : 1,
+              clientX,
+              clientY,
+            }),
+          );
+        fire('pointerdown', down);
+        fire('pointermove', moved);
+        fire('pointerup', up);
+      },
+      [own.start, own.end, other.end],
+    );
+    await idle(page);
+    const state = await run(page);
+    expect(state.done).toEqual([]);
+    expect(state.attempts).toBe(1);
+    await expect(page.locator('.mission-message')).toHaveText('Ese no es su sitio.');
+  });
+
+  test('an orbit that starts on the other leg costs nothing in Reto', async ({ page }) => {
+    await page.goto('/taller/suspension');
+    await ready(page);
+    await page.getByRole('button', { name: 'Reto' }).click();
+    await idle(page);
+    await page.locator('.mission-chip', { hasText: 'Resorte izq.' }).click();
+    await idle(page);
+    const [x, y] = await page.evaluate(() => window.__mission.nodeOnScreen('pata_derecha'));
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    for (let i = 1; i <= 4; i++) await page.mouse.move(x + i * 15, y);
+    await page.mouse.up();
+    await idle(page);
+    expect(await run(page)).toMatchObject({ done: [], attempts: 0 });
   });
 
   test('each spring is completed by dragging it onto its leg', async ({ page }) => {
@@ -634,6 +692,53 @@ test.describe('Suspensión: the target is an explicit choice', () => {
     await page.waitForFunction(() => window.__mission.run.completed);
     expect((await run(page)).attempts).toBe(2);
     expect(errors).toEqual([]);
+  });
+
+  test.describe('with motion', () => {
+    test.use({ reducedMotion: 'no-preference' });
+
+    test('a drag released while the mission leaves places and saves nothing', async ({ page }) => {
+      test.slow();
+      const errors = collectErrors(page);
+      await page.goto('/taller/suspension');
+      await ready(page);
+      await idle(page);
+      const { start, end } = await page.evaluate(() => window.__mission.pathOnScreen());
+      // Synthetic pointer events: the release must land while the act is leaving.
+      const fire = (type, point) =>
+        page.evaluate(
+          ([type, [clientX, clientY]]) =>
+            document.querySelector('#scene canvas').dispatchEvent(
+              new PointerEvent(type, {
+                bubbles: true,
+                cancelable: true,
+                pointerId: 1,
+                pointerType: 'mouse',
+                isPrimary: true,
+                button: 0,
+                buttons: type === 'pointerup' ? 0 : 1,
+                clientX,
+                clientY,
+              }),
+            ),
+          [type, point],
+        );
+      await fire('pointerdown', start);
+      await fire('pointermove', end); // past the snap point
+      // Leave with the spring still held (as a Back gesture would), then let go during the exit.
+      await page.evaluate(() => document.querySelector('nav a[href="/taller"]').click());
+      await page.waitForFunction(() => window.__mission?.phase === 'leaving');
+      await fire('pointerup', end);
+      // Released at the end of its path, the spring would be placed and saved at once (no animation
+      // left to play), so a short wait is enough to see that nothing was. The test does not wait for
+      // the exit to finish: headless Chromium with software GL can stop servicing animation frames
+      // during it, which says nothing about the game.
+      await page.waitForTimeout(500);
+      expect(await page.evaluate(() => window.__mission?.run.done ?? [])).toEqual([]);
+      const saved = await page.evaluate(() => localStorage.getItem('taller-moto:mision:suspension:run:guiado:v2'));
+      expect(saved === null ? [] : JSON.parse(saved).done).toEqual([]);
+      expect(errors).toEqual([]);
+    });
   });
 
   test('tapping a leg with a spring selected places it there', async ({ page }) => {
@@ -734,7 +839,7 @@ test.describe('Transmisión: the drive bench', () => {
     await expect.poll(() => held !== null).toBe(true);
     await page.getByRole('button', { name: 'Deshacer' }).click();
     await held.continue();
-    await page.waitForTimeout(1500);
+    await page.waitForFunction(() => window.__mission.reward.loaded);
     expect(await reward(page)).toMatchObject({ running: false, links: false, chainVisible: true });
   });
 });
@@ -774,6 +879,7 @@ test.describe('Suspensión: the compression bench', () => {
     await finish(page);
     await page.getByRole('button', { name: 'Reproducir ciclo' }).click();
     await page.waitForFunction(() => window.__mission.reward.running);
+    await idle(page); // past the placement lock, so Reiniciar is not silently ignored
     await page.getByRole('button', { name: 'Reiniciar' }).click();
     expect(await reward(page)).toMatchObject({ running: false, amount: 0, held: [] });
     expect((await run(page)).done).toEqual([]);

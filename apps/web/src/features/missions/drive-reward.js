@@ -196,7 +196,7 @@ export function createDriveReward({ stage, bench }) {
       return unsubscribe !== null;
     },
     get debug() {
-      return { links: Boolean(links?.mesh.visible), chainVisible: chain.visible, turn };
+      return { links: Boolean(links?.mesh.visible), loaded: Boolean(links), chainVisible: chain.visible, turn };
     },
     stop,
     dispose() {
