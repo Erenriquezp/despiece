@@ -589,6 +589,7 @@ export async function mountMission(context, route, { signal }) {
   // never costs an attempt; the orbit controls still see the press.
   let tap = null;
   const onDown = event => {
+    if (tap && tap.pointerId !== event.pointerId) tap = null; // a second finger: a pinch, not a tap
     if (inputLocked() || run.completed || state.phase !== 'playing' || event.button > 0) return;
     const grabbed = grab(event);
     if (!grabbed) return;
@@ -654,12 +655,12 @@ export async function mountMission(context, route, { signal }) {
     if (!cancelled && releaseOutcome(amount) === 'snap') {
       const target = moveOf(move).target === undefined ? {} : { target: offer };
       const fits = !target.target || target.target === moveOf(move).target;
-      // The wrong target is refused and the part travels back from where it was let go.
+      // The wrong target is refused and the part travels back from where it was let go. The
+      // placement counts once the part arrives, so an exit during the flight costs nothing.
       if (fits) await animateMove(move, amount, 1, PLACE_MS * (1 - amount), offer);
+      else await animateMove(move, amount, 0, PLACE_MS * amount, offer);
       if (state.phase !== 'playing') return;
       const outcome = dispatch({ type: 'place', move, ...target });
-      if (!fits) await animateMove(move, amount, 0, PLACE_MS * amount, offer);
-      if (state.phase !== 'playing') return;
       bench.setPose(missionPose(def, run.done, null));
       state.busy = false;
       controls.enabled = !goal;
@@ -707,6 +708,10 @@ export async function mountMission(context, route, { signal }) {
     stage.markShadowsDirty();
     state.phase = 'playing';
     state.busy = false;
+    controls.enabled = !goal; // a drag or placement dropped by the exit never re-enabled orbit
+    // A slider can still move natively (keyboard) while its input events are swallowed: apply it.
+    for (const range of section.querySelectorAll('input[type="range"]'))
+      range.dispatchEvent(new Event('input', { bubbles: true }));
     if (run.completed) hud.showDone(run);
     else clock.start();
     refresh();

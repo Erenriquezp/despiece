@@ -680,6 +680,38 @@ test.describe('Suspensión: the target is an explicit choice', () => {
     expect(await run(page)).toMatchObject({ done: [], attempts: 0 });
   });
 
+  test('a pinch that starts on the other leg costs nothing in Reto', async ({ page }) => {
+    await page.goto('/taller/suspension');
+    await ready(page);
+    await page.getByRole('button', { name: 'Reto' }).click();
+    await idle(page);
+    await page.locator('.mission-chip', { hasText: 'Resorte izq.' }).click();
+    await idle(page);
+    const leg = await page.evaluate(() => window.__mission.nodeOnScreen('pata_derecha'));
+    // One finger rests on the wrong leg, a second joins to zoom, the first lifts without moving.
+    await page.evaluate(([x, y]) => {
+      const canvas = document.querySelector('#scene canvas');
+      const touch = (type, pointerId, clientX, clientY) =>
+        canvas.dispatchEvent(
+          new PointerEvent(type, {
+            bubbles: true,
+            cancelable: true,
+            pointerId,
+            pointerType: 'touch',
+            isPrimary: pointerId === 2,
+            clientX,
+            clientY,
+          }),
+        );
+      touch('pointerdown', 2, x, y);
+      touch('pointerdown', 3, x + 120, y + 120);
+      touch('pointerup', 2, x, y);
+      touch('pointerup', 3, x + 120, y + 120);
+    }, leg);
+    await idle(page);
+    expect(await run(page)).toMatchObject({ done: [], attempts: 0 });
+  });
+
   test('each spring is completed by dragging it onto its leg', async ({ page }) => {
     test.slow();
     const errors = collectErrors(page);
@@ -704,10 +736,12 @@ test.describe('Suspensión: the target is an explicit choice', () => {
       await ready(page);
       await idle(page);
       const { start, end } = await page.evaluate(() => window.__mission.pathOnScreen());
-      // Synthetic pointer events: the release must land while the act is leaving.
+      // Synthetic pointer events; each reports the act's phase in the same task as its dispatch, so
+      // the release provably lands while the act is leaving.
       const fire = (type, point) =>
         page.evaluate(
-          ([type, [clientX, clientY]]) =>
+          ([type, [clientX, clientY]]) => {
+            const phase = window.__mission?.phase;
             document.querySelector('#scene canvas').dispatchEvent(
               new PointerEvent(type, {
                 bubbles: true,
@@ -720,7 +754,9 @@ test.describe('Suspensión: the target is an explicit choice', () => {
                 clientX,
                 clientY,
               }),
-            ),
+            );
+            return phase;
+          },
           [type, point],
         );
       await fire('pointerdown', start);
@@ -728,7 +764,7 @@ test.describe('Suspensión: the target is an explicit choice', () => {
       // Leave with the spring still held (as a Back gesture would), then let go during the exit.
       await page.evaluate(() => document.querySelector('nav a[href="/taller"]').click());
       await page.waitForFunction(() => window.__mission?.phase === 'leaving');
-      await fire('pointerup', end);
+      expect(await fire('pointerup', end)).toBe('leaving');
       // Released at the end of its path, the spring would be placed and saved at once (no animation
       // left to play), so a short wait is enough to see that nothing was. The test does not wait for
       // the exit to finish: headless Chromium with software GL can stop servicing animation frames
@@ -738,6 +774,12 @@ test.describe('Suspensión: the target is an explicit choice', () => {
       const saved = await page.evaluate(() => localStorage.getItem('taller-moto:mision:suspension:run:guiado:v2'));
       expect(saved === null ? [] : JSON.parse(saved).done).toEqual([]);
       expect(errors).toEqual([]);
+    });
+
+    // The exit above is left stalled with its WebGPU canvas; unload it so its software renderer
+    // does not hold up the next test's browser context. Unloading it can be slow; it never fails the test.
+    test.afterEach(async ({ page }) => {
+      await page.goto('about:blank', { timeout: 60_000 }).catch(() => {});
     });
   });
 
