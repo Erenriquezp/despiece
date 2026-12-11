@@ -46,14 +46,19 @@ export function createVeil() {
   };
 }
 
+/** Gather the exploded hero into the whole bike (a cut with reduced motion). */
+export async function assembleHero({ stage, hero, explodeFrom, reducedMotion, signal }) {
+  const ms = reducedMotion ? 0 : ASSEMBLE_MS * Math.min(1, explodeFrom * 1.5);
+  await animate(stage, ms, t => hero.setExplode(explodeFrom * (1 - t)), signal);
+  stage.markShadowsDirty();
+}
+
 /**
  * @param {{ stage: object, hero: object, explodeFrom: number, reducedMotion: boolean, veil: object,
  *   showBench: () => void, hideBench: () => void, signal: AbortSignal }} options
  */
 export async function enterBench({ stage, hero, explodeFrom, reducedMotion, veil, showBench, signal }) {
-  const assemble = reducedMotion ? 0 : ASSEMBLE_MS * Math.min(1, explodeFrom * 1.5);
-  await animate(stage, assemble, t => hero.setExplode(explodeFrom * (1 - t)), signal);
-  stage.markShadowsDirty();
+  await assembleHero({ stage, hero, explodeFrom, reducedMotion, signal });
   if (signal.aborted) return;
   await veil.dip(stage, reducedMotion ? 0 : DIP_MS, showBench, signal);
 }

@@ -18,6 +18,7 @@ import { abortable, createVeil, enterBench, leaveBench } from './hand-over.js';
  * @typedef {{
  *   names: string[],
  *   bench: object | null,
+ *   solid: boolean,
  *   pose(done: string[], active?: ActiveMove | null): Record<string, number[]>,
  *   setPose(pose: Record<string, number[]>): void,
  *   centreOf(name: string, offset?: number[]): Vector3,
@@ -127,6 +128,7 @@ export async function createBenchSubject(
   return {
     names: bench.names,
     bench,
+    solid: false, // rims and tyres are rings: a hit behind them still grabs the part near the pointer
     pose,
     setPose,
     centreOf: (name, offset) => bench.centreOf(name, offset),
