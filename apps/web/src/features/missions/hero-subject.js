@@ -9,8 +9,9 @@ import { VIEW_DIRECTION } from '../experience/act-intro.js';
 import { assembleHero } from './hand-over.js';
 import { createPathDots } from './path-dots.js';
 
-/** Fraction of the screen the arrangement may fill: the HUD covers the rest. */
-const INSET = { wide: [0.94, 0.8], tall: [0.95, 0.66] };
+/** What the HUD covers, in CSS pixels: the title and, on a phone, the tools over the parts sheet. */
+const COVERED = { wide: { top: 72, bottom: 92 }, tall: { top: 172, bottom: 236 } };
+const SIDE = 0.95;
 const MARGIN = { entry: 1.6, finished: 1.3 };
 const PULSE_SECONDS = 0.9;
 const PULSES = 3; // then the tint holds, so a waiting mission stops rendering
@@ -113,7 +114,14 @@ export function createHeroSubject(context) {
         .reduce((sum, box) => sum.union(box), new Box3())
         .getSize(new Vector3())
         .length();
-      return { ...fitBoxes(shown.map(flat), { ...lens, inset: INSET[layout] }), size };
+      const height = stage.renderer.domElement.clientHeight;
+      const free = {
+        left: -SIDE,
+        right: SIDE,
+        bottom: -1 + (2 * COVERED[layout].bottom) / height,
+        top: 1 - (2 * COVERED[layout].top) / height,
+      };
+      return { ...fitBoxes(shown.map(flat), { ...lens, free }), size };
     },
     showTarget(move) {
       if (move === target) return;

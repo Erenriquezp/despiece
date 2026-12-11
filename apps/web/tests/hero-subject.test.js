@@ -18,6 +18,7 @@ function setup({ aspect = 1.6, reducedMotion = false, explode = 0 } = {}) {
   const tints = new Float32Array(catalog.byIndex.length).fill(0.5); // left over from another act
   const stage = {
     camera: new PerspectiveCamera(38, aspect, 0.01, 20),
+    renderer: { domElement: { clientHeight: 800 } },
     content: 0,
     shadows: 0,
     callbacks,

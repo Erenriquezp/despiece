@@ -63,7 +63,7 @@ test('an unknown system has empty bounds', async () => {
   assert.ok(out[0] > out[3], 'min > max marks an empty box');
 });
 
-test('fitBoxes keeps every corner inside the inset, with one of them touching it', () => {
+test('fitBoxes keeps every corner inside the free part of the screen, with some touching it', () => {
   const direction = [0.95, 0.38, 1.25];
   const boxes = [
     [-0.1, -0.025, 0, 0.23, 0.17, 0.115],
@@ -71,11 +71,12 @@ test('fitBoxes keeps every corner inside the inset, with one of them touching it
     [-0.4, 0.2, -0.1, -0.2, 0.35, 0.05],
   ];
   const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-  for (const { aspect, inset } of [
-    { aspect: 1280 / 800, inset: [0.94, 0.8] },
-    { aspect: 390 / 844, inset: [0.95, 0.66] },
+  for (const { aspect, free } of [
+    { aspect: 1280 / 800, free: { left: -0.94, right: 0.94, bottom: -0.75, top: 0.8 } },
+    { aspect: 390 / 844, free: { left: -0.95, right: 0.95, bottom: -0.44, top: 0.6 } },
+    { aspect: 1, free: { left: -0.2, right: 0.9, bottom: -0.9, top: 0.9 } },
   ]) {
-    const { position, target, distance } = fitBoxes(boxes, { fovDeg: 38, aspect, direction, inset });
+    const { position, target, distance } = fitBoxes(boxes, { fovDeg: 38, aspect, direction, free });
     const length = Math.hypot(...direction);
     const d = direction.map(v => v / length);
     near(
@@ -87,17 +88,22 @@ test('fitBoxes keeps every corner inside the inset, with one of them touching it
     const r = [d[2] / level, 0, -d[0] / level];
     const u = [d[1] * r[2] - d[2] * r[1], d[2] * r[0] - d[0] * r[2], d[0] * r[1] - d[1] * r[0]];
     const tan = Math.tan((38 * Math.PI) / 360);
-    let reach = 0;
+    const gap = { left: Infinity, right: Infinity, bottom: Infinity, top: Infinity };
     for (const box of boxes)
       for (let k = 0; k < 8; k++) {
         const corner = [box[k & 1 ? 3 : 0], box[k & 2 ? 4 : 1], box[k & 4 ? 5 : 2]];
         const q = corner.map((v, i) => v - position[i]);
         const depth = -dot(q, d);
-        const x = Math.abs(dot(q, r)) / (depth * tan * aspect) / inset[0];
-        const y = Math.abs(dot(q, u)) / (depth * tan) / inset[1];
-        assert.ok(x <= 1 + 1e-9 && y <= 1 + 1e-9, `corner at ${x}, ${y}`);
-        reach = Math.max(reach, x, y);
+        const x = dot(q, r) / (depth * tan * aspect);
+        const y = dot(q, u) / (depth * tan);
+        gap.left = Math.min(gap.left, x - free.left);
+        gap.right = Math.min(gap.right, free.right - x);
+        gap.bottom = Math.min(gap.bottom, y - free.bottom);
+        gap.top = Math.min(gap.top, free.top - y);
       }
-    assert.ok(reach > 0.99, `the closest corner reaches ${reach}`);
+    for (const [edge, value] of Object.entries(gap)) assert.ok(value >= -1e-9, `${aspect} ${edge}: ${value}`);
+    // As close as it can be: one pair of opposite edges is touched on both sides.
+    const slack = Math.min(gap.left + gap.right, gap.bottom + gap.top);
+    assert.ok(slack < 1e-9, `${aspect}: ${JSON.stringify(gap)}`);
   }
 });
