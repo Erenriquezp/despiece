@@ -15,7 +15,7 @@ import {
   SUSPENSION,
   TRANSMISSION,
   WHEEL,
-} from '@taller-moto/assembly-core';
+} from '@despiece/assembly-core';
 
 const wheelKey = 'taller-moto:rueda-delantera:progress:v1';
 const wheelRetoKey = 'taller-moto:mision:rueda:run:reto:v2';

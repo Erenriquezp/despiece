@@ -135,7 +135,7 @@ export function parseBackup(text) {
     throw new Error('El archivo no contiene un respaldo JSON válido.');
   }
   if (data?.format !== 'taller-moto' || (data.version !== 1 && data.version !== 2)) {
-    throw new Error('El archivo no es un respaldo compatible de Taller Moto.');
+    throw new Error('El archivo no es un respaldo compatible de Despiece.');
   }
   const result = /** @type {Backup} */ ({ format: data.format, version: 2 });
   for (const [id] of wheelLevels) {

@@ -45,7 +45,7 @@ test('every GLB decodes through the production loader, including Meshopt', async
 
 test('runtime derivatives match the manifest without requiring private sources', async () => {
   const manifest = JSON.parse(await readFile(new URL('assets/runtime/manifest.json', root), 'utf8'));
-  assert.equal(manifest.resources.length, 17);
+  assert.equal(manifest.resources.length, 16);
   const actual = (await readdir(new URL('assets/runtime/', root))).filter(name => name !== 'manifest.json').sort();
   assert.deepEqual(actual, manifest.resources.map(item => item.file.split('/').at(-1)).sort());
   for (const item of manifest.resources) {
@@ -63,6 +63,24 @@ test('runtime derivatives match the manifest without requiring private sources',
       assert.ok(!(json.images ?? []).some(image => image.uri));
     }
   }
+});
+
+test('published binaries carry no local paths, and images no text metadata', async () => {
+  const names = (await readdir(new URL('assets/runtime/', root))).filter(name => /\.(png|webp|glb)$/.test(name));
+  for (const name of names) {
+    const bytes = await readFile(new URL(`assets/runtime/${name}`, root));
+    // Renderers write the source file's full path, user name included, into the images they save.
+    assert.doesNotMatch(bytes.toString('latin1'), /[A-Z]:[\\/]+Users|\/(Users|home)\/\w/i, name);
+    if (name.endsWith('.png'))
+      for (let at = 8; at < bytes.length; at += 12 + bytes.readUInt32BE(at))
+        assert.doesNotMatch(bytes.toString('latin1', at + 4, at + 8), /^(tEXt|zTXt|iTXt|eXIf)$/, name);
+  }
+});
+
+test('mission files are named one by one, so the build ships nothing else', async () => {
+  // A template in new URL() makes Vite bundle the whole folder.
+  const source = await readFile(new URL('src/features/missions/presentations.js', root), 'utf8');
+  assert.doesNotMatch(source, /new URL\(`/);
 });
 
 test('application sources only reference files inside the app root', async () => {

@@ -50,6 +50,8 @@ test('static HTML gets piece and system counts from the catalog, before any Java
   const used = new Set(catalog.parts.map(part => part.system)).size; // a declared system with no parts does not count
   assert.equal(html, `<h1>Una moto de ${catalog.parts.length} piezas · ${used} sistemas</h1>`);
   assert.equal(used, 10);
+  // The visitor is the next piece, whatever the count is.
+  assert.equal(fillCatalogFacts('La {{siguiente}} eres tú.', catalog), `La ${catalog.parts.length + 1} eres tú.`);
 });
 
 test('an unknown placeholder fails loudly instead of shipping braces', () => {

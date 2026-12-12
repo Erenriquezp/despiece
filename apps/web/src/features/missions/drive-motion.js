@@ -3,7 +3,7 @@
 // Z, and the bench pipeline centres each part on its node: a rotor turns about the shafts' axis
 // through its own origin. Turning about Z instead made the rear wheel wobble.
 import { Quaternion, Vector3 } from 'three';
-import { driveGeometry } from '@taller-moto/assembly-core';
+import { driveGeometry } from '@despiece/assembly-core';
 
 const AXIS = new Vector3(driveGeometry.axis.x, driveGeometry.axis.y, driveGeometry.axis.z).normalize();
 const turnBy = new Quaternion();

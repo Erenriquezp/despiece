@@ -1,4 +1,4 @@
-import { snapThreshold } from '@taller-moto/assembly-core';
+import { snapThreshold } from '@despiece/assembly-core';
 
 export { snapThreshold as SNAP_THRESHOLD };
 

@@ -1,7 +1,7 @@
 // A mission played on its bench GLB (missions design §5): the bench stands in for the hero's own parts,
 // swapped under a short dip, and the target of a move shows as a ghost.
 import { Box3, MeshBasicNodeMaterial, Vector3 } from 'three/webgpu';
-import { missionPose } from '@taller-moto/assembly-core';
+import { missionPose } from '@despiece/assembly-core';
 import { BENCHES } from '../../domain/bench-crosswalk.js';
 import { fitView } from '../../domain/framing.js';
 import { SYSTEM_CONTENT, SYSTEM_ORDER } from '../../domain/systems-content.js';

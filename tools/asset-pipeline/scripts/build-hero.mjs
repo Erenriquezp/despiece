@@ -293,7 +293,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const start = performance.now();
   try {
     if (args.length > 1 || (args.length === 1 && args[0] !== '--accept-new-source')) {
-      throw new Error('Usage: npm run hero --workspace @taller-moto/asset-pipeline -- [--accept-new-source].');
+      throw new Error('Usage: npm run hero --workspace @despiece/asset-pipeline -- [--accept-new-source].');
     }
     const report = await buildHero({ acceptNewSource: args.includes('--accept-new-source') });
     console.log(

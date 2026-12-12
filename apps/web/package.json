@@ -1,5 +1,5 @@
 {
-  "name": "@taller-moto/web",
+  "name": "@despiece/web",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -12,7 +12,7 @@
     "test:node": "node --test"
   },
   "dependencies": {
-    "@taller-moto/assembly-core": "0.1.0",
+    "@despiece/assembly-core": "0.1.0",
     "three": "0.181.2"
   },
   "devDependencies": {

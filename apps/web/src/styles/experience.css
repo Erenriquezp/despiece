@@ -228,6 +228,9 @@ html:is([data-act='explore'], [data-act='mission']) .scene canvas {
   transform: scaleX(var(--bar, 1));
 }
 
+.beat .big + .cta {
+  margin-top: 18px;
+}
 .cta {
   display: flex;
   flex-wrap: wrap;

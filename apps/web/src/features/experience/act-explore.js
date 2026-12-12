@@ -88,7 +88,7 @@ export function mountExplore(context, route, { signal }) {
       mission.href = content.mission;
       // Shell routes switch acts in place (the hand-over); legacy pages load normally.
       if (content.mission.startsWith('/taller/')) mission.dataset.route = content.mission;
-      mission.textContent = 'Entrar al taller';
+      mission.textContent = 'Ir al banco';
       actions.append(mission);
     }
     const dismiss = document.createElement('button');

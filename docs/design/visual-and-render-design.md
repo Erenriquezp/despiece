@@ -6,7 +6,7 @@
 
 ## 1. Intent
 
-Taller Moto is a portfolio flagship that must read as the work of a full-stack engineer equally strong in creative and engineering work ([vision](../vision.md)). The first impression is visual: a reviewer decides in 15–30 s. The interface and the 3D model must therefore look *designed* — modern, elegant, calm — and the way they are produced must itself be a showcase of engineering (procedural materials, a reproducible asset pipeline, a modern GPU pipeline with graceful fallback).
+Despiece (then *Taller Moto*) is a portfolio flagship that must read as the work of a full-stack engineer equally strong in creative and engineering work ([vision](../vision.md)). The first impression is visual: a reviewer decides in 15–30 s. The interface and the 3D model must therefore look *designed* — modern, elegant, calm — and the way they are produced must itself be a showcase of engineering (procedural materials, a reproducible asset pipeline, a modern GPU pipeline with graceful fallback).
 
 ## 2. Decisions taken with the owner
 

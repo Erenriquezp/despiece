@@ -8,16 +8,16 @@ import {
   mergeBackup,
   missionSummary,
   parseBackup,
-} from '@taller-moto/assembly-core';
+} from '@despiece/assembly-core';
 import { formatDuration } from '../experience/format.js';
 
 const CARDS = [
   { id: 'rueda', name: 'Rueda delantera', system: 'rueda-delantera' },
   { id: 'transmision', name: 'Transmisión', system: 'transmision' },
   { id: 'suspension', name: 'Suspensión', system: 'suspension-delantera' },
-  { id: 'ensamblaje', name: 'Ensamblaje final', steps: 'bloques' }, // the whole bike
+  { id: 'ensamblaje', name: 'Cierre', steps: 'bloques' }, // the whole bike
 ];
-const SOON = [{ name: 'Showroom', meta: 'La moto terminada en la plataforma, «Arrancar» y modo foto.', wide: true }];
+const SOON = [{ name: 'Vitrina', meta: 'La moto terminada en la plataforma, «Arrancar» y modo foto.', wide: true }];
 
 const element = (tag, className, text) => {
   const node = document.createElement(tag);
@@ -48,7 +48,7 @@ export function mountWorkshop(context, _route, { signal }) {
   section.hidden = false;
 
   const pieces = system => catalog.parts.filter(part => !system || part.system === system).length;
-  const heading = element('h1', '', 'Taller');
+  const heading = element('h1', '', 'Banco');
   const lead = element('p', 'workshop-lead', 'Monta los conjuntos clave y termina la moto.');
   const grid = element('div', 'workshop-grid');
   const status = element('p', 'workshop-status');
@@ -113,7 +113,7 @@ export function mountWorkshop(context, _route, { signal }) {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = 'taller-moto-respaldo.json';
+    link.download = 'despiece-respaldo.json';
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
     status.textContent = 'Respaldo preparado para descargar.';
@@ -126,8 +126,7 @@ export function mountWorkshop(context, _route, { signal }) {
     imported = null;
     status.textContent = '';
     try {
-      if (file.size > backupMaxBytes)
-        throw new Error('El archivo es demasiado grande para un respaldo de Taller Moto.');
+      if (file.size > backupMaxBytes) throw new Error('El archivo es demasiado grande para un respaldo de Despiece.');
       imported = parseBackup(await file.text());
       const merged = mergeBackup(createBackup(storage), imported);
       const items = Object.values(MISSIONS).map(({ id, title, moves }) => {

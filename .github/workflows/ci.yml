@@ -69,7 +69,7 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       - name: Test the built preview
-        run: npm run test:e2e
+        run: npm run test:e2e:smoke # the full suite runs locally before merging a phase
 
       - name: Upload Playwright report on failure
         if: failure()

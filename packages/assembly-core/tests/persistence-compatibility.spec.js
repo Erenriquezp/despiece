@@ -20,7 +20,7 @@ import {
   TRANSMISSION,
   WHEEL,
   workshopState,
-} from '@taller-moto/assembly-core';
+} from '@despiece/assembly-core';
 
 const recentKey = 'taller-moto:ultimo-nivel:v1';
 const savedValues = [

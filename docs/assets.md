@@ -2,7 +2,7 @@
 
 ## What is in the repository
 
-`apps/web/assets/runtime/` holds every file the app loads: six GLB models, four images and the hero part catalog (`hero-parts.json`). `manifest.json` lists each one with byte size, SHA-256 and provenance. `npm test` fails if a file is added, removed or changed without updating the manifest, and decodes every GLB with the production loader (GLTFLoader + MeshoptDecoder).
+`apps/web/assets/runtime/` holds every file the app loads: the GLB models, the images and the hero part catalog (`hero-parts.json`). `manifest.json` lists each one with byte size, SHA-256 and provenance. `npm test` fails if a file is added, removed or changed without updating the manifest, and decodes every GLB with the production loader (GLTFLoader + MeshoptDecoder).
 
 | File | Purpose | Notes |
 | --- | --- | --- |
@@ -13,7 +13,7 @@
 | `transmision.glb` | Transmission mission | 6 named nodes |
 | `eslabon.glb` | Instanced chain link for the drive bench | 1 node, 32 instances at runtime |
 | `suspension.glb` | Suspension mission | 4 named nodes |
-| `*.png`, `moto_estudio.webp` | Workshop cards and fallback image | Rendered in Blender |
+| `*.png` | Each bench mission's static card, shown without 3D | Rendered in Blender; text metadata stripped, because it holds the source file's path |
 
 ## What is not
 
@@ -23,7 +23,7 @@ Authoring files (Rhino, Cinema 4D, Blender), the reference glTF and the kit manu
 
 1. Produce the new derivative from its source; never edit the original.
 2. Keep interactive node names stable — they are the contract with level definitions ([architecture](architecture.md#contracts-that-must-not-break)).
-3. Update `manifest.json` (bytes, SHA-256, provenance).
+3. Strip the image's text metadata (renderers write local paths into it), then update `manifest.json` (bytes, SHA-256, provenance).
 4. Run `npm test`, `npm run build`, and check every affected view in a browser.
 
 ## Rights

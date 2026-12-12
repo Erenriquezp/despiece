@@ -6,7 +6,7 @@ import viteConfig from '../../vite.config.js';
 for (const input of Object.values(viteConfig.build.rollupOptions.input)) {
   const entry = basename(input);
 
-  test(`${entry} loads without browser errors`, async ({ page }) => {
+  test(`${entry} loads without browser errors`, { tag: '@smoke' }, async ({ page }) => {
     const errors = [];
     page.on('console', message => {
       if (message.type() === 'error') {

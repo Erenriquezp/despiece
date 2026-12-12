@@ -9,37 +9,38 @@ From working prototype to portfolio flagship. Each phase ends with something dem
 | **1 — Engineering baseline** ✅ (CI e2e run pending) | Code a senior reviewer trusts | TypeScript (strict, incremental), ESLint + Prettier, Vitest, Playwright smoke per page, `packages/assembly-core` with storage port, save-format migrations, bundle split (Three.js in its own chunk) | Domain 100 % typed and unit-tested; e2e smoke green; lint gate in CI |
 | **2 — Hero asset pipeline** 🟡 spike measured on desktop, catalog curated, dark-part look chosen; phone measurement pending (deferred to the end by the owner) | The whole bike as movable, pickable parts | `tools/asset-pipeline/` (Blender + glTF-Transform), part catalog with systems, `hero.glb`, budget report in CI, spike on a mid-range phone | Budgets met (≤ 10 MB, ≤ 600 k tris, ≤ 60 draw calls); ADR 0005 accepted |
 | **3 — Experience shell** ✅ merged 2026-11-28 (owner approved the look); phone measurement pending | Acts 1–2 live: opening + explore | Single-renderer SPA shell, router, scroll-driven explode, system tinting and focus, loading choreography, quality tiers, old URLs redirected | First motion ≤ 2 s desktop; hero interactive ≤ 5 s on 4G phone; 60/30 fps |
-| **4 — Missions & showroom** 🟡 4a (framework + front wheel in the shell, workshop hub), 4b (transmission + suspension in the shell) and 4c (final assembly on the hero) merged | Acts 3–4 complete | Existing missions migrated into acts with a shared mission framework, new *Ensamblaje final* mission, showroom with turntable and "Arrancar", photo mode, audio + haptics, reduced-motion path | Every mission completable by mouse, touch and keyboard; a11y audit passed |
+| **4 — Missions & showroom** 🟡 4a (framework + front wheel in the shell, workshop hub), 4b (transmission + suspension in the shell) and 4c (final assembly on the hero) merged | Acts 3–4 complete | Existing missions migrated into acts with a shared mission framework, new final assembly mission («Cierre»), showroom with turntable and "Arrancar", photo mode, audio + haptics, reduced-motion path | Every mission completable by mouse, touch and keyboard; a11y audit passed |
 | **5 — Backend** | Full-stack proof | `apps/api` (Hono, Workers, D1): global records, share links, anonymous step analytics; shared Zod contracts; contract tests | API deployed; web degrades gracefully when offline; ADR 0006 accepted |
-| **6 — Case study & launch** | Act 5 and a polished public launch | "Cómo se hizo" page with live metrics, README media (GIF, screenshots), OG images, custom domain, Lighthouse ≥ 90 | Public URL shared in the portfolio |
+| **6 — Case study & launch** | Act 5 and a polished public launch | "Memoria técnica" page with live metrics, README media (GIF, screenshots), OG images, custom domain, Lighthouse ≥ 90 | Public URL shared in the portfolio |
 
 ## Next session — start here
 
-**State on 2026-12-11.** `main` holds Phases 0–3, **Phase 4c** (item 6), **Phase 4b** (item 5) and **Phase 4a** (a read-only Codex review of the whole branch was addressed: 10 fixes with tests, 7 minors deferred below) ([plan](plans/2026-11-28-missions-wheel-slice.md), [design](design/2026-11-28-missions-showroom-design.md)): the mission framework in `assembly-core` (run reducer, records v2, persistence v2 with legacy migration, backup v2), registered bench models, cancellable act hand-overs, and the **front-wheel mission played inside the shell** at `/taller/rueda` (hand-over from the hero, bottom-bar HUD, drag/button/keyboard placement, Guiado and Reto) plus the **workshop hub** at `/taller`. `rueda.html` and `taller.html` are retired with 301s. The repository still has **no Git remote**, so CI has never run.
+**State on 2026-12-11.** `main` holds Phases 0–3 and the missions of Phase 4 (4a, 4b and 4c). The product has its final name, **Despiece** ([ADR 0009](adr/0009-product-name-and-view-names.md)); before this date documents call it *Taller Moto*. The repository has been cleaned for publication and has **no Git remote** yet, so CI has never run.
 
 **Start the session**
 
 ```bash
 npm ci
 npm run lint && npm run format:check && npm run typecheck && npm test && npm run build
-PLAYWRIGHT_CHANNEL=msedge npm run test:e2e   # 130 cases, ~45 min (gameplay runs with reduced motion)
+PLAYWRIGHT_CHANNEL=msedge npm run test:e2e:smoke   # one journey per act, what CI runs
+PLAYWRIGHT_CHANNEL=msedge npm run test:e2e         # everything, over an hour on a software renderer
 npm run dev   # http://127.0.0.1:5173/  ·  /explorar/motor  ·  /taller  ·  /taller/rueda  ·  /taller/transmision  ·  /taller/suspension  ·  /?nogl  ·  /lookdev.html?model=hero
 ```
 
 **Next, in order**
 
-1. ✅ **Owner look review of Phase 3** (approved as is, 2026-11-28). Screenshots of the five beats, the phone layout, the system palette and the ten system sentences are on the private review page (`../private/.superpowers/brainstorm/391-1795831422/content/revision-fase3.html`, served by the brainstorming companion). Apply the owner's changes: copy lives in `apps/web/index.html` and `apps/web/src/domain/systems-content.js`, per-beat framing in `act-intro.js` (`BEAT_SHIFT`), beat timing in `domain/story.js`.
-2. ✅ **Posters (plan Task 11)** (2026-11-28): `npm run assets:poster` renders the shell's first frame in landscape and portrait (≈ 33 kB WebP each) through the production build; `index.html` serves them with `<picture>` and `object-fit: contain`, which scales like the live framing. Re-run it whenever the look, the framing or the hero changes.
+1. ✅ **Owner look review of Phase 3** (approved as is, 2026-11-28). Copy lives in `apps/web/index.html` and `apps/web/src/domain/systems-content.js`, per-beat framing in `act-intro.js` (`BEAT_SHIFT`), beat timing in `domain/story.js`.
+2. ✅ **Posters** (2026-11-28): `npm run assets:poster` renders the shell's first frame in landscape and portrait (≈ 33 kB WebP each) through the production build; `index.html` serves them with `<picture>` and `object-fit: contain`, which scales like the live framing. Re-run it whenever the look, the framing or the hero changes.
 3. ✅ **Merged `feat/experience-shell` into `main`** (2026-11-28). The full run surfaced one intermittent e2e failure: the shell remounts the act when the 3D arrives, which dropped keyboard focus in the Explore dock; fixed by restoring focus through `data-focus-key`, with a deterministic test.
 4. ✅ **Phase 4a** (2026-11-28): framework and the front wheel in the shell, workshop hub. Owner choices: hand-over gathers the parts in place with a 150 ms dip, HUD option B (bottom bar), hub option A (cards).
-5. ✅ **Phase 4b** (2026-12-11, [plan](plans/2026-11-28-missions-transmission-suspension.md)): transmission and suspension played in the shell with explicit leg choice, the drive bench (instanced chain links, TRAA checked on a real GPU) and the compression bench; v2 store and backups for both; legacy pages retired with 301s. Two read-only Codex reviews addressed. The owner approved the look after one fix: the drive rotors turned about the bench's Z while the shafts are tilted 9.7°, so the rear wheel wobbled. E2E: the exit-with-motion case unloads its page afterwards, because headless Chromium with software GL stalls its frames and held up the next test.
-6. ✅ **Phase 4c** (2026-12-11, [plan](plans/2026-12-11-final-assembly.md)): Ensamblaje final, seven blocks of the hero placed on the frame at `/taller/ensamblaje` (owner's layout B, blocks grouped by contact). Frame cost on the desktop reference with every block out and live shadows: 47.5 ms (explode at 50 % in the same session: 43 ms). An independent review was addressed, 162 e2e cases pass, and the owner approved the look.
-7. **Then:** the showroom (turntable, Arrancar, photo mode), and the audio, haptics and accessibility pass, each with its own plan.
+5. ✅ **Phase 4b** (2026-12-11): transmission and suspension played in the shell with explicit leg choice, the drive bench (instanced chain links, TRAA checked on a real GPU) and the compression bench; v2 store and backups for both; legacy pages retired with 301s. Two independent reviews addressed. The owner approved the look after one fix: the drive rotors turned about the bench's Z while the shafts are tilted 9.7°, so the rear wheel wobbled. E2E: the exit-with-motion case runs in a browser of its own (`missions-leaving.spec.js`), because headless Chromium with software GL stalls its frames and held up the next test.
+6. ✅ **Phase 4c** (2026-12-11): the final assembly, «Cierre»: seven blocks of the hero placed on the frame at `/taller/ensamblaje` (owner's layout B, blocks grouped by contact). Frame cost on the desktop reference with every block out and live shadows: 47.5 ms (explode at 50 % in the same session: 43 ms). An independent review was addressed, 162 e2e cases pass, and the owner approved the look.
+7. **Then:** the showroom, «Vitrina» (turntable, Arrancar, photo mode), and the audio, haptics and accessibility pass, each with its own plan.
 8. **At the end of the project (owner's call):** frame times in the owner's browser and on a mid-range phone (Medium p75 ≤ 33 ms while scrubbing, hero interactive ≤ 5 s on 4G), which also decides whether ADR 0005 moves to Accepted. The automation browser throttles rAF, so these numbers must come from the owner.
 
 **Waiting on the owner**
 
-- Publishing: create the GitHub remote and push so CI runs. History was rewritten on 2026-11-27 to the owner's GitHub noreply address (set in this repository's local Git config); the pre-rewrite history is a bundle in the private `archive/`.
+- Publishing: create the GitHub remote and push, so CI runs for the first time.
 
 **Known limits and polish**
 - Deferred from the Phase 4a review: a run open in one tab overwrites a backup imported or a run saved in another (the Phase 4b review found the same for transmission and suspension: the stale tab's next clock tick rewrites the run); the run clock is not flushed on completion, hide or reset (sub-second); `/taller/` then «Taller» pushes a duplicate history entry; route lookups should use `Object.hasOwn` (`/taller/constructor`). (The `location.assign` bounce is gone with Phase 4b, and the hub now counts a completed v2 run when storage refused the completion mark.)
@@ -47,16 +48,15 @@ npm run dev   # http://127.0.0.1:5173/  ·  /explorar/motor  ·  /taller  ·  /t
 - Deferred from the Phase 4b review: a Reto hint bought on a step is not remembered across a reload (v2 runs store the hint count, not whether the current step's guide is showing), so the player pays again to see it; this holds for all three missions, and a legacy transmission save migrated mid-hint behaves the same way.
 
 - Deferred from the Phase 4c review: a resize that keeps the layout leaves a drag in progress on its old screen path (benches included); rotating during an exit that is then cancelled keeps the old framing until the next move; culling bounds stay enlarged after the final assembly (slightly less culling).
+- TRAA rewrites the camera's aspect through `setViewOffset`, and with 0 × 0 targets on its first frame: the pipeline restores it after each frame (fixed 2026-12-11; the opening went black on WebGPU desktops). Software-rendered browser tests never use TRAA, so check changes to the stage on a real GPU too.
 - WebGL2 does not report draw counts in three r181, so beat 4 keeps the HTML figures on that backend.
 - Hover picking runs only when the pointer rests (about 40 ms per pick through the whole bike); a GPU id buffer would make it instant.
 - Palette: per-mesh corrections where the transfer disagrees with the old bike (rear fairing graphite instead of red, fewer blue connectors); mirrored left/right meshes that disagree are the cheapest systematic fix.
 - Self-hosted fonts (Schibsted Grotesk, Barlow Semi Condensed, SIL OFL) need a download the owner must approve; `system-ui` is used until then.
 
-**Working with Codex.** Give each brief the paths it must not touch. A scratch clone does not inherit this repository's local Git identity: before committing Codex's work in a clone, run `git config user.email 105371589+Erenriquezp@users.noreply.github.com` there (or cherry-pick into this repository with `--reset-author`). Codex's Windows sandbox cannot write to `.git`, so it works in a scratch clone (`git clone --no-hardlinks`, `--skip-git-repo-check`) and Claude reviews, verifies outside the sandbox and commits. Read-only Codex reviews of plans and branches have caught real bugs every time. Run at most two high-effort tasks at once: a usage limit hit mid-task leaves work half done.
-
 ## Record — hero rotation spike (2026-11-28)
 
-Phase 4a Task 5, throwaway branch `spike/hero-rotation`. On `lookdev.html?model=hero&spin` the front and rear wheels, the crown and the pinion turn through a per-part rotation texture, the static chain is hidden through the offset texel's `w`, and 32 instanced links run along the drive bench's link curve registered in hero space (similarity from the pinion and crown centres, scale 1.0003).
+Phase 4a, throwaway branch `spike/hero-rotation`. On `lookdev.html?model=hero&spin` the front and rear wheels, the crown and the pinion turn through a per-part rotation texture, the static chain is hidden through the offset texel's `w`, and 32 instanced links run along the drive bench's link curve registered in hero space (similarity from the pinion and crown centres, scale 1.0003).
 
 | Check | Result |
 | --- | --- |
@@ -71,7 +71,7 @@ Decision: the texture route is adopted for the showroom ([ADR 0005 amendment](ad
 
 - Owner decisions: native-scroll story (no scroll hijacking), own vanilla JS (no framework or animation library), cinematic centred composition mixing the best of three mock-ups, navbar hidden until needed, information only when needed, the five-beat storyboard.
 - Measured on the production build in the automation browser: first motion 154 ms (target ≤ 2 s). Hero-interactive cannot be measured there (throttled rAF).
-- Codex's read-only review found no blockers and six important issues (camera hand-over, teardown leaks, history stacking, 3D-dependent boot, reduced-motion counters, keyboard focus); all fixed with tests.
+- An independent review found no blockers and six important issues (camera hand-over, teardown leaks, history stacking, 3D-dependent boot, reduced-motion counters, keyboard focus); all fixed with tests.
 
 ## Record — hero spike (2026-11-27)
 

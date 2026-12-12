@@ -5,7 +5,7 @@ This document describes the system **as it is today** and **where it is going**.
 ## Repository layout
 
 ```
-taller-moto/
+despiece/
 ├── apps/
 │   └── web/                  # The experience (Vite + Three.js)
 │       ├── index.html        # The experience shell (lookdev.html is a dev-only tool)
@@ -20,7 +20,8 @@ taller-moto/
 │       └── tests/            # node:test suites for app integration, assets, dev server and architecture
 ├── packages/
 │   └── assembly-core/       # Strictly checked game rules, persistence formats and Vitest suites
-├── docs/                     # Vision, architecture, ADRs, roadmap, pipeline, testing, levels
+├── tools/asset-pipeline/     # Scripts that turn the CAD export into runtime models
+├── docs/                     # Vision, architecture, ADRs, roadmap, pipeline, testing
 └── .github/                  # CI workflow and PR template
 ```
 
@@ -28,8 +29,7 @@ Planned additions (see [roadmap](roadmap.md)):
 
 ```
 ├── apps/api/                 # Phase 5 — Hono on Cloudflare Workers + D1
-├── packages/content/         # Phase 2 — part catalog, systems, missions as validated JSON
-└── tools/asset-pipeline/     # Phase 2 — Blender (bpy) + glTF-Transform scripts, reproducible exports
+└── packages/content/         # Part catalog, systems and missions as validated JSON
 ```
 
 Authoring sources (Rhino, Cinema 4D, Blender files, the reference glTF, the kit manual) live in a private workspace next to the repository and only the asset pipeline reads them. The app imports its own files by path and workspace packages by name. Both Vite dev configs allow filesystem serving under `apps/web/` and `packages/`. Tests enforce the path boundary.
@@ -39,18 +39,18 @@ Authoring sources (Rhino, Cinema 4D, Blender files, the reference glTF, the kit 
 ```
 pages ──▶ features ──▶ engine ──▶ three
   │          │
-  └──────────┴──────▶ web domain and @taller-moto/assembly-core
+  └──────────┴──────▶ web domain and @despiece/assembly-core
 ```
 
 | Layer | Owns | May import | Must not |
 | --- | --- | --- | --- |
 | `pages/` | Page lifecycle, DOM wiring, composing features | everything below and the browser storage adapter | be imported by anyone |
-| `features/` | A capability with its own UI + scene logic (drive bench, diagnosis, quiz…) | `engine`, web domain, assembly core, `three` | import `pages` |
+| `features/` | A capability with its own UI + scene logic (story, explore, missions, drive bench…) | `engine`, web domain, assembly core, `three` | import `pages` |
 | `engine/` | Rendering infrastructure reusable by any feature | other engine modules and `three` | depend on application layers or assembly core |
 | `apps/web/src/domain/` | Bike viewer camera targets and navigation | other web domain modules | import `three` or use DOM globals |
 | `packages/assembly-core/` | Levels, rules, state transitions, validation and persistence formats | modules within the package | depend on browser globals, Three.js or app code |
 
-`apps/web/tests/architecture.test.js` enforces the layer rules. The Phase 1 extraction is complete. The web app imports `@taller-moto/assembly-core` by name, and the root typecheck checks its JavaScript in strict mode.
+`apps/web/tests/architecture.test.js` enforces the layer rules. The Phase 1 extraction is complete. The web app imports `@despiece/assembly-core` by name, and the root typecheck checks its JavaScript in strict mode.
 
 Persistence functions take a `StoragePort` as their first argument. The port exposes `getItem(key)` returning a string or `null`, and `setItem(key, value)` accepting strings. `apps/web/src/storage.js` selects the browser adapter and resolves `localStorage` on access, so the core can recover when storage is blocked. Tests and future server consumers can create isolated stores with `createMemoryStorage()`.
 
@@ -84,7 +84,7 @@ Persistence functions take a `StoragePort` as their first argument. The port exp
                 ┌──────────────────────── apps/web (SPA shell) ────────────────────────┐
  URL / scroll ─▶│ router (acts) ─▶ act controllers ─▶ features ─▶ engine (one renderer)│
                 │        │                    │                                       │
-                │        └──── state store ◀──┴── @taller-moto/assembly-core          │
+                │        └──── state store ◀──┴── @despiece/assembly-core          │
                 └───────────────┬──────────────────────────────────────────────────────┘
                                 │ fetch (optional, degrades gracefully)
                         ┌───────▼────────┐
