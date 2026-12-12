@@ -43,3 +43,26 @@ export function nearestPath(paths, point) {
   });
   return best;
 }
+
+/**
+ * How far along a path of several legs the pointer is: `at` of the point of the path closest to it.
+ * @param {[number, number]} point
+ * @param {{ at: number, point: [number, number] }[]} points
+ */
+export function projectOnPolyline(point, points) {
+  let best = points[0].at;
+  let bestDistance = Infinity;
+  for (let i = 1; i < points.length; i++) {
+    const from = points[i - 1];
+    const to = points[i];
+    const amount = projectOnPath(point, from.point, to.point);
+    const x = from.point[0] + (to.point[0] - from.point[0]) * amount;
+    const y = from.point[1] + (to.point[1] - from.point[1]) * amount;
+    const distance = Math.hypot(point[0] - x, point[1] - y);
+    if (distance < bestDistance) {
+      bestDistance = distance;
+      best = from.at + (to.at - from.at) * amount;
+    }
+  }
+  return best;
+}

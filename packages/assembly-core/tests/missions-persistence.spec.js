@@ -224,6 +224,7 @@ test('the mission summary infers legacy completion and retains explicit completi
     { id: 'rueda', completed: true, record: { version: 2, hints: 1, attempts: 7, timeMs: null, scoring: 1 } },
     { id: 'transmision', completed: true, record: null },
     { id: 'suspension', completed: true, record: null },
+    { id: 'ensamblaje', completed: false, record: null },
   ]);
   markCompleted(storage);
   saveRun(storage, createRun(WHEEL, 'guiado'));
@@ -236,5 +237,5 @@ test('the mission summary counts a completed v2 run when the completion mark was
     const run = createRun(definition, 'guiado');
     saveRun(storage, { ...run, done: definition.moves.map(move => move.id), completed: true });
   }
-  expect(missionSummary(storage).map(({ completed }) => completed)).toEqual([true, true, true]);
+  expect(missionSummary(storage).map(({ completed }) => completed)).toEqual([true, true, true, false]);
 });

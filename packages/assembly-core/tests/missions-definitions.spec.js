@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import {
   createRun,
+  FINAL_ASSEMBLY,
   missionPose,
   MISSIONS,
   partNames,
@@ -17,8 +18,13 @@ import {
 } from '@taller-moto/assembly-core';
 
 test('every definition validates', () => {
-  expect(MISSIONS).toEqual({ rueda: WHEEL, transmision: TRANSMISSION, suspension: SUSPENSION });
-  expect([...V2_MISSIONS]).toEqual(['rueda', 'transmision', 'suspension']);
+  expect(MISSIONS).toEqual({
+    rueda: WHEEL,
+    transmision: TRANSMISSION,
+    suspension: SUSPENSION,
+    ensamblaje: FINAL_ASSEMBLY,
+  });
+  expect([...V2_MISSIONS]).toEqual(['rueda', 'transmision', 'suspension', 'ensamblaje']);
   for (const def of Object.values(MISSIONS)) expect(validateMission(def)).toBe(def);
 
   const carried = ['rin', 'eje', 'separador_izquierdo', 'separador_derecho'];
@@ -99,4 +105,33 @@ test('the suspension pose keeps the legs fixed and moves each spring independent
     resorte_izquierdo: springs[0].offset.map(value => value * 0.1 * 0.5),
     resorte_derecho: [0, 0, 0],
   });
+});
+
+/** Place every move in order and return the last outcome with the run. */
+function play(def, order) {
+  let run = createRun(def, 'reto');
+  let outcome;
+  for (const move of order) ({ run, outcome } = reduceRun(def, run, { type: 'place', move }));
+  return { run, outcome };
+}
+
+test('the final assembly accepts any order its prerequisites allow', () => {
+  const orders = [
+    ['direccion', 'rueda', 'motor', 'trasera', 'transmision', 'escape', 'carroceria'],
+    ['motor', 'escape', 'trasera', 'transmision', 'direccion', 'rueda', 'carroceria'],
+  ];
+  expect(FINAL_ASSEMBLY.moves.map(({ id }) => id)).toEqual(orders[0]);
+  for (const order of orders) {
+    const { run, outcome } = play(FINAL_ASSEMBLY, order);
+    expect(outcome).toEqual({ accepted: true, completed: true });
+    expect(run.attempts).toBe(7);
+  }
+});
+
+test('the bodywork is refused until everything under it is placed', () => {
+  for (const missing of ['rueda', 'transmision', 'escape']) {
+    const under = ['direccion', 'rueda', 'motor', 'trasera', 'transmision', 'escape'].filter(id => id !== missing);
+    const { outcome } = play(FINAL_ASSEMBLY, [...under, 'carroceria']);
+    expect(outcome).toEqual({ accepted: false, reason: 'order' });
+  }
 });

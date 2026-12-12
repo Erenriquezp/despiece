@@ -1,11 +1,13 @@
-// How each mission is shown in the shell (missions design §5): its bench, the systems kept lit
-// during the hand-over, the HUD's labels, the reward and where «Siguiente misión» goes.
+// How each mission is shown in the shell (missions design §5–6): what moves on stage (a bench, with the
+// systems kept lit during the hand-over, or the hero itself), the HUD's labels, the reward and where
+// «Siguiente misión» goes.
 import { stages, transmissionSteps } from '@taller-moto/assembly-core';
 
 const runtime = file => new URL(`../../../assets/runtime/${file}`, import.meta.url).href;
 
 export const MISSION_PRESENTATIONS = Object.freeze({
   rueda: Object.freeze({
+    subject: 'bench',
     asset: runtime('bench-rueda.glb'),
     poster: runtime('rueda_delantera.png'),
     system: 'rueda-delantera',
@@ -24,6 +26,7 @@ export const MISSION_PRESENTATIONS = Object.freeze({
     next: '/taller/transmision',
   }),
   transmision: Object.freeze({
+    subject: 'bench',
     asset: runtime('bench-transmision.glb'),
     poster: runtime('transmision.png'),
     system: 'transmision',
@@ -35,6 +38,7 @@ export const MISSION_PRESENTATIONS = Object.freeze({
     next: '/taller/suspension',
   }),
   suspension: Object.freeze({
+    subject: 'bench',
     asset: runtime('bench-suspension.glb'),
     poster: runtime('suspension.png'),
     system: 'suspension-delantera',
@@ -49,6 +53,33 @@ export const MISSION_PRESENTATIONS = Object.freeze({
     targets: Object.freeze({
       pata_izquierda: 'Colocar en pata izquierda',
       pata_derecha: 'Colocar en pata derecha',
+    }),
+    next: '/taller/ensamblaje',
+  }),
+  ensamblaje: Object.freeze({
+    subject: 'hero',
+    poster: runtime('hero-poster-landscape.webp'),
+    posterAlt: 'La moto terminada',
+    loading: 'Cargando la moto…',
+    reward: null,
+    doneTitle: '¡Moto terminada!',
+    chips: Object.freeze({
+      direccion: 'Dirección',
+      rueda: 'R. delantera',
+      motor: 'Motor',
+      trasera: 'R. trasera',
+      transmision: 'Transmisión',
+      escape: 'Escape',
+      carroceria: 'Carrocería',
+    }),
+    details: Object.freeze({
+      direccion: 'La horquilla, el manillar y el frontal entran juntos por delante.',
+      rueda: 'Encaja entre las barras de la horquilla.',
+      motor: 'El bloque central entra por el lateral del bastidor.',
+      trasera: 'El basculante une la rueda trasera al chasis.',
+      transmision: 'La cadena enlaza el piñón del motor con la corona trasera.',
+      escape: 'El silenciador se fija atrás, junto al motor.',
+      carroceria: 'Depósito y carenados: la piel que cierra la moto.',
     }),
     next: '/taller',
   }),

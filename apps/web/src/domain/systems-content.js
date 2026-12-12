@@ -54,6 +54,7 @@ export const SYSTEM_CONTENT = Object.freeze({
     summary: 'Silenciador y salida del escape, en la parte trasera de la moto.',
   },
   chasis: {
+    mission: '/taller/ensamblaje',
     color: '#5E6670',
     summary: 'Las vigas del bastidor sostienen y unen todos los demás sistemas.',
   },

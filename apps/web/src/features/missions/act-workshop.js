@@ -15,11 +15,9 @@ const CARDS = [
   { id: 'rueda', name: 'Rueda delantera', system: 'rueda-delantera' },
   { id: 'transmision', name: 'Transmisión', system: 'transmision' },
   { id: 'suspension', name: 'Suspensión', system: 'suspension-delantera' },
+  { id: 'ensamblaje', name: 'Ensamblaje final', steps: 'bloques' }, // the whole bike
 ];
-const SOON = [
-  { name: 'Ensamblaje final', meta: '7 bloques sobre el chasis' },
-  { name: 'Showroom', meta: 'La moto terminada en la plataforma, «Arrancar» y modo foto.', wide: true },
-];
+const SOON = [{ name: 'Showroom', meta: 'La moto terminada en la plataforma, «Arrancar» y modo foto.', wide: true }];
 
 const element = (tag, className, text) => {
   const node = document.createElement(tag);
@@ -49,7 +47,7 @@ export function mountWorkshop(context, _route, { signal }) {
   const section = document.querySelector('.workshop');
   section.hidden = false;
 
-  const pieces = system => catalog.parts.filter(part => part.system === system).length;
+  const pieces = system => catalog.parts.filter(part => !system || part.system === system).length;
   const heading = element('h1', '', 'Taller');
   const lead = element('p', 'workshop-lead', 'Monta los conjuntos clave y termina la moto.');
   const grid = element('div', 'workshop-grid');
@@ -58,11 +56,11 @@ export function mountWorkshop(context, _route, { signal }) {
 
   function render() {
     const summary = new Map(missionSummary(storage).map(entry => [entry.id, entry]));
-    const cards = CARDS.map(({ id, name, system }, index) => {
+    const cards = CARDS.map(({ id, name, system, steps = 'pasos' }, index) => {
       const { completed, record } = summary.get(id) ?? { completed: false, record: null };
       const card = element('article', 'workshop-card glass');
       card.append(element('h2', '', name));
-      card.append(element('p', 'workshop-meta', `${pieces(system)} piezas · ${MISSIONS[id].moves.length} pasos`));
+      card.append(element('p', 'workshop-meta', `${pieces(system)} piezas · ${MISSIONS[id].moves.length} ${steps}`));
       const line = recordLine(record);
       if (line) card.append(element('p', 'workshop-meta', line));
       const foot = element('div', 'workshop-foot');

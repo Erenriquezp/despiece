@@ -39,5 +39,6 @@ test('every Explore mission link is a shell route', () => {
     'rueda-delantera': '/taller/rueda',
     'suspension-delantera': '/taller/suspension',
     transmision: '/taller/transmision',
+    chasis: '/taller/ensamblaje',
   });
 });

@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { validateMission } from '../src/missions/mission.js';
-import { availableMoves, createRun, reduceRun, validRun } from '../src/missions/run.js';
+import { availableMoves, createRun, missingRequirement, reduceRun, validRun } from '../src/missions/run.js';
 
 function move(id, requires = [], options = {}) {
   return { id, label: id, parts: [id], requires, ...options };
@@ -234,4 +234,28 @@ test('validRun rejects inconsistent metadata and non-finite elapsed time', () =>
   ]) {
     expect(validRun(chain, invalid)).toBe(false);
   }
+});
+
+test('missingRequirement names what can be placed now for the move that was refused', () => {
+  const tree = mission(
+    move('fork'),
+    move('wheel', ['fork']),
+    move('engine'),
+    move('rear'),
+    move('chain', ['engine', 'rear']),
+    move('body', ['wheel', 'chain']),
+  );
+  const fresh = createRun(tree, 'guiado');
+  expect(missingRequirement(tree, fresh, 'chain')).toBe('engine');
+  expect(missingRequirement(tree, fresh, 'body')).toBe('fork');
+  expect(missingRequirement(tree, fresh, 'engine')).toBeNull();
+  expect(missingRequirement(tree, { ...fresh, done: ['engine'] }, 'chain')).toBe('rear');
+  expect(missingRequirement(tree, { ...fresh, done: ['fork', 'wheel'] }, 'body')).toBe('engine');
+  expect(missingRequirement(tree, fresh, 'unknown')).toBeNull();
+});
+
+test('in a chain the missing requirement is the next move', () => {
+  const run = createRun(chain, 'guiado');
+  expect(missingRequirement(chain, run, 'c')).toBe(availableMoves(chain, run)[0]);
+  expect(missingRequirement(chain, { ...run, done: ['a'] }, 'c')).toBe('b');
 });

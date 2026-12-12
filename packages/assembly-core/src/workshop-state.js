@@ -88,6 +88,7 @@ export function missionSummary(storage) {
     // A completed run counts even when storage refused the record or the completion mark.
     const completed =
       Boolean(record) ||
+      isCompleted(storage, id === WHEEL.id ? '' : `:${id}`) ||
       entries.some(entry => entry.id === legacyId && entry.completed) ||
       modes.some(mode => readSavedRun(storage, MISSIONS[id], mode)?.completed);
     return { id, completed, record };

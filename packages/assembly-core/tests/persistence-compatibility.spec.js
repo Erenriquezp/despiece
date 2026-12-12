@@ -6,8 +6,11 @@ import {
   createBackup,
   createMemoryStorage,
   createRun,
+  FINAL_ASSEMBLY,
   loadRun,
+  markCompleted,
   mergeBackup,
+  missionSummary,
   parseBackup,
   rememberLevel,
   rememberMode,
@@ -49,6 +52,7 @@ const legacyBackup = readFileSync(new URL('./fixtures/backup-v1.json', import.me
 const backupV2 = readFileSync(new URL('./fixtures/backup-v2.json', import.meta.url), 'utf8')
   .replaceAll('\r\n', '\n')
   .trimEnd();
+const NO_FINAL_ASSEMBLY = { runs: {}, mode: 'guiado', record: null, completed: false };
 const phase4aBackup = readFileSync(new URL('./fixtures/backup-v2-phase-4a.json', import.meta.url), 'utf8');
 
 test('a v1 backup parses, keeps every legacy field and migrates the wheel into missions.rueda', () => {
@@ -110,8 +114,10 @@ test('a 4a-era v2 backup without transmision or suspension entries falls back to
   expect(storage.getItem('taller-moto:mision:suspension:run:guiado:v2')).not.toBeNull();
 });
 
-test('a v2 backup with all three missions round-trips byte for byte', () => {
-  const expected = JSON.stringify(JSON.parse(backupV2));
+test('a 4b-era v2 backup without the final assembly keeps every byte and gains an empty entry', () => {
+  const before = JSON.parse(backupV2);
+  before.missions.ensamblaje = NO_FINAL_ASSEMBLY;
+  const expected = JSON.stringify(before);
   const parsed = parseBackup(backupV2);
   expect(JSON.stringify(parsed)).toBe(expected);
   const storage = createMemoryStorage();
@@ -233,8 +239,9 @@ test('the merged backup with all three missions in both modes stays within backu
   const current = parseBackup(backupV2);
   const merged = mergeBackup(current, legacy);
   expect(merged.missions).toEqual(current.missions);
-  expect(Object.keys(merged.missions)).toEqual(['rueda', 'transmision', 'suspension']);
-  for (const { runs } of Object.values(merged.missions)) expect(Object.keys(runs)).toEqual(['guiado', 'reto']);
+  expect(Object.keys(merged.missions)).toEqual(['rueda', 'transmision', 'suspension', 'ensamblaje']);
+  for (const id of ['rueda', 'transmision', 'suspension'])
+    expect(Object.keys(merged.missions[id].runs)).toEqual(['guiado', 'reto']);
   expect(Buffer.byteLength(JSON.stringify(merged, null, 2))).toBeLessThanOrEqual(backupMaxBytes);
 });
 
@@ -269,4 +276,37 @@ test('older v1 backups default missing suspension and evaluation results', () =>
   const storage = createMemoryStorage();
   applyBackup(storage, parseBackup(JSON.stringify(backup)));
   expect(createBackup(storage)).toMatchObject({ suspension: { mounted: 0, completed: false }, evaluation: 0 });
+});
+
+test('a final assembly in progress round-trips through a backup', () => {
+  const storage = createMemoryStorage();
+  const run = { ...createRun(FINAL_ASSEMBLY, 'reto'), done: ['motor', 'escape'], attempts: 3, hints: 1 };
+  saveRun(storage, run);
+  const exported = parseBackup(JSON.stringify(createBackup(storage)));
+  const other = createMemoryStorage();
+  expect(applyBackup(other, exported)).toBe(true);
+  expect(loadRun(other, FINAL_ASSEMBLY, 'reto')).toEqual(run);
+});
+
+test('the final assembly’s done mark survives a reset and a backup round trip', () => {
+  const storage = createMemoryStorage();
+  markCompleted(storage, ':ensamblaje');
+  saveRun(storage, createRun(FINAL_ASSEMBLY, 'guiado')); // reset after finishing
+  const done = summary => summary.find(({ id }) => id === 'ensamblaje').completed;
+  expect(done(missionSummary(storage))).toBe(true);
+  const other = createMemoryStorage();
+  expect(applyBackup(other, parseBackup(JSON.stringify(createBackup(storage))))).toBe(true);
+  expect(done(missionSummary(other))).toBe(true);
+  // An older local store never clears an imported mark, nor the other way round.
+  const merged = mergeBackup(createBackup(createMemoryStorage()), createBackup(storage));
+  expect(merged.missions.ensamblaje.completed).toBe(true);
+  expect(mergeBackup(createBackup(storage), createBackup(createMemoryStorage())).missions.ensamblaje.completed).toBe(
+    true,
+  );
+});
+
+test('the parser rejects a final assembly done mark that is not a boolean', () => {
+  const invalid = JSON.parse(backupV2);
+  invalid.missions.ensamblaje = { ...NO_FINAL_ASSEMBLY, completed: 'yes' };
+  expect(() => parseBackup(JSON.stringify(invalid))).toThrow();
 });

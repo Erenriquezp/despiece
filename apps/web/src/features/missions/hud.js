@@ -83,6 +83,12 @@ export function createHud(section, def, presentation, handlers, reward = null) {
 
   section.replaceChildren(title, tools, bar, message, done);
 
+  // The bar wraps to as many rows as its chips need: the tools and the message sit on top of it.
+  const fitBar = () => section.style.setProperty('--bar-height', `${bar.offsetHeight}px`);
+  fitBar();
+  const barSize = new ResizeObserver(fitBar);
+  barSize.observe(bar);
+
   return {
     /** @param {{ run: object, selected: string | null, available: string[], busy: boolean, showNext: boolean }} state */
     render({ run, selected, available, busy, showNext }) {
@@ -111,6 +117,14 @@ export function createHud(section, def, presentation, handlers, reward = null) {
       }
       bar.setAttribute('aria-busy', String(busy));
     },
+    /** CSS pixels covered at the bottom of the screen: the done card, or the bar and, on a phone, the tools. */
+    coveredBottom() {
+      fitBar();
+      const tops = [done, bar, tools]
+        .map(node => node.getBoundingClientRect().top)
+        .filter(top => top > innerHeight / 2);
+      return innerHeight - Math.min(innerHeight, ...tops) + 8;
+    },
     say(text) {
       message.textContent = text;
     },
@@ -124,6 +138,8 @@ export function createHud(section, def, presentation, handlers, reward = null) {
       delete section.dataset.done;
     },
     dispose() {
+      barSize.disconnect();
+      section.style.removeProperty('--bar-height');
       delete section.dataset.done;
       section.replaceChildren();
     },

@@ -1,4 +1,7 @@
+import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
+import { blockParts } from '../../src/domain/final-assembly.js';
+import { parseHeroCatalog } from '../../src/domain/hero-catalog.js';
 
 // The mission act exposes a read-only debug handle (window.__mission) so tests can wait for the
 // hand-over and find where to drag; the controls themselves are exercised through the real UI.
@@ -248,7 +251,13 @@ test('the hub lists the missions with their state and opens the wheel without a 
   await expect(page.locator('.workshop h1')).toHaveText('Taller');
   await expect(page.locator('.workshop-card')).toHaveCount(5);
   await expect(page.locator('.workshop-card').first()).toContainText('8 piezas · 6 pasos');
-  await expect(page.locator('.workshop-card.soon')).toHaveCount(2);
+  await expect(page.locator('.workshop-card.soon')).toHaveCount(1);
+  await expect(page.locator('.workshop-card.soon')).toContainText('Showroom');
+  await expect(page.locator('.workshop-card', { hasText: 'Ensamblaje final' })).toContainText('353 piezas · 7 bloques');
+  await expect(page.getByRole('link', { name: 'Empezar: Ensamblaje final' })).toHaveAttribute(
+    'href',
+    '/taller/ensamblaje',
+  );
   await expect(page.getByRole('link', { name: 'Empezar: Transmisión' })).toHaveAttribute('href', '/taller/transmision');
   await page.evaluate(() => (window.__sameDocument = true));
   await page.getByRole('link', { name: 'Empezar: Rueda delantera' }).click();
@@ -377,7 +386,9 @@ test('the hub opens transmission and suspension without a reload, and Back retur
   expect(errors).toEqual([]);
 });
 
-test('«Siguiente misión» chains wheel → transmission → suspension → hub without a reload', async ({ page }) => {
+test('«Siguiente misión» chains wheel → transmission → suspension → final assembly without a reload', async ({
+  page,
+}) => {
   test.slow();
   const playing = id =>
     page.waitForFunction(id => window.__mission?.run.mission === id && window.__mission.phase === 'playing', id, {
@@ -400,7 +411,9 @@ test('«Siguiente misión» chains wheel → transmission → suspension → hub
   await idle(page);
   await page.getByRole('button', { name: 'Colocar en pata derecha' }).click();
   await page.waitForFunction(() => window.__mission.run.completed);
-  await page.locator('.mission-done').getByRole('link', { name: 'Volver al taller' }).click();
+  await page.getByRole('link', { name: 'Siguiente misión' }).click();
+  await playing('ensamblaje');
+  await page.locator('.navbar').getByRole('link', { name: 'Taller', exact: true }).click();
   await expect(page).toHaveURL(/\/taller$/);
   await expect(page.locator('.workshop-badge.done')).toHaveCount(3);
   expect(await page.evaluate(() => window.__sameDocument)).toBe(true);
@@ -925,5 +938,342 @@ test.describe('Suspensión: the compression bench', () => {
     await page.getByRole('button', { name: 'Reiniciar' }).click();
     expect(await reward(page)).toMatchObject({ running: false, amount: 0, held: [] });
     expect((await run(page)).done).toEqual([]);
+  });
+});
+
+test.describe('Ensamblaje final: blocks of the hero', () => {
+  const ORDER = ['direccion', 'rueda', 'motor', 'trasera', 'transmision', 'escape', 'carroceria'];
+  const chip = (page, text) => page.locator('.mission-chip', { hasText: text });
+  const open = async page => {
+    await page.goto('/taller/ensamblaje');
+    await ready(page);
+    await idle(page);
+  };
+
+  test('the final assembly is completed with the button', async ({ page }) => {
+    const errors = collectErrors(page);
+    await open(page);
+    await expect(page.locator('.mission-title')).toContainText('Ensamblaje final · 1 / 7');
+    for (let step = 0; step < 7; step++) {
+      await idle(page);
+      await place(page).click();
+    }
+    await page.waitForFunction(() => window.__mission.run.completed);
+    const finished = await run(page);
+    expect(finished.done).toEqual(ORDER);
+    expect(finished.attempts).toBe(7);
+    await expect(page.locator('.mission-done')).toContainText('¡Moto terminada!');
+    expect(errors).toEqual([]);
+  });
+
+  test('the final assembly is completed by dragging each block', async ({ page }) => {
+    test.slow();
+    const errors = collectErrors(page);
+    await open(page);
+    for (let step = 0; step < 7; step++) {
+      await idle(page);
+      const { points } = await page.evaluate(() => window.__mission.pathOnScreen());
+      await page.mouse.move(points[0].point[0], points[0].point[1]);
+      await page.mouse.down();
+      for (const { point } of points.slice(1)) await page.mouse.move(point[0], point[1]);
+      await page.mouse.up();
+      await page.waitForFunction(count => window.__mission.run.done.length === count, step + 1);
+    }
+    expect((await run(page)).done).toEqual(ORDER);
+    expect((await run(page)).attempts).toBe(7);
+    expect(errors).toEqual([]);
+  });
+
+  test('the final assembly is completed by keyboard only', async ({ page }) => {
+    await open(page);
+    await page.keyboard.press('Tab');
+    for (let step = 0; step < 7; step++) {
+      await idle(page);
+      await place(page).focus();
+      await page.keyboard.press('Enter');
+    }
+    await page.waitForFunction(() => window.__mission.run.completed);
+  });
+
+  test('a block tried too early names what that block is missing; Reto charges it and reveals nothing', async ({
+    page,
+  }) => {
+    await open(page);
+    await chip(page, 'Escape').click();
+    await place(page).click();
+    await expect(page.locator('.mission-message')).toHaveText('Todavía no: primero «Motor».');
+    expect((await run(page)).attempts).toBe(0);
+    await idle(page);
+    await page.getByRole('button', { name: 'Reto' }).click();
+    await idle(page);
+    await chip(page, 'Escape').click();
+    await place(page).click();
+    await expect(page.locator('.mission-message')).toHaveText('Esa pieza aún no va.');
+    expect(await run(page)).toMatchObject({ mode: 'reto', attempts: 1, done: [] });
+    expect(await page.evaluate(() => window.__mission.ghostOnScreen())).toBeNull();
+  });
+
+  test('a tap on the frame costs nothing and says nothing', async ({ page }) => {
+    await open(page);
+    await page.getByRole('button', { name: 'Reto' }).click();
+    await idle(page);
+    const spot = await page.evaluate(() => window.__mission.nodeOnScreen('chasis'));
+    // The frame is open in the middle: probe around it until the pick says «chasis».
+    const hit = await page.evaluate(([x, y]) => {
+      for (let r = 0; r < 70; r += 5)
+        for (let a = 0; a < 12; a++) {
+          const point = [x + r * Math.cos((a * Math.PI) / 6), y + r * Math.sin((a * Math.PI) / 6)];
+          if (window.__mission.nodeUnder(point) === 'chasis') return point;
+        }
+      return null;
+    }, spot);
+    expect(hit).not.toBeNull();
+    await page.mouse.click(hit[0], hit[1]);
+    expect(await run(page)).toMatchObject({ attempts: 0, done: [] });
+    await expect(page.locator('.mission-message')).toBeEmpty();
+  });
+
+  test('rotating the screen mid-drag drops the drag and keeps placed blocks', async ({ page }) => {
+    test.slow();
+    await open(page);
+    await place(page).click();
+    await idle(page);
+    const { width, height } = page.viewportSize();
+    const { points } = await page.evaluate(() => window.__mission.pathOnScreen());
+    await page.mouse.move(points[0].point[0], points[0].point[1]);
+    await page.mouse.down();
+    await page.mouse.move(points[1].point[0], points[1].point[1]);
+    expect(await page.evaluate(() => window.__mission.busy || window.__mission.dragging)).toBe(true);
+    await page.setViewportSize({ width: height, height: width });
+    await page.waitForFunction(() => window.__mission.dragging === false);
+    await page.mouse.up();
+    await idle(page);
+    expect(await run(page)).toMatchObject({ attempts: 1, done: ['direccion'] });
+    await place(page).click();
+    await page.waitForFunction(() => window.__mission.run.done.length === 2);
+  });
+
+  test('a reload mid-mission restores the placed blocks', async ({ page }) => {
+    await open(page);
+    for (const name of ['Motor', 'Escape']) {
+      await idle(page);
+      await chip(page, name).click();
+      await place(page).click();
+    }
+    await page.waitForFunction(() => window.__mission.run.done.length === 2);
+    await page.reload();
+    await ready(page);
+    expect((await run(page)).done).toEqual(['motor', 'escape']);
+    await expect(page.locator('.mission-title')).toContainText('3 / 7');
+  });
+});
+
+test.describe('Ensamblaje final: around the mission', () => {
+  const settled = page =>
+    page.waitForFunction(() => document.getElementById('stage')?.classList.contains('ready'), null, {
+      timeout: 60_000,
+    });
+
+  /** The named pieces of the HUD fit the screen and none covers another. */
+  const apart = async (page, width, mission, names) => {
+    const boxes = await page.evaluate(
+      names =>
+        names.map(name => {
+          const { left, right, top, bottom } = document.querySelector(name).getBoundingClientRect();
+          return { name, left, right, top, bottom };
+        }),
+      names,
+    );
+    for (const [i, a] of boxes.entries()) {
+      expect(a.left, `${mission} ${a.name}`).toBeGreaterThanOrEqual(0);
+      expect(a.right, `${mission} ${a.name}`).toBeLessThanOrEqual(width);
+      for (const b of boxes.slice(i + 1)) {
+        const clear = a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top;
+        expect(clear, `${mission}: ${a.name} over ${b.name}`).toBe(true);
+      }
+    }
+  };
+
+  test('without 3D the final assembly shows its card and the way back', async ({ page }) => {
+    await page.goto('/taller/ensamblaje?nogl');
+    const image = page.getByRole('img', { name: 'La moto terminada' });
+    await expect(image).toBeVisible();
+    await expect(image).toHaveAttribute('src', /hero-poster-landscape/);
+    await expect(page.locator('.mission-static').getByRole('link', { name: 'Volver al taller' })).toBeVisible();
+  });
+
+  for (const [width, height] of [
+    [390, 844],
+    [360, 740],
+    [768, 1024],
+  ])
+    test(`at ${width} px the tools, the message and the bar do not overlap`, async ({ page }) => {
+      test.slow();
+      await page.setViewportSize({ width, height });
+      for (const [mission, early] of [
+        ['ensamblaje', 'Escape'],
+        ['rueda', 'Seguro'],
+      ]) {
+        await page.goto(`/taller/${mission}`);
+        await ready(page);
+        await idle(page);
+        if (mission === 'ensamblaje') {
+          // Every pending block can be grabbed: its start is on the canvas, not under the HUD.
+          await page.waitForFunction(
+            () =>
+              ['direccion', 'rueda', 'motor', 'trasera', 'transmision', 'escape', 'carroceria'].every(id => {
+                const [x, y] = window.__mission.partOnScreen(id).start;
+                return document.elementFromPoint(x, y)?.tagName === 'CANVAS';
+              }),
+            null,
+            { timeout: 20_000 },
+          );
+        }
+        await expect(page.getByRole('button', { name: 'Pista' })).toBeHidden(); // Guiado already shows it
+        await apart(page, width, mission, ['.mission-title', '.mission-tools', '.mission-bar']);
+        await page.getByRole('button', { name: 'Reto' }).click();
+        await idle(page);
+        await expect(page.getByRole('button', { name: 'Pista' })).toBeVisible();
+        await page.locator('.mission-chip', { hasText: early }).click();
+        await place(page).click();
+        await expect(page.locator('.mission-message')).not.toBeEmpty();
+        await apart(page, width, mission, ['.mission-title', '.mission-tools', '.mission-message', '.mission-bar']);
+      }
+    });
+
+  test('finishing brings the whole bike closer and undoing shows the blocks again', async ({ page }) => {
+    test.slow();
+    await page.goto('/taller/ensamblaje');
+    await ready(page);
+    // Wheelbase on screen between the assembled places of both wheels.
+    const wheelbase = () =>
+      page.evaluate(() => {
+        const [a, b] = ['rueda', 'trasera'].map(id => window.__mission.nodeOnScreen(id));
+        return Math.hypot(a[0] - b[0], a[1] - b[1]);
+      });
+    for (let step = 0; step < 6; step++) {
+      await idle(page);
+      await place(page).click();
+    }
+    await idle(page);
+    const playing = await wheelbase();
+    await place(page).click();
+    await page.waitForFunction(() => window.__mission.run.completed);
+    await expect.poll(wheelbase).toBeGreaterThan(playing * 1.15);
+    await idle(page);
+    await page.getByRole('button', { name: 'Deshacer' }).click();
+    await expect.poll(async () => Math.abs((await wheelbase()) - playing)).toBeLessThan(2);
+  });
+
+  test('leaving half assembled gives Explore its own bike back', async ({ page }) => {
+    test.slow();
+    const errors = collectErrors(page);
+    await page.goto('/explorar/chasis');
+    await settled(page);
+    const state = () => page.evaluate(() => window.__hero());
+    let fresh = await state();
+    await expect
+      .poll(async () => {
+        const before = JSON.stringify(fresh);
+        await page.waitForTimeout(300);
+        fresh = await state();
+        return JSON.stringify(fresh) === before;
+      })
+      .toBe(true);
+    await page.getByRole('link', { name: 'Entrar al taller' }).click();
+    await expect(page).toHaveURL(/\/taller\/ensamblaje$/);
+    await ready(page);
+    for (let step = 0; step < 2; step++) {
+      await idle(page);
+      await place(page).click();
+    }
+    await page.waitForFunction(() => window.__mission.run.done.length === 2);
+    expect(await state()).not.toEqual(fresh);
+    await page.goBack();
+    await expect(page).toHaveURL(/\/explorar\/chasis$/);
+    await expect.poll(async () => JSON.stringify(await state()) === JSON.stringify(fresh)).toBe(true);
+    expect(errors).toEqual([]);
+  });
+});
+
+test.describe('Ensamblaje final: review fixes', () => {
+  const catalog = parseHeroCatalog(
+    JSON.parse(readFileSync(new URL('../../assets/runtime/hero-parts.json', import.meta.url), 'utf8')),
+  );
+  // The frame's parts explode in Explore and never move in a mission.
+  const frameParts = [...blockParts(catalog).get('chasis')];
+
+  test.describe('with motion', () => {
+    test.use({ reducedMotion: 'no-preference' });
+
+    for (const [system, mission] of [
+      ['chasis', 'ensamblaje'],
+      ['rueda-delantera', 'rueda'],
+    ])
+      test(`entering ${mission} from Explore gathers the exploded bike instead of cutting`, async ({ page }) => {
+        test.slow();
+        await page.setViewportSize({ width: 480, height: 400 });
+        await page.goto(`/explorar/${system}`);
+        await page.waitForFunction(() => document.getElementById('stage')?.classList.contains('ready'), null, {
+          timeout: 60_000,
+        });
+        await page.evaluate(parts => {
+          const spread = () => {
+            const { offsets } = window.__hero();
+            return parts.reduce((sum, i) => sum + Math.hypot(...offsets.slice(i * 4, i * 4 + 3)), 0);
+          };
+          // Software GL may draw one frame in the whole gather: slow the clock the animation reads.
+          const now = performance.now.bind(performance);
+          const from = now();
+          performance.now = () => from + (now() - from) / 8;
+          window.__exploded = spread();
+          window.__gather = [];
+          const sample = () => {
+            if (window.__mission) window.__gather.push(spread() / window.__exploded);
+            if (window.__mission?.phase !== 'playing') requestAnimationFrame(sample);
+          };
+          sample();
+        }, frameParts);
+        expect(await page.evaluate(() => window.__exploded)).toBeGreaterThan(0.1);
+        await page.getByRole('link', { name: 'Entrar al taller' }).click();
+        await ready(page);
+        const gather = await page.evaluate(() => window.__gather);
+        expect(gather.filter(share => share > 0.05 && share < 0.95).length).toBeGreaterThan(0);
+        expect(gather.at(-1)).toBeLessThan(0.001);
+        // It only ever closes: no jump back to the exploded pose.
+        for (let i = 1; i < gather.length; i++) expect(gather[i]).toBeLessThanOrEqual(gather[i - 1] + 1e-6);
+      });
+  });
+
+  test('a tap off the centre of a block selects it, and a drag from there keeps the grip', async ({ page }) => {
+    test.slow();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/taller/ensamblaje');
+    await ready(page);
+    await idle(page);
+    await page.waitForTimeout(500);
+    // The point of the block nearest to where it has to go.
+    const { grip, points } = await page.evaluate(() => {
+      const { points, start, end } = window.__mission.partOnScreen('trasera');
+      let grip = null;
+      for (let x = start[0] - 90; x < start[0] + 90; x += 4)
+        for (let y = start[1] - 90; y < start[1] + 90; y += 4) {
+          const distance = Math.hypot(x - end[0], y - end[1]);
+          if ((!grip || distance < grip.distance) && window.__mission.nodeUnder([x, y]) === 'trasera')
+            grip = { at: [x, y], distance };
+        }
+      return { grip: grip.at, points: points.map(({ point }) => point) };
+    });
+    await page.mouse.click(grip[0], grip[1]);
+    await idle(page);
+    expect(await run(page)).toMatchObject({ attempts: 0, done: [] });
+    await expect(page.locator('.mission-chip', { hasText: 'R. trasera' })).toHaveAttribute('aria-pressed', 'true');
+    await page.mouse.move(grip[0], grip[1]);
+    await page.mouse.down();
+    for (const [x, y] of points.slice(1))
+      await page.mouse.move(grip[0] + x - points[0][0], grip[1] + y - points[0][1], { steps: 3 });
+    await page.mouse.up();
+    await page.waitForFunction(() => window.__mission.run.done.length === 1);
+    expect(await run(page)).toMatchObject({ attempts: 1, done: ['trasera'] });
   });
 });

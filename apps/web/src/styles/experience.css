@@ -637,6 +637,7 @@ html:is([data-act='explore'], [data-act='mission'], [data-act='workshop']) .scro
   display: flex;
   align-items: center;
   gap: 4px;
+  width: max-content;
   max-width: calc(100vw - 24px);
   padding: 6px 6px 6px 10px;
   border-radius: 22px;
@@ -664,10 +665,11 @@ html:is([data-act='explore'], [data-act='mission'], [data-act='workshop']) .scro
 }
 .mission-place {
   margin-left: 6px;
+  white-space: nowrap;
   border: 0;
   cursor: pointer;
 }
-.mission-bar [hidden] {
+.mission [hidden] {
   display: none;
 }
 /* Once assembled, the parts bar has nothing left to offer: the done card takes its place. */
@@ -682,7 +684,7 @@ html:is([data-act='explore'], [data-act='mission'], [data-act='workshop']) .scro
 .mission-message {
   position: fixed;
   left: 50%;
-  bottom: 84px;
+  bottom: calc(var(--bar-height, 58px) + 26px);
   transform: translateX(-50%);
   margin: 0;
   padding: 6px 14px;
@@ -784,6 +786,16 @@ html:is([data-act='explore'], [data-act='mission'], [data-act='workshop']) .scro
   background: var(--backdrop);
 }
 
+@media (max-width: 960px) {
+  /* Beside the tools, never under them. */
+  .mission-title {
+    max-width: min(360px, max(180px, calc(100vw - 460px)));
+  }
+  .mission-bar {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+}
 @media (max-width: 600px) {
   .mission-title {
     top: 64px;
@@ -792,17 +804,22 @@ html:is([data-act='explore'], [data-act='mission'], [data-act='workshop']) .scro
   }
   .mission-tools {
     top: auto;
-    bottom: 176px;
-    right: 12px;
+    bottom: calc(var(--bar-height, 156px) + 20px);
+    left: 8px;
+    right: 8px;
+    width: fit-content;
+    margin-left: auto;
+    flex-wrap: wrap;
+    justify-content: center;
+    border-radius: 24px;
   }
   .mission-bar {
     left: 0;
     right: 0;
     bottom: 0;
     transform: none;
+    width: auto;
     max-width: none;
-    flex-wrap: wrap;
-    justify-content: center;
     padding: 10px 12px calc(12px + env(safe-area-inset-bottom));
     border-radius: 16px 16px 0 0;
   }
@@ -812,7 +829,7 @@ html:is([data-act='explore'], [data-act='mission'], [data-act='workshop']) .scro
     margin: 6px 0 0;
   }
   .mission-message {
-    bottom: 230px;
+    bottom: calc(var(--bar-height, 156px) + 78px);
     max-width: calc(100vw - 24px);
   }
   /* The done card (with its reward) fills the bottom: the tools move up, over the title. */
@@ -825,5 +842,11 @@ html:is([data-act='explore'], [data-act='mission'], [data-act='workshop']) .scro
   }
   .mission-done {
     max-height: calc(100dvh - 140px);
+  }
+}
+@media (max-width: 380px) {
+  .mission .seg button,
+  .mission .pill.ghost {
+    padding: 0 8px;
   }
 }

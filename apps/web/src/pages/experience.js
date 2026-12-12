@@ -175,6 +175,8 @@ async function main() {
     navbar.setCurrent(formatRoute(next));
     return acts.show(next, {
       ...context,
+      // Read now: the outgoing act puts the hero back before the next one mounts.
+      explodeFrom: context.heroExplode?.() ?? 0,
       fromExplore: returningToStory && traversal,
       resetStoryScroll: returningToStory && !traversal,
     });
@@ -225,6 +227,11 @@ async function main() {
       },
     };
   }
+  // Read-only view for tests and the console: where every part is drawn and how it is tinted.
+  window.__hero = () => ({
+    offsets: [...scene.hero.partOffsets.current.image.data],
+    tints: [...scene.hero.tints.texture.image.data],
+  });
   Object.assign(context, {
     stage,
     hero: scene.hero,
