@@ -66,3 +66,22 @@ test('GTAO reach scales with the model size', async () => {
   pipeline.setSettings(tierSettings('low'));
   assert.equal(pipeline.aoPass, null);
 });
+
+test('a frame leaves the camera aspect as the stage set it', async () => {
+  const { Scene, PerspectiveCamera } = await import('three/webgpu');
+  const { createPostPipeline } = await import('../src/engine/render/post-pipeline.js');
+  const camera = new PerspectiveCamera(38, 1.6, 0.01, 20);
+  const before = camera.projectionMatrix.toArray();
+  // What TRAANode does on its first frame in three r181: its targets still measure 0 × 0.
+  const fakePost = {
+    render() {
+      camera.setViewOffset(0, 0, 0.03, 0.02, 0, 0);
+      camera.clearViewOffset();
+    },
+    dispose() {},
+  };
+  const pipeline = createPostPipeline({}, new Scene(), camera, tierSettings('high'), { createPost: () => fakePost });
+  pipeline.render();
+  assert.equal(camera.aspect, 1.6);
+  assert.deepEqual(camera.projectionMatrix.toArray(), before);
+});

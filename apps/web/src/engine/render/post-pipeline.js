@@ -118,7 +118,14 @@ export function createPostPipeline(
       pipeline.convergenceFrames = chain.includes('traa') ? TRAA_CONVERGENCE_FRAMES : 0;
     },
     render() {
+      // TRAA jitters the camera through setViewOffset, which also rewrites camera.aspect. On its first
+      // frame its targets measure 0 × 0, so the aspect became NaN and the framing never recovered.
+      const { aspect } = camera;
       post.render();
+      if (camera.aspect !== aspect) {
+        camera.aspect = aspect;
+        camera.updateProjectionMatrix();
+      }
       if (retired.length) {
         retired.forEach(node => node.dispose?.());
         retired = [];
