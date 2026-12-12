@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { MISSIONS } from '@taller-moto/assembly-core';
+import { MISSIONS } from '@despiece/assembly-core';
 import { BLOCKS } from '../src/domain/final-assembly.js';
 import { SYSTEM_ORDER } from '../src/domain/systems-content.js';
 import { MISSION_PRESENTATIONS } from '../src/features/missions/presentations.js';

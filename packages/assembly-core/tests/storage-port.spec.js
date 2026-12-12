@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { createMemoryStorage } from '@taller-moto/assembly-core';
+import { createMemoryStorage } from '@despiece/assembly-core';
 
 test('memory storage keeps exact strings and isolates instances', () => {
   const storage = createMemoryStorage([['key', '01']]);

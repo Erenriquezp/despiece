@@ -17,7 +17,7 @@ import {
   saveMissionRecord,
   saveMode,
   saveRun,
-} from '@taller-moto/assembly-core';
+} from '@despiece/assembly-core';
 import { createBenchSubject } from './bench-subject.js';
 import { nearestPath, projectOnPolyline, releaseOutcome } from './drag-placement.js';
 import { DIP_MS, animate } from './hand-over.js';
@@ -50,7 +50,7 @@ function missingCard(section, text) {
   back.href = '/taller';
   back.dataset.route = '/taller';
   back.dataset.autofocus = '';
-  back.textContent = 'Volver al taller';
+  back.textContent = 'Volver al banco';
   card.append(heading, back);
   section.replaceChildren(card);
 }
@@ -75,7 +75,7 @@ function staticCard(section, presentation, def, { failed = false } = {}) {
   back.className = 'pill glass';
   back.href = '/taller';
   back.dataset.route = '/taller';
-  back.textContent = 'Volver al taller';
+  back.textContent = 'Volver al banco';
   if (failed) back.dataset.autofocus = '';
   card.append(image, loading, off, failedText, back);
   section.replaceChildren(card);

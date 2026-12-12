@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Group, Object3D, Vector3 } from 'three';
-import { MISSIONS, missionPose } from '@taller-moto/assembly-core';
+import { MISSIONS, missionPose } from '@despiece/assembly-core';
 import { createBenchSubject } from '../src/features/missions/bench-subject.js';
 
 const RESTS = { pata_izquierda: [0.1, 0, 0.02], pata_derecha: [0.1, 0, -0.04] };

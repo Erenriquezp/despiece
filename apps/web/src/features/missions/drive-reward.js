@@ -3,7 +3,7 @@
 // runs the static chain hides and 32 instanced links travel along the loop (bench space).
 import { Matrix4, Quaternion, Vector3 } from 'three/webgpu';
 import { positionGeometry } from 'three/tsl';
-import { driveAngles, driveGeometry, outputRatio } from '@taller-moto/assembly-core';
+import { driveAngles, driveGeometry, outputRatio } from '@despiece/assembly-core';
 import { createModelLoader } from '../../engine/model-loader.js';
 import { createPhysicalMaterial } from '../../engine/render/physical-materials.js';
 import { createMovingInstances } from '../../engine/stage/moving-instances.js';

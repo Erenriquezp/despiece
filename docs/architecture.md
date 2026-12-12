@@ -39,7 +39,7 @@ Authoring sources (Rhino, Cinema 4D, Blender files, the reference glTF, the kit 
 ```
 pages ──▶ features ──▶ engine ──▶ three
   │          │
-  └──────────┴──────▶ web domain and @taller-moto/assembly-core
+  └──────────┴──────▶ web domain and @despiece/assembly-core
 ```
 
 | Layer | Owns | May import | Must not |
@@ -50,7 +50,7 @@ pages ──▶ features ──▶ engine ──▶ three
 | `apps/web/src/domain/` | Bike viewer camera targets and navigation | other web domain modules | import `three` or use DOM globals |
 | `packages/assembly-core/` | Levels, rules, state transitions, validation and persistence formats | modules within the package | depend on browser globals, Three.js or app code |
 
-`apps/web/tests/architecture.test.js` enforces the layer rules. The Phase 1 extraction is complete. The web app imports `@taller-moto/assembly-core` by name, and the root typecheck checks its JavaScript in strict mode.
+`apps/web/tests/architecture.test.js` enforces the layer rules. The Phase 1 extraction is complete. The web app imports `@despiece/assembly-core` by name, and the root typecheck checks its JavaScript in strict mode.
 
 Persistence functions take a `StoragePort` as their first argument. The port exposes `getItem(key)` returning a string or `null`, and `setItem(key, value)` accepting strings. `apps/web/src/storage.js` selects the browser adapter and resolves `localStorage` on access, so the core can recover when storage is blocked. Tests and future server consumers can create isolated stores with `createMemoryStorage()`.
 
@@ -84,7 +84,7 @@ Persistence functions take a `StoragePort` as their first argument. The port exp
                 ┌──────────────────────── apps/web (SPA shell) ────────────────────────┐
  URL / scroll ─▶│ router (acts) ─▶ act controllers ─▶ features ─▶ engine (one renderer)│
                 │        │                    │                                       │
-                │        └──── state store ◀──┴── @taller-moto/assembly-core          │
+                │        └──── state store ◀──┴── @despiece/assembly-core          │
                 └───────────────┬──────────────────────────────────────────────────────┘
                                 │ fetch (optional, degrades gracefully)
                         ┌───────▼────────┐

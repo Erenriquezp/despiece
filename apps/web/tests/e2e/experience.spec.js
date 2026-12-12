@@ -25,8 +25,11 @@ test('the story reaches its end: navbar shown, both calls to action visible', as
   await scrollToProgress(page, 1);
   await expect(page.locator('.navbar')).toHaveAttribute('data-visible', 'true');
   await expect.poll(() => opacityOf(page, 'explorar')).toBeGreaterThan(0.9);
-  await expect(page.getByRole('link', { name: 'Explorar por sistemas' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Entrar al taller' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'La 354 eres tú.' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Abrir el plano' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Ir al banco' })).toBeVisible();
+  await expect(page).toHaveTitle('Despiece · Una moto de 353 piezas');
+  await expect(page.locator('.navbar').getByRole('link', { name: 'Despiece', exact: true })).toBeVisible();
   expect(errors).toEqual([]);
 });
 
@@ -39,11 +42,11 @@ test('a reload at the bottom lands on the end state without replaying the story'
   await expect(page.locator('.navbar')).toHaveAttribute('data-visible', 'true');
 });
 
-test('Explorar por sistemas switches act without reloading, and Back returns', async ({ page }) => {
+test('Abrir el plano switches act without reloading, and Back returns', async ({ page }) => {
   const errors = collectErrors(page);
   await page.goto('/');
   await scrollToProgress(page, 1);
-  await page.getByRole('link', { name: 'Explorar por sistemas' }).click();
+  await page.getByRole('link', { name: 'Abrir el plano' }).click();
   await expect(page).toHaveURL(/\/explorar$/);
   await expect(page.getByRole('group', { name: 'Sistemas de la moto' })).toBeVisible();
   expect(await page.evaluate(() => performance.getEntriesByType('navigation').length)).toBe(1);
@@ -63,7 +66,7 @@ test('a deep link opens the system card after a reload', async ({ page }) => {
 
 test('a system with a mission links to its mission in the shell', async ({ page }) => {
   await page.goto('/explorar/transmision');
-  const link = page.locator('.system-card').getByRole('link', { name: 'Entrar al taller' });
+  const link = page.locator('.system-card').getByRole('link', { name: 'Ir al banco' });
   await expect(link).toHaveAttribute('href', '/taller/transmision');
   await expect(link).toHaveAttribute('data-route', '/taller/transmision');
 });
@@ -83,7 +86,7 @@ test('without 3D the story text and the calls to action still work', async ({ pa
   await expect(page.locator('.poster')).toBeVisible();
   await scrollToProgress(page, 1);
   await expect.poll(() => opacityOf(page, 'explorar')).toBeGreaterThan(0.9);
-  await page.getByRole('link', { name: 'Explorar por sistemas' }).click();
+  await page.getByRole('link', { name: 'Abrir el plano' }).click();
   await expect(page).toHaveURL(/\/explorar$/);
   expect(errors).toEqual([]);
 });

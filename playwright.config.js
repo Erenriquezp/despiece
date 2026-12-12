@@ -21,7 +21,7 @@ export default defineConfig({
     { name: '390px', use: { viewport: { width: 390, height: 844 } } },
   ],
   webServer: {
-    command: 'npm run build && npm run preview --workspace @taller-moto/web -- --port 4173 --strictPort',
+    command: 'npm run build && npm run preview --workspace @despiece/web -- --port 4173 --strictPort',
     url: `${baseURL}/index.html`,
     timeout: 120_000,
     reuseExistingServer: false,

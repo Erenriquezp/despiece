@@ -1,5 +1,5 @@
 {
-  "name": "taller-moto",
+  "name": "despiece",
   "private": true,
   "description": "Interactive 3D motorcycle assembly experience built with Three.js.",
   "type": "module",
@@ -12,20 +12,20 @@
     "node": "^20.19.0 || >=22.12.0"
   },
   "scripts": {
-    "dev": "npm run dev --workspace @taller-moto/web",
-    "dev:restricted": "npm run dev:restricted --workspace @taller-moto/web",
-    "build": "npm run build --workspace @taller-moto/web",
-    "preview": "npm run preview --workspace @taller-moto/web",
+    "dev": "npm run dev --workspace @despiece/web",
+    "dev:restricted": "npm run dev:restricted --workspace @despiece/web",
+    "build": "npm run build --workspace @despiece/web",
+    "preview": "npm run preview --workspace @despiece/web",
     "test": "npm run test --workspaces --if-present",
     "test:e2e": "playwright test",
     "typecheck": "tsc -p tsconfig.json",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "assets:lookdev": "npm run lookdev --workspace @taller-moto/asset-pipeline",
-    "assets:hero": "npm run hero --workspace @taller-moto/asset-pipeline",
-    "assets:poster": "npm run poster --workspace @taller-moto/asset-pipeline",
-    "assets:benches": "npm run benches --workspace @taller-moto/asset-pipeline"
+    "assets:lookdev": "npm run lookdev --workspace @despiece/asset-pipeline",
+    "assets:hero": "npm run hero --workspace @despiece/asset-pipeline",
+    "assets:poster": "npm run poster --workspace @despiece/asset-pipeline",
+    "assets:benches": "npm run benches --workspace @despiece/asset-pipeline"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

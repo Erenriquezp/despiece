@@ -17,7 +17,7 @@ import {
   mergeBackup,
   applyBackup,
   createMemoryStorage,
-} from '@taller-moto/assembly-core';
+} from '@despiece/assembly-core';
 
 const progress = (step = 0, amount = 0) => ({
   step,

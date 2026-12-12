@@ -70,12 +70,12 @@ export function createHud(section, def, presentation, handlers, reward = null) {
   // The last mission so far leads back to the hub: one link, not two to the same place.
   const toHub = presentation.next === '/taller';
   if (!toHub) {
-    const back = element('a', 'pill glass', 'Volver al taller');
+    const back = element('a', 'pill glass', 'Volver al banco');
     back.href = '/taller';
     back.dataset.route = '/taller';
     doneActions.append(back);
   }
-  const next = element('a', 'pill ink', toHub ? 'Volver al taller' : 'Siguiente misión');
+  const next = element('a', 'pill ink', toHub ? 'Volver al banco' : 'Siguiente misión');
   next.href = presentation.next;
   next.dataset.route = presentation.next;
   doneActions.append(next);

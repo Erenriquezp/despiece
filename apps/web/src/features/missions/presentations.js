@@ -1,7 +1,7 @@
 // How each mission is shown in the shell (missions design §5–6): what moves on stage (a bench, with the
 // systems kept lit during the hand-over, or the hero itself), the HUD's labels, the reward and where
 // «Siguiente misión» goes.
-import { stages, transmissionSteps } from '@taller-moto/assembly-core';
+import { stages, transmissionSteps } from '@despiece/assembly-core';
 
 export const MISSION_PRESENTATIONS = Object.freeze({
   rueda: Object.freeze({

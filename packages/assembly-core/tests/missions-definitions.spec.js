@@ -15,7 +15,7 @@ import {
   validateMission,
   WHEEL,
   springs,
-} from '@taller-moto/assembly-core';
+} from '@despiece/assembly-core';
 
 test('every definition validates', () => {
   expect(MISSIONS).toEqual({

@@ -1,4 +1,4 @@
-# @taller-moto/web
+# @despiece/web
 
 The Taller Moto browser experience: Vite multi-page app on Three.js. Run commands from the repository root (`npm run dev`, `npm test`, `npm run build`) or from here with the same script names.
 

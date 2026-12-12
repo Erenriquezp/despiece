@@ -1,5 +1,5 @@
-// Runtime catalog shipped next to hero.glb. Contract: docs/plans/2026-11-27-hero-pipeline.md
-// ("Contract: hero-parts.json") and tools/asset-pipeline/hero/hero-parts.schema.json.
+// Runtime catalog shipped next to hero.glb. Contract:
+// tools/asset-pipeline/hero/hero-parts.schema.json.
 
 /**
  * @typedef {[number, number, number, number]} PathKey  [t, dx, dy, dz]

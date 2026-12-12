@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Taller Moto · Una moto de {{piezas}} piezas</title>
-<meta name="description" content="Una moto de construcción de {{piezas}} piezas que se desarma en tu navegador. Explórala por sistemas y entra al taller.">
+<title>Despiece · Una moto de {{piezas}} piezas</title>
+<meta name="description" content="Una moto de construcción de {{piezas}} piezas que se desarma en tu navegador. La {{siguiente}} eres tú.">
 <link rel="icon" href="data:,">
 <script>
   if (new URLSearchParams(location.search).has('poster')) document.documentElement.dataset.poster = '';
@@ -18,10 +18,10 @@
 <a class="skip-intro" href="#explorar">Saltar intro</a>
 
 <header class="navbar glass" data-visible="false">
-  <a class="brand" href="/" data-route="/">Taller <span>Moto</span></a>
+  <a class="brand" href="/" data-route="/">Des<span>piece</span></a>
   <nav aria-label="Principal">
-    <a href="/explorar" data-route="/explorar">Explorar</a>
-    <a href="/taller" data-route="/taller">Taller</a>
+    <a href="/explorar" data-route="/explorar">Plano</a>
+    <a href="/taller" data-route="/taller">Banco</a>
   </nav>
 </header>
 
@@ -71,10 +71,10 @@
   </section>
 
   <section class="beat" data-beat="explorar" id="explorar" aria-labelledby="explorar-titulo">
-    <h2 class="sr-only" id="explorar-titulo">Explora la moto</h2>
+    <h2 class="big" id="explorar-titulo">La {{siguiente}} eres tú.</h2>
     <div class="cta">
-      <a class="pill ink" href="/explorar" data-route="/explorar">Explorar por sistemas</a>
-      <a class="pill glass" href="/taller" data-route="/taller">Entrar al taller</a>
+      <a class="pill ink" href="/explorar" data-route="/explorar">Abrir el plano</a>
+      <a class="pill glass" href="/taller" data-route="/taller">Ir al banco</a>
     </div>
   </section>
 </main>
@@ -85,14 +85,14 @@
   <button type="button" data-beat-index="1" aria-label="Se desarma"></button>
   <button type="button" data-beat-index="2" aria-label="Sistemas"></button>
   <button type="button" data-beat-index="3" aria-label="Ingeniería"></button>
-  <button type="button" data-beat-index="4" aria-label="Explorar"></button>
+  <button type="button" data-beat-index="4" aria-label="La {{siguiente}} eres tú"></button>
 </nav>
 
 <div class="part-chip glass" role="status" aria-live="polite" hidden></div>
 
-<section class="explore" aria-label="Explorar por sistemas" hidden></section>
-<section class="mission" aria-label="Misión del taller" hidden></section>
-<section class="workshop" aria-label="Taller" hidden></section>
+<section class="explore" aria-label="Plano de la moto por sistemas" hidden></section>
+<section class="mission" aria-label="Misión del banco" hidden></section>
+<section class="workshop" aria-label="Banco" hidden></section>
 
 <script type="module" src="/src/pages/experience.js"></script>
 </body>
