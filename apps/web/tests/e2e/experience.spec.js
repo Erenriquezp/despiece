@@ -17,7 +17,7 @@ const scrollToProgress = (page, p) =>
 const opacityOf = (page, beat) =>
   page.locator(`.beat[data-beat="${beat}"]`).evaluate(element => Number(getComputedStyle(element).opacity));
 
-test('the story reaches its end: navbar shown, both calls to action visible', async ({ page }) => {
+test('the story reaches its end: navbar shown, both calls to action visible', { tag: '@smoke' }, async ({ page }) => {
   const errors = collectErrors(page);
   await page.goto('/');
   await expect(page.locator('.headline')).toContainText('Desármala.');
@@ -42,7 +42,7 @@ test('a reload at the bottom lands on the end state without replaying the story'
   await expect(page.locator('.navbar')).toHaveAttribute('data-visible', 'true');
 });
 
-test('Abrir el plano switches act without reloading, and Back returns', async ({ page }) => {
+test('Abrir el plano switches act without reloading, and Back returns', { tag: '@smoke' }, async ({ page }) => {
   const errors = collectErrors(page);
   await page.goto('/');
   await scrollToProgress(page, 1);
@@ -79,7 +79,7 @@ test('an unknown system falls back to the Explore overview', async ({ page }) =>
   expect(errors).toEqual([]);
 });
 
-test('without 3D the story text and the calls to action still work', async ({ page }) => {
+test('without 3D the story text and the calls to action still work', { tag: '@smoke' }, async ({ page }) => {
   const errors = collectErrors(page);
   await page.goto('/?nogl');
   await expect(page.locator('html')).toHaveAttribute('data-gl', 'off');

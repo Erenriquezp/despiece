@@ -40,7 +40,7 @@ test.beforeEach(async ({ page }) => {
 // (instant moves, same rules), and keep real motion for the hand-over tests below.
 test.use({ reducedMotion: 'reduce' });
 
-test('the wheel is completed by tapping Colocar six times', async ({ page }) => {
+test('the wheel is completed by tapping Colocar six times', { tag: '@smoke' }, async ({ page }) => {
   const errors = collectErrors(page);
   await page.goto('/taller/rueda');
   await ready(page);
@@ -245,29 +245,36 @@ test('without 3D the mission shows its static card', async ({ page }) => {
   await expect(page.locator('.mission-static img')).toHaveAttribute('src', /rueda_delantera/);
 });
 
-test('the hub lists the missions with their state and opens the wheel without a reload', async ({ page }) => {
-  const errors = collectErrors(page);
-  await page.goto('/taller');
-  await expect(page.locator('.workshop h1')).toHaveText('Banco');
-  await expect(page.locator('.workshop-card')).toHaveCount(5);
-  await expect(page.locator('.workshop-card').first()).toContainText('8 piezas · 6 pasos');
-  await expect(page.locator('.workshop-card.soon')).toHaveCount(1);
-  await expect(page.locator('.workshop-card.soon')).toContainText('Vitrina');
-  await expect(page.locator('.workshop-card', { hasText: 'Cierre' })).toContainText('353 piezas · 7 bloques');
-  await expect(page.getByRole('link', { name: 'Empezar: Cierre' })).toHaveAttribute('href', '/taller/ensamblaje');
-  await expect(page.getByRole('link', { name: 'Empezar: Transmisión' })).toHaveAttribute('href', '/taller/transmision');
-  await page.evaluate(() => (window.__sameDocument = true));
-  await page.getByRole('link', { name: 'Empezar: Rueda delantera' }).click();
-  await expect(page).toHaveURL(/\/taller\/rueda$/);
-  await ready(page);
-  expect(await page.evaluate(() => window.__sameDocument)).toBe(true);
-  await placeAllWithButton(page);
-  await page.getByRole('link', { name: 'Volver al banco' }).click();
-  await expect(page).toHaveURL(/\/taller$/);
-  await expect(page.locator('.workshop-card').first()).toContainText('Hecha ✓');
-  await expect(page.getByRole('link', { name: 'Repetir: Rueda delantera' })).toBeVisible();
-  expect(errors).toEqual([]);
-});
+test(
+  'the hub lists the missions with their state and opens the wheel without a reload',
+  { tag: '@smoke' },
+  async ({ page }) => {
+    const errors = collectErrors(page);
+    await page.goto('/taller');
+    await expect(page.locator('.workshop h1')).toHaveText('Banco');
+    await expect(page.locator('.workshop-card')).toHaveCount(5);
+    await expect(page.locator('.workshop-card').first()).toContainText('8 piezas · 6 pasos');
+    await expect(page.locator('.workshop-card.soon')).toHaveCount(1);
+    await expect(page.locator('.workshop-card.soon')).toContainText('Vitrina');
+    await expect(page.locator('.workshop-card', { hasText: 'Cierre' })).toContainText('353 piezas · 7 bloques');
+    await expect(page.getByRole('link', { name: 'Empezar: Cierre' })).toHaveAttribute('href', '/taller/ensamblaje');
+    await expect(page.getByRole('link', { name: 'Empezar: Transmisión' })).toHaveAttribute(
+      'href',
+      '/taller/transmision',
+    );
+    await page.evaluate(() => (window.__sameDocument = true));
+    await page.getByRole('link', { name: 'Empezar: Rueda delantera' }).click();
+    await expect(page).toHaveURL(/\/taller\/rueda$/);
+    await ready(page);
+    expect(await page.evaluate(() => window.__sameDocument)).toBe(true);
+    await placeAllWithButton(page);
+    await page.getByRole('link', { name: 'Volver al banco' }).click();
+    await expect(page).toHaveURL(/\/taller$/);
+    await expect(page.locator('.workshop-card').first()).toContainText('Hecha ✓');
+    await expect(page.getByRole('link', { name: 'Repetir: Rueda delantera' })).toBeVisible();
+    expect(errors).toEqual([]);
+  },
+);
 
 test('Back and Forward move between Explore, the hub and the wheel', async ({ page }) => {
   await page.goto('/explorar');
@@ -317,7 +324,7 @@ test('a backup exported from the hub restores runs of all three missions after c
   expect(saved).toEqual([['rin'], ['pinon'], ['resorte_izquierdo']]);
 });
 
-test('the retired pages land in the shell', async ({ page }) => {
+test('the retired pages land in the shell', { tag: '@smoke' }, async ({ page }) => {
   await page.goto('/rueda.html');
   await expect(page).toHaveURL(/\/taller\/rueda$/);
   await page.goto('/taller.html');
@@ -947,7 +954,7 @@ test.describe('Cierre: blocks of the hero', () => {
     await idle(page);
   };
 
-  test('the final assembly is completed with the button', async ({ page }) => {
+  test('the final assembly is completed with the button', { tag: '@smoke' }, async ({ page }) => {
     const errors = collectErrors(page);
     await open(page);
     await expect(page.locator('.mission-title')).toContainText('Cierre · 1 / 7');
