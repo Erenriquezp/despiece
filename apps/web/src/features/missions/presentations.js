@@ -3,13 +3,11 @@
 // «Siguiente misión» goes.
 import { stages, transmissionSteps } from '@taller-moto/assembly-core';
 
-const runtime = file => new URL(`../../../assets/runtime/${file}`, import.meta.url).href;
-
 export const MISSION_PRESENTATIONS = Object.freeze({
   rueda: Object.freeze({
     subject: 'bench',
-    asset: runtime('bench-rueda.glb'),
-    poster: runtime('rueda_delantera.png'),
+    asset: new URL('../../../assets/runtime/bench-rueda.glb', import.meta.url).href,
+    poster: new URL('../../../assets/runtime/rueda_delantera.png', import.meta.url).href,
     system: 'rueda-delantera',
     lit: Object.freeze(['rueda-delantera', 'suspension-delantera', 'direccion']),
     reward: 'spin',
@@ -27,8 +25,8 @@ export const MISSION_PRESENTATIONS = Object.freeze({
   }),
   transmision: Object.freeze({
     subject: 'bench',
-    asset: runtime('bench-transmision.glb'),
-    poster: runtime('transmision.png'),
+    asset: new URL('../../../assets/runtime/bench-transmision.glb', import.meta.url).href,
+    poster: new URL('../../../assets/runtime/transmision.png', import.meta.url).href,
     system: 'transmision',
     lit: Object.freeze(['transmision', 'rueda-trasera', 'suspension-trasera']),
     reward: 'drive',
@@ -39,8 +37,8 @@ export const MISSION_PRESENTATIONS = Object.freeze({
   }),
   suspension: Object.freeze({
     subject: 'bench',
-    asset: runtime('bench-suspension.glb'),
-    poster: runtime('suspension.png'),
+    asset: new URL('../../../assets/runtime/bench-suspension.glb', import.meta.url).href,
+    poster: new URL('../../../assets/runtime/suspension.png', import.meta.url).href,
     system: 'suspension-delantera',
     lit: Object.freeze(['suspension-delantera', 'rueda-delantera', 'direccion']),
     reward: 'compression',
@@ -58,7 +56,7 @@ export const MISSION_PRESENTATIONS = Object.freeze({
   }),
   ensamblaje: Object.freeze({
     subject: 'hero',
-    poster: runtime('hero-poster-landscape.webp'),
+    poster: new URL('../../../assets/runtime/hero-poster-landscape.webp', import.meta.url).href,
     posterAlt: 'La moto terminada',
     loading: 'Cargando la moto…',
     reward: null,

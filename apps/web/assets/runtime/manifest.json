@@ -63,12 +63,6 @@
       "sha256": "32fb5efe7092e9278c4e931ec1fbe8f7f0edfac086cc4c71f31d1ef82f815ec5"
     },
     {
-      "file": "assets/runtime/moto_estudio.webp",
-      "origin": "private workspace: source-assets/blender/moto_estudio.webp",
-      "bytes": 72630,
-      "sha256": "f45a3360c449de385538684b3f0a18b1f1adc79d5513b80bcad9fcbe04f68344"
-    },
-    {
       "file": "assets/runtime/rueda_delantera.glb",
       "origin": "private workspace: source-assets/blender/rueda_delantera.blend",
       "bytes": 808624,
