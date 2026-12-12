@@ -1,33 +1,38 @@
-# Taller Moto
+# Despiece
 
-**An interactive 3D motorcycle workshop in the browser.** A construction-kit bike that takes itself apart in front of you, lets you explore it system by system, and challenges you to rebuild its key assemblies, built with Three.js from an original CAD assembly.
+**353 piezas. La 354 eres tú.**
 
-> **Status:** working prototype under active development toward the full experience described in the [vision](docs/vision.md). Player-facing text is in Spanish.
+An interactive 3D motorcycle in the browser. It takes itself apart in front of you, lets you explore it system by system, and then asks you to put it back together. Built with Three.js on WebGPU (WebGL2 fallback) from an original CAD assembly.
+
+> **Status:** in active development toward the full experience described in the [vision](docs/vision.md). Player-facing text is in Spanish.
 
 <!-- TODO(phase 6): hero GIF + live demo link -->
 
 ## What you can do today
 
-- **Watch the bike take itself apart** on the landing page: scroll through a five-beat story in which 353 parts follow their original explode paths, then **explore it by systems** (`/explorar`).
-- **Assemble and disassemble the front wheel** with guided drag paths or keyboard/buttons, in *Guided* or *Challenge* mode.
-- **Build the transmission** (sprocket, crown, chain) and run it on a **test bench**: 15–120 rpm, reversible, 32 instanced chain links following the real link path.
-- **Diagnose faults**: find the missing part from its symptom, then verify on the bench.
-- **Fit the suspension** and compress the springs on a **compression bench**.
-- Take a six-question **evaluation** with 3D picking.
-- **Progress persists** locally, with records and a validated, mergeable JSON **backup** (export/import across browsers).
+- **Portada** (`/`): scroll through a five-beat story in which 353 parts follow their original explode paths.
+- **Plano** (`/explorar`): explore the exploded bike by its ten systems; each one explains what it does.
+- **Banco** (`/taller`): four missions, played by dragging, with buttons or with the keyboard alone, in *Guiado* or *Reto*.
+  - **Rueda delantera**: build the front wheel in six steps, then spin it.
+  - **Transmisión**: fit sprocket, crown and chain, then run the drive bench at 15–120 rpm, in both directions.
+  - **Suspensión**: fit each spring on its leg, then compress them.
+  - **Cierre**: place seven blocks on the frame and finish the whole bike.
+- **Progress stays in your browser**: runs resume after a reload, *Reto* keeps records, and a validated JSON backup moves everything to another browser.
 
 ## Engineering highlights
 
+- **A reproducible asset pipeline**: a 143 MB, 3.85 M triangle export becomes 7.6 MB and 592 k triangles, with a budget gate and no manual steps ([pipeline](docs/asset-pipeline.md)).
+- **353 movable, pickable parts in eight meshes**: offsets and tints live in textures read by TSL shaders, so moving every part costs no extra draw calls ([ADR 0005](docs/adr/0005-hero-asset-pipeline-batchedmesh.md)).
+- **One renderer for the whole experience**: acts mount and unmount on a single stage, without reloading the page ([ADR 0004](docs/adr/0004-layered-app-and-single-renderer-shell.md)).
 - **Layered architecture** (`pages → features → engine / domain`) with the dependency rule **enforced by tests**.
-- **Pure domain logic**: level rules, progress, records and backup merging are unit-tested without a browser.
-- **Asset integrity**: every runtime binary is listed with size and SHA-256 in a manifest; tests decode each GLB with the production Meshopt loader.
-- **Render on demand**: no GPU work while the camera is idle.
-- **Controller tests in an isolated VM** with DOM/renderer doubles to reproduce state bugs without a browser.
-- **Decisions recorded** as [ADRs](docs/adr/README.md); CI on every push.
+- **A pure, strictly typed game core**: rules, progress, records, migrations and backups are tested without a browser.
+- **Quality tiers and render on demand**: the picture adapts to the device and the GPU rests when nothing moves.
+- **Works without 3D**: the story is real HTML and stays readable if WebGL is missing or the model fails to load.
+- **Decisions recorded** as [ADRs](docs/adr/README.md).
 
 ## Quick start
 
-Requires Node.js 20.19+ or 22.12+ and a WebGL2 browser.
+Requires Node.js 20.19+ or 22.12+ and a browser with WebGPU or WebGL2.
 
 ```bash
 npm ci
@@ -41,20 +46,21 @@ On Windows PowerShell use `npm.cmd` if script execution is restricted.
 ## Repository layout
 
 ```
-apps/web/            Vite + Three.js application
-  src/pages/         one controller per page
-  src/features/      drive bench, diagnosis, quiz, evaluation viewer
-  src/engine/        loading, camera, render-on-demand
-  src/domain/        bike viewer data
-  assets/runtime/    GLB models + images + integrity manifest
-  tests/             automated suites
+apps/web/                Vite + Three.js application
+  src/pages/             the shell controller and the look-dev tool
+  src/features/          the acts: story, explore, mission hub, missions and their rewards
+  src/engine/            renderer, post-processing, stage, hero model, loading
+  src/domain/            story, framing, routes and catalog rules, without Three.js or DOM
+  assets/runtime/        GLB models + images + integrity manifest
+  tests/                 unit suites and Playwright journeys
 packages/assembly-core/  game rules, progress, records and backups
-docs/                vision, architecture, ADRs, roadmap, pipeline, testing
+tools/asset-pipeline/    scripts that turn the CAD export into runtime models
+docs/                    vision, architecture, ADRs, roadmap, pipeline, testing
 ```
 
 ## Roadmap
 
-Foundation ✅ → TypeScript & test baseline → hero asset pipeline (whole bike as ~350 animated, pickable parts in eight draw calls) → single-renderer experience shell → missions & showroom → backend (Hono + Cloudflare Workers + D1) → case study & launch. Details in the [roadmap](docs/roadmap.md).
+Foundation ✅ → engineering baseline ✅ → hero asset pipeline ✅ → experience shell ✅ → missions ✅ → showroom, sound and accessibility → backend (Hono + Cloudflare Workers + D1) → case study and launch. Details in the [roadmap](docs/roadmap.md).
 
 ## License
 

@@ -13,11 +13,11 @@ A recruiter opens the link, often on a phone, and decides in 15–30 seconds. Th
 | Topic | Decision |
 | --- | --- |
 | Scroll model | **Native scroll story** (option B): the page is several screens tall, the 3D stage stays fixed, and scroll progress drives the explode, the camera and the text. No scroll hijacking. |
-| Build approach | **Own vanilla JS** (the existing stack): a tiny router and one scroll-progress source that drives 3D and text. No UI framework, no GSAP, no CSS scroll timelines (Firefox support). Claude's recommendation, accepted. |
+| Build approach | **Own vanilla JS** (the existing stack): a tiny router and one scroll-progress source that drives 3D and text. No UI framework, no GSAP, no CSS scroll timelines (Firefox support). The recommendation, accepted. |
 | Composition | **Cinematic, centred** (mock-up C) mixed with the best of the others: one idea per screen, centred over the bike; a progress rail (from C), real data beats (from B), glass cards and pills (from A). |
 | Navbar | **Starts hidden**; appears when the user scrolls up, reaches the end, or presses Tab; hides again when scrolling down. |
 | Information | **Only when needed**: each text enters with the animation that explains it and leaves when the next beat starts. |
-| Story | The five beats in §4, approved from the storyboard (private workspace, `.superpowers/brainstorm/…/portada-guion-v2.html`). |
+| Story | The five beats in §4, approved from the storyboard. |
 | Scope | Act 1, a basic Act 2 (tint by system, select a system → camera flies to it, card), router and redirects. Missions stay separate pages until Phase 4. |
 
 ## 3. Goals, non-goals, anti-goals

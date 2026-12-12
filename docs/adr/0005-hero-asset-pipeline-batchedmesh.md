@@ -2,7 +2,7 @@
 
 - **Status:** Proposed
 - **Date:** 2026-11-23, revised 2026-11-27, amended 2026-11-28
-- **Revision note:** the first version rendered the hero with one `THREE.BatchedMesh` per material. A read-only inventory of the reference export and a check of three r181 showed that this would cost hundreds of draws per pass on WebGPU and smear moving parts under TRAA, so the runtime decision below replaces it. The filename keeps the original slug so existing links still work. Plan: [2026-11-27-hero-pipeline](../plans/2026-11-27-hero-pipeline.md).
+- **Revision note:** the first version rendered the hero with one `THREE.BatchedMesh` per material. A read-only inventory of the reference export and a check of three r181 showed that this would cost hundreds of draws per pass on WebGPU and smear moving parts under TRAA, so the runtime decision below replaces it. The filename keeps the original slug so existing links still work.
 
 ## Context
 
@@ -36,7 +36,7 @@ Three r181's WebGPU backend encodes one `drawIndexed` per `BatchedMesh` instance
 
 ## Acceptance
 
-The status moves to Accepted when the spike (plan Task 10) shows: budgets pass; desktop High-tier frame cost ≤ 1.25 × the current `moto_completa_ao.glb` on the integrated reference GPU; `setExplode` + per-frame update ≤ 0.5 ms; load to first frame ≤ 1.5 s on desktop; Medium p75 ≤ 33 ms on a mid-range phone while scrubbing; and the owner approves the look. The relative desktop gate applies to integrated GPUs and supplements the design's 60 fps target for discrete GPUs (roadmap record, 2026-11-25).
+The status moves to Accepted when the spike shows: budgets pass; desktop High-tier frame cost ≤ 1.25 × the current `moto_completa_ao.glb` on the integrated reference GPU; `setExplode` + per-frame update ≤ 0.5 ms; load to first frame ≤ 1.5 s on desktop; Medium p75 ≤ 33 ms on a mid-range phone while scrubbing; and the owner approves the look. The relative desktop gate applies to integrated GPUs and supplements the design's 60 fps target for discrete GPUs (roadmap record, 2026-11-25).
 
 ## Consequences
 
@@ -48,7 +48,7 @@ The status moves to Accepted when the spike (plan Task 10) shows: budgets pass; 
 
 ## Amendment — per-part rotation and visibility (2026-11-28)
 
-Phase 4's showroom spins the wheels, crown and pinion and runs the chain on the hero ([missions design](../design/2026-11-28-missions-showroom-design.md) §7). A throwaway spike (plan [2026-11-28-missions-wheel-slice](../plans/2026-11-28-missions-wheel-slice.md), Task 5) tested the texture route and it is **adopted**:
+Phase 4's showroom spins the wheels, crown and pinion and runs the chain on the hero ([missions design](../design/2026-11-28-missions-showroom-design.md) §7). A throwaway spike tested the texture route and it is **adopted**:
 
 - Each part gets a rotation quaternion in a second pair of RGBA32F textures (current and previous) and a pivot in a static texture. The vertex function computes `R(q)(p − pivot) + pivot + offset` for the current and the previous position and rotates the normal, so TRAA keeps exact motion vectors.
 - The `w` of the offset texel is a hidden flag: 1 collapses the part onto its pivot in colour, depth and shadow passes, and the CPU picker skips it.

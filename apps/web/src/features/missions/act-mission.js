@@ -127,7 +127,7 @@ export async function mountMission(context, route, { signal }) {
     return { dispose };
   }
 
-  // Everything below changes the shared stage: dispose() puts it back (rollback contract, Task 8).
+  // Everything below changes the shared stage: dispose() puts it back (rollback contract).
   const restoreHero = context.captureHeroAppearance?.();
   cleanups.push(() => restoreHero?.());
   /** @type {import('./bench-subject.js').MissionSubject} */

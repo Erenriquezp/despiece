@@ -1,6 +1,8 @@
 # Product vision
 
-**Taller Moto** is an interactive 3D experience in the browser: a construction-kit motorcycle with hundreds of pieces that takes itself apart in front of you, lets you explore it system by system, and challenges you to put key assemblies back together.
+**Despiece** (*353 piezas. La 354 eres tú.*) is an interactive 3D experience in the browser: a construction-kit motorcycle with hundreds of pieces that takes itself apart in front of you, lets you explore it system by system, and challenges you to put key assemblies back together.
+
+The names of the product and its views are in [ADR 0009](adr/0009-product-name-and-view-names.md).
 
 It is a **portfolio flagship**. Every decision is judged by one question: *does this make a reviewer conclude that the author is a full-stack engineer who is equally strong on the creative side and on advanced engineering?*
 
@@ -20,24 +22,24 @@ A complete visit lasts **5–8 minutes**. Someone in a hurry sees the best part 
 
 Full-screen dark studio. The assembled bike turns slowly under studio lighting. One line of copy: *"Una moto de N piezas. Desármala."* (N comes from the validated part catalog — never from mesh or node counts). Scrolling (or pressing **Desarmar**) scrubs the original explode animation (1,086 animated nodes) forwards and backwards: every piece flies out along its authored path. Hovering a piece shows its name and system.
 
-### Act 2 — Explore: "the bike by systems"
+### Act 2 — Plano: "the bike by systems"
 
-When the explosion settles, pieces regroup and are tinted by system: front wheel, steering, engine, transmission, frame, bodywork, suspension. Selecting a system flies the camera to it, dims the rest, and opens a card: name, piece count, what it does, **Entrar al taller**.
+When the explosion settles, pieces regroup and are tinted by system: front wheel, steering, engine, transmission, frame, bodywork, suspension. Selecting a system flies the camera to it, dims the rest, and opens a card: name, piece count, what it does, **Ir al banco**.
 
-### Act 3 — Missions: four short workshop missions (1–2 min each)
+### Act 3 — Banco: four short missions (1–2 min each)
 
 1. **Rueda delantera** — assemble the wheel (based on step 70 of the kit manual).
 2. **Transmisión** — sprocket, crown, chain; then the test bench with the chain running.
 3. **Suspensión** — springs and the compression bench.
-4. **Ensamblaje final** *(new)* — place the 6–7 major sub-assemblies on the frame. Closes the story without 500 steps.
+4. **Cierre** (final assembly) — place the 6–7 major sub-assemblies on the frame. Closes the story without 500 steps.
 
 Shared feel: magnetic snap with sound and haptics, optional hints, no walls of text. Guided and Challenge modes, records, undo.
 
-### Act 4 — Showroom
+### Act 4 — Vitrina (showroom)
 
-The finished bike on a turntable. **Arrancar** spins the wheels and runs the chain. Photo mode (download / share link), a summary of time and hints used, and **Cómo se hizo**.
+The finished bike on a turntable. **Arrancar** spins the wheels and runs the chain. Photo mode (download / share link), a summary of time and hints used, and **Memoria técnica**.
 
-### Act 5 — "How it was made" (case study)
+### Act 5 — Memoria técnica (case study)
 
 The page senior reviewers read: the pipeline Rhino → Cinema 4D → Blender → glTF → browser; before/after numbers (143 MB → ~10 MB, 3.85 M → ~0.5 M triangles); architecture; performance budgets and how they are enforced; what was hard and what was learned.
 
