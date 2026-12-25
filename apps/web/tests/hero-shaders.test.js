@@ -83,6 +83,15 @@ test('GLSL (WebGL2 fallback): unsigned part ids, texelFetch and collapse in both
   assert.match(fragment, /positionPrevious/);
 });
 
+test('materials with surface relief light the turned normal, not the one in the file', () => {
+  for (const forceWebGL of [false, true]) {
+    const { vertex, fragment } = buildShaders({ forceWebGL });
+    const turned = vertex.search(/normalLocal = \( normalLocal \+[^;]*heroPartRotation/);
+    const passedOn = vertex.search(/vNormalLocal = normalLocal/);
+    assert.ok(turned > 0 && passedOn > turned, 'the varying carries the normal after the turn');
+    assert.match(fragment, /normalView = [^;]*vNormalLocal/);
+  }
+});
 
 // Tints are read per vertex (constant per part) and passed on as a vec4 varying, so the fragment
 // stage never needs the integer part id, which would require flat interpolation.
