@@ -325,10 +325,23 @@
 }
 @media (max-width: 600px) {
   .mission-head {
-    grid-template-columns: auto 1fr auto;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 8px;
     height: 56px;
   }
+  .mission-back {
+    padding-right: 4px;
+  }
+  .mission-options {
+    gap: 4px;
+  }
+  .mission-where strong {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
   .mission-where {
+    min-width: 0;
     flex-direction: column;
     align-items: flex-start;
     gap: 0;

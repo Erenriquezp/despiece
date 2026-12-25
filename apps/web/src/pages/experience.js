@@ -177,10 +177,13 @@ async function main() {
     workshop: mountWorkshop,
   });
 
+  let shownPath = null;
   /** @param {import('../domain/router.js').Route} next @param {{ traversal?: boolean }} [options] */
   function show(next, { traversal = false } = {}) {
     context.chip.hide();
-    progressPanel.close();
+    // The act remounts on the same path when the 3D arrives: a panel the visitor opened stays open.
+    if (formatRoute(next) !== shownPath) progressPanel.close();
+    shownPath = formatRoute(next);
     progressPanel.render(); // a mission may have been played since
     // Coming back (Back) from Explore returns to the end of the story; a fresh visit starts at the top.
     const returningToStory = acts.current() === 'explore' && next.act === 'intro';

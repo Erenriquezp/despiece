@@ -1,7 +1,7 @@
 /** @typedef {import('./storage-port.js').StoragePort} StoragePort */
 export const springs = [
-  { id: 'resorte_izquierdo', support: 'pata_izquierda', label: 'Izquierdo', offset: [-0.65, 0.18, 0.22] },
-  { id: 'resorte_derecho', support: 'pata_derecha', label: 'Derecho', offset: [0.72, 0.26, 0.28] },
+  { id: 'resorte_izquierdo', support: 'pata_izquierda', label: 'Resorte izquierdo', offset: [-0.65, 0.18, 0.22] },
+  { id: 'resorte_derecho', support: 'pata_derecha', label: 'Resorte derecho', offset: [0.72, 0.26, 0.28] },
 ];
 
 const key = 'taller-moto:suspension:montaje:v1';
