@@ -23,8 +23,8 @@ export function createSummary(storage, pieces) {
   const done = missions.filter(({ completed }) => completed).length;
   if (!done) {
     panel.append(
-      element('p', '', 'Todavía no has montado ningún conjunto.'),
-      routeLink('pill ink', 'Ir al banco', '/taller'),
+      element('p', '', 'Todavía no has armado ninguna parte.'),
+      routeLink('pill ink', 'Armar la moto', '/taller'),
     );
     return panel;
   }
@@ -36,7 +36,7 @@ export function createSummary(storage, pieces) {
     const item = element('li', completed ? 'done' : '');
     item.append(element('span', '', title));
     if (completed) item.append(element('span', 'showroom-stat', `${formatDuration(timeMs)} · ${hintsText(hints)}`));
-    else item.append(routeLink('', 'Montar', `/taller/${id}`));
+    else item.append(routeLink('', 'Armar', `/taller/${id}`));
     list.append(item);
   }
   details.append(list);

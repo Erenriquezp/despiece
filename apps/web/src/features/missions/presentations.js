@@ -11,7 +11,7 @@ export const MISSION_PRESENTATIONS = Object.freeze({
     system: 'rueda-delantera',
     lit: Object.freeze(['rueda-delantera', 'suspension-delantera', 'direccion']),
     reward: 'spin',
-    doneTitle: '¡Rueda delantera montada!',
+    doneTitle: '¡Rueda delantera armada!',
     chips: Object.freeze({
       rin: 'Rin',
       eje: 'Eje',
@@ -30,7 +30,7 @@ export const MISSION_PRESENTATIONS = Object.freeze({
     system: 'transmision',
     lit: Object.freeze(['transmision', 'rueda-trasera', 'suspension-trasera']),
     reward: 'drive',
-    doneTitle: '¡Transmisión montada!',
+    doneTitle: '¡Transmisión armada!',
     chips: Object.freeze({ pinon: 'Piñón', corona: 'Corona', cadena: 'Cadena' }),
     details: Object.freeze(Object.fromEntries(transmissionSteps.map(step => [step.id, step.detail]))),
     next: '/taller/suspension',
@@ -42,7 +42,7 @@ export const MISSION_PRESENTATIONS = Object.freeze({
     system: 'suspension-delantera',
     lit: Object.freeze(['suspension-delantera', 'rueda-delantera', 'direccion']),
     reward: 'compression',
-    doneTitle: '¡Suspensión montada!',
+    doneTitle: '¡Suspensión armada!',
     chips: Object.freeze({ resorte_izquierdo: 'Resorte izq.', resorte_derecho: 'Resorte der.' }),
     details: Object.freeze({
       resorte_izquierdo: 'El resorte amortigua los golpes de la rueda dentro de la pata izquierda de la horquilla.',

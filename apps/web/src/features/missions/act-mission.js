@@ -52,7 +52,7 @@ function missingCard(section, text) {
   back.href = '/taller';
   back.dataset.route = '/taller';
   back.dataset.autofocus = '';
-  back.textContent = 'Volver al banco';
+  back.textContent = 'Volver a Armar';
   card.append(heading, back);
   section.replaceChildren(card);
 }
@@ -63,21 +63,21 @@ function staticCard(section, presentation, def, { failed = false } = {}) {
   if (failed) card.dataset.failed = '';
   const image = document.createElement('img');
   image.src = presentation.poster;
-  image.alt = presentation.posterAlt ?? `${def.title}: render del banco de la misión`;
+  image.alt = presentation.posterAlt ?? `${def.title}: imagen de la misión`;
   const loading = document.createElement('p');
   loading.className = 'mission-loading';
-  loading.textContent = presentation.loading ?? 'Cargando el banco…';
+  loading.textContent = presentation.loading ?? 'Cargando la misión…';
   const off = document.createElement('p');
   off.className = 'mission-nogl';
   off.textContent = 'Esta misión necesita 3D, que tu navegador no ha podido iniciar.';
   const failedText = document.createElement('p');
   failedText.className = 'mission-failed';
-  failedText.textContent = 'No hemos podido cargar el banco. Vuelve a intentarlo en un momento.';
+  failedText.textContent = 'No hemos podido cargar la misión. Vuelve a intentarlo en un momento.';
   const back = document.createElement('a');
   back.className = 'pill glass';
   back.href = '/taller';
   back.dataset.route = '/taller';
-  back.textContent = 'Volver al banco';
+  back.textContent = 'Volver a Armar';
   if (failed) back.dataset.autofocus = '';
   card.append(image, loading, off, failedText, back);
   section.replaceChildren(card);

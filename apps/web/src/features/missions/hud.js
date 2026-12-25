@@ -70,12 +70,12 @@ export function createHud(section, def, presentation, handlers, reward = null) {
   // The last mission so far leads back to the hub: one link, not two to the same place.
   const toHub = presentation.next === '/taller';
   if (!toHub) {
-    const back = element('a', 'pill glass', 'Volver al banco');
+    const back = element('a', 'pill glass', 'Volver a Armar');
     back.href = '/taller';
     back.dataset.route = '/taller';
     doneActions.append(back);
   }
-  const next = element('a', 'pill ink', presentation.nextLabel ?? (toHub ? 'Volver al banco' : 'Siguiente misión'));
+  const next = element('a', 'pill ink', presentation.nextLabel ?? (toHub ? 'Volver a Armar' : 'Siguiente misión'));
   next.href = presentation.next;
   next.dataset.route = presentation.next;
   doneActions.append(next);
@@ -96,7 +96,7 @@ export function createHud(section, def, presentation, handlers, reward = null) {
       const current = selected ?? (run.mode === 'guiado' ? available[0] : null);
       const move = def.moves.find(candidate => candidate.id === current);
       step.textContent = `${def.title} · ${Math.min(run.done.length + 1, total)} / ${total}`;
-      heading.textContent = run.completed ? 'Montaje completo' : move ? move.label : 'Elige la pieza siguiente';
+      heading.textContent = run.completed ? 'Armado completo' : move ? move.label : 'Elige la pieza siguiente';
       detail.textContent = run.completed ? '' : move ? (presentation.details[move.id] ?? '') : '';
       for (const [id, chip] of chips) {
         const state = run.done.includes(id) ? 'done' : showNext && available[0] === id ? 'next' : 'pending';

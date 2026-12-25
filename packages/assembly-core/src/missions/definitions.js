@@ -53,7 +53,7 @@ const block = (id, label, requires = []) => ({ id, label, parts: [id], requires 
  */
 export const FINAL_ASSEMBLY = {
   id: 'ensamblaje',
-  title: 'Cierre',
+  title: 'Armado final',
   moves: [
     block('direccion', 'Dirección y frontal'),
     block('rueda', 'Rueda delantera', ['direccion']),
