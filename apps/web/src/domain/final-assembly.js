@@ -31,7 +31,7 @@ export const BLOCKS = Object.freeze({
   direccion: {
     systems: ['direccion', 'suspension-delantera'],
     // The front cowl only touches the steering, and these struts hold the fork.
-    add: ids([[21, 27], [30, 32], [35, 38], [54, 56], 58, [64, 68], 74, 75, 115, 279, 314, 346]),
+    add: ids([[21, 32], [35, 38], [54, 56], 58, [64, 68], 74, 75, 115, 279, 314, 346]),
     approach: [-0.12, 0, 0],
     mounts: ids([278, 295, 338, 344]),
   },
@@ -43,7 +43,8 @@ export const BLOCKS = Object.freeze({
   },
   motor: {
     systems: ['motor'],
-    add: ids([262, 263, 267, 283, 299, 300]),
+    // The exhaust headers and the silencer under the engine hang from the cylinders.
+    add: ids([262, 263, 267, 283, 299, 300, [374, 378]]),
     approach: [0, 0, 0.12],
     mounts: ids([90, 273, 285, 286, 306, 308, 338, 344]),
   },
@@ -88,7 +89,7 @@ const LAYOUTS = Object.freeze({
   wide: {
     direccion: [-0.0573, -0.05, 0.1028],
     rueda: [0.0176, -0.0033, 0.2864],
-    motor: [0.0949, -0.0555, 0.2344],
+    motor: [0.0949, -0.0346, 0.2344],
     trasera: [0.2122, -0.0037, -0.0468],
     transmision: [0.1692, -0.0341, 0.1125],
     escape: [-0.0127, -0.1347, -0.1862],
@@ -97,7 +98,7 @@ const LAYOUTS = Object.freeze({
   tall: {
     direccion: [0.1585, -0.05, 0.2215],
     rueda: [0.3687, -0.0033, 0.4592],
-    motor: [0.243, -0.0555, 0.2475],
+    motor: [0.243, -0.0346, 0.2475],
     trasera: [0.2581, -0.0037, 0.2449],
     transmision: [0.3299, -0.0341, 0.3734],
     escape: [0.0057, -0.1347, -0.1124],

@@ -1,7 +1,7 @@
 {
   "name": "despiece",
   "private": true,
-  "description": "353 piezas. La 354 eres tú. An interactive 3D motorcycle you take apart and rebuild, built with Three.js.",
+  "description": "399 piezas. La 400 eres tú. An interactive 3D motorcycle you take apart and rebuild, built with Three.js.",
   "type": "module",
   "workspaces": [
     "apps/*",

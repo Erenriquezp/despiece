@@ -253,10 +253,10 @@ test(
     await page.goto('/taller');
     await expect(page.locator('.workshop h1')).toHaveText('Banco');
     await expect(page.locator('.workshop-card')).toHaveCount(5);
-    await expect(page.locator('.workshop-card').first()).toContainText('8 piezas · 6 pasos');
+    await expect(page.locator('.workshop-card').first()).toContainText('10 piezas · 6 pasos');
     await expect(page.locator('.workshop-card.soon')).toHaveCount(1);
     await expect(page.locator('.workshop-card.soon')).toContainText('Vitrina');
-    await expect(page.locator('.workshop-card', { hasText: 'Cierre' })).toContainText('353 piezas · 7 bloques');
+    await expect(page.locator('.workshop-card', { hasText: 'Cierre' })).toContainText('399 piezas · 7 bloques');
     await expect(page.getByRole('link', { name: 'Empezar: Cierre' })).toHaveAttribute('href', '/taller/ensamblaje');
     await expect(page.getByRole('link', { name: 'Empezar: Transmisión' })).toHaveAttribute(
       'href',

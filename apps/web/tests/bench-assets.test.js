@@ -63,9 +63,12 @@ test('every bench primitive has vertex AO', async () => {
   }
 });
 
-test('the crown uses both dark grey and steel', async () => {
+test('the bench wears the finishes of the hero: aluminium crown, golden chain, new tyres and discs', async () => {
   const { slots } = await nodeSlots('bench-transmision.glb');
-  assert.ok(slots.get('corona').includes('absDarkGrey') && slots.get('corona').includes('steel'), slots.get('corona'));
+  assert.deepEqual(slots.get('corona'), ['aluminium']);
+  assert.deepEqual(slots.get('cadena'), ['chain']);
+  assert.ok(slots.get('rueda_trasera').includes('rubber'), slots.get('rueda_trasera'));
+  assert.ok(slots.get('rin_trasero').includes('steel'), 'the brake disc turns with the rim');
 });
 
 test('soporte uses its fallback slot', async () => {

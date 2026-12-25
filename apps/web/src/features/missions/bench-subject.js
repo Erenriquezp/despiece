@@ -2,7 +2,7 @@
 // swapped under a short dip, and the target of a move shows as a ghost.
 import { Box3, MeshBasicNodeMaterial, Vector3 } from 'three/webgpu';
 import { missionPose } from '@despiece/assembly-core';
-import { BENCHES } from '../../domain/bench-crosswalk.js';
+import { BENCHES, builtFit } from '../../domain/bench-crosswalk.js';
 import { fitView } from '../../domain/framing.js';
 import { SYSTEM_CONTENT, SYSTEM_ORDER } from '../../domain/systems-content.js';
 import { VIEW_DIRECTION } from '../experience/act-intro.js';
@@ -51,7 +51,8 @@ export async function createBenchSubject(
   { def, presentation, signal, load = loadBench, veil = createVeil() },
 ) {
   const { stage, hero, catalog, reducedMotion } = context;
-  const { fit, lift } = BENCHES[def.id];
+  const { lift } = BENCHES[def.id];
+  const fit = builtFit(BENCHES[def.id]);
   const { explodeFrom = 0 } = context;
   hero.setExplode(explodeFrom); // as the last act showed it, until the bench has loaded
   let bench;

@@ -5,20 +5,20 @@
     {
       "file": "assets/runtime/bench-rueda.glb",
       "origin": "built from assets/runtime/rueda_delantera.glb and the hero palette (tools/asset-pipeline/scripts/build-benches.mjs)",
-      "bytes": 808920,
-      "sha256": "0d9c984c04aa8ab88f25d5b602f2385b66b1fbe1f38631845ab496ca0898f5ef"
+      "bytes": 807256,
+      "sha256": "6c10e3ec2e68490d71f444c7359668d40c6d99e78fda5eb2169ccf1cad2a86a6"
     },
     {
       "file": "assets/runtime/bench-suspension.glb",
       "origin": "built from assets/runtime/suspension.glb and the hero palette (tools/asset-pipeline/scripts/build-benches.mjs)",
-      "bytes": 311900,
-      "sha256": "9ed9615d55f79e93a08d13d0142270d7c61a9fde7536243894cde515991774ae"
+      "bytes": 345744,
+      "sha256": "b6b7ce2c163a8243f65272d5fd24f32a3f7df7a0eb2ea93796e22630e6e46263"
     },
     {
       "file": "assets/runtime/bench-transmision.glb",
       "origin": "built from assets/runtime/transmision.glb and the hero palette (tools/asset-pipeline/scripts/build-benches.mjs)",
-      "bytes": 1511572,
-      "sha256": "069f70ae0b888a5a55c274182fec444fc5aa94795a1b167d8d09e0830e1e47d1"
+      "bytes": 1404036,
+      "sha256": "9a006d599362749f4a4d0ed478b075dafb426678e858d22d3df08de375df2ba9"
     },
     {
       "file": "assets/runtime/eslabon.glb",
@@ -29,26 +29,26 @@
     {
       "file": "assets/runtime/hero-parts.json",
       "origin": "private workspace: reference export (hero asset pipeline)",
-      "bytes": 359015,
-      "sha256": "54d422dcb6c8aa626f30a508d772cbb73b283c97b41331aeb04a8da15eb1dfc6"
+      "bytes": 377360,
+      "sha256": "a54c3eec982dd780921666aac1d1270bde21284d6849838dd6f97f268cd022b7"
     },
     {
       "file": "assets/runtime/hero-poster-landscape.webp",
       "origin": "rendered from the experience shell (tools/asset-pipeline/scripts/build-poster.mjs)",
-      "bytes": 32470,
-      "sha256": "55cb95fc3c17e75d658aa5d2cf4b89d78809dbd8452ad28b5a27ab59f4f1a482"
+      "bytes": 36914,
+      "sha256": "cb7a4f44503c7447d278ccff3e3675f6709fad0c0afa24752901092f9bef9862"
     },
     {
       "file": "assets/runtime/hero-poster-portrait.webp",
       "origin": "rendered from the experience shell (tools/asset-pipeline/scripts/build-poster.mjs)",
-      "bytes": 34146,
-      "sha256": "23d9a837c794ff88f1380bf140c73242c6a15df4ea2b0b5dbd5358ee70284287"
+      "bytes": 39482,
+      "sha256": "6e3b4f0a31b233f29f48b350ec65edccfa85799a3d3d5497302d9f4715ba019f"
     },
     {
       "file": "assets/runtime/hero.glb",
       "origin": "private workspace: reference export (hero asset pipeline)",
-      "bytes": 7260696,
-      "sha256": "c60aca3386e607188e5a014a2324202eaf2235211290ecdd3e537060654ba6b3"
+      "bytes": 8216932,
+      "sha256": "8a45b64954f6853835a660d4f6a09827b44f07eefff0755972fa3072d81ab788"
     },
     {
       "file": "assets/runtime/moto_completa_ao.glb",
