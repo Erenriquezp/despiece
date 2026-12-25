@@ -36,3 +36,7 @@ The product is **Despiece**, with the third option's idea as its tagline: «353 
 - Workspace packages move to the `@despiece/` scope. Mission ids, module names and material names inside the GLBs do not change.
 - Design documents and ADRs written before this date keep the old names.
 - A quick web search found no app or game with this name. Trademarks and domains have not been checked.
+
+## Amendment — 399 parts (2026-12-25)
+
+The remodelled bike has 399 parts, so the tagline reads «399 piezas. La 400 eres tú.» and the bike wears the number 400. The rule is unchanged: both numbers come from the catalog at build time. The race number is modelled (`tools/asset-pipeline/blender/detail_parts.py`), so it must follow by hand if the count changes again.

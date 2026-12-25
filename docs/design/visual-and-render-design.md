@@ -73,18 +73,17 @@ Text on glass keeps ≥ 4.5:1 against the worst-case backdrop (verified with the
 
 All materials are `MeshPhysicalNodeMaterial` (TSL). Parts are mapped from the reference glTF's 1,120 duplicated materials to these slots by colour clustering in the pipeline.
 
-| Slot | Base colour (sRGB) | Metalness | Roughness | Extras |
-| --- | --- | --- | --- | --- |
-| ABS red (fairings) | `#B5121B` | 0 | 0.28 | clearcoat 0.35, roughness 0.15 |
-| ABS light grey (beams) | `#A7AEB5` | 0 | 0.42 | — |
-| ABS dark grey (frame, "gris medio") | `#6E747C` | 0 | 0.45 | — |
-| ABS blue (pins) | `#1F3F8F` | 0 | 0.38 | — |
-| ABS black (rims) | `#565E67` | 0 | 0.34 | vertex AO at 25 % |
-| Rubber (tyres) | `#222428` | 0 | 0.86 | sheen 0.35 (soft rim), no clearcoat, vertex AO at 25 % |
-| Steel (axles, springs) | `#8C939B` | 1 | 0.32 | anisotropy 0.3 only on meshes with UVs (tangents); none on the current kit meshes |
-| Chain | `#51575E` | 0.9 | 0.45 | vertex AO at 25 % |
+Values live in `engine/render/material-slots.js`; this table records the intent (owner's request, 2026-12-24: a hyperreal scale model with a wider palette).
 
-Tuned in the look-dev spike (§7): dark grey raised from `#3D4349` to `#6E747C` because the source "gris medio" (linear ≈ 0.18) made the frame read as black; micro-surface noise frequency 300 per metre for plastics and rubber, 400 for metals (≈ 3 mm features on a 0.34 m model); studio environment intensity 1.4.
+| Family | Slots | Finish |
+| --- | --- | --- |
+| Painted panels | red `#B40811`, white `#E9ECEF`, blue `#1238B4` | Gloss: clearcoat 0.8, roughness 0.34, almost no grain |
+| Kit plastic | light grey `#9AA0A7`, dark grey `#42474E`, black `#1E2125` | Satin with moulding grain; the darker the slot, the lighter its baked AO |
+| Metal | steel, aluminium, gold, bronze, chain | Metalness 1, brushed relief, baked AO at 50 % because metal only shows its surroundings |
+| Soft | rubber `#202124`, leather `#1B1B1E` | Fine grain and a little sheen; leather has creased cells |
+| Clear and lamps | glass, white, amber and red lamps | Glass goes from 12 % opacity head on to 70 % at the edge; lamps are emissive and fade with Explore's tints |
+
+Relief comes from three tileable maps built in code (`surface-textures.js`) and projected along three axes, because the hero has no UVs. Plastics are double-sided: many reference shells are open. The studio has an overhead bank, split windows on both sides, front and rear strips and a floor bounce; the dark gaps between them are what separates one black part from the next.
 
 **Micro-surface without UVs.** The runtime meshes carry no UVs (the reference export has UVs on most primitives, but the hero pipeline strips them), and unwrapping ~350 parts for textures is out of scope. Surface detail is procedural in TSL: 3D noise sampled in each part's local space (no UVs, moves with the part) modulates roughness (moulded plastic sheen variation, ±0.04) and, for rubber, a fine grain normal perturbation. Zero texture downloads; resolution-independent.
 
@@ -142,7 +141,7 @@ One renderer for the whole SPA ([ADR 0004](../adr/0004-layered-app-and-single-re
 
 ## 6. Asset pipeline additions (to ADR 0005)
 
-1. Material clustering → 8 slots (§4.2), with a report of which source materials map where.
+1. Material clustering → 8 source slots, plus the finishes of the modelled parts (§4.2), with a report of which source materials map where.
 2. Weighted normals + selective bevel within budget.
 3. Vertex AO bake per part in assembled pose.
 4. Export with `COLOR_0` (AO) and no UVs; Meshopt; budget check now includes vertex-attribute size.

@@ -1,6 +1,6 @@
 # Despiece
 
-**353 piezas. La 354 eres tú.**
+**399 piezas. La 400 eres tú.**
 
 An interactive 3D motorcycle in the browser. It takes itself apart in front of you, lets you explore it system by system, and then asks you to put it back together. Built with Three.js on WebGPU (WebGL2 fallback) from an original CAD assembly.
 
@@ -10,7 +10,7 @@ An interactive 3D motorcycle in the browser. It takes itself apart in front of y
 
 ## What you can do today
 
-- **Portada** (`/`): scroll through a five-beat story in which 353 parts follow their original explode paths.
+- **Portada** (`/`): scroll through a five-beat story in which 399 parts follow their original explode paths.
 - **Plano** (`/explorar`): explore the exploded bike by its ten systems; each one explains what it does.
 - **Banco** (`/taller`): four missions, played by dragging, with buttons or with the keyboard alone, in *Guiado* or *Reto*.
   - **Rueda delantera**: build the front wheel in six steps, then spin it.
@@ -22,7 +22,7 @@ An interactive 3D motorcycle in the browser. It takes itself apart in front of y
 ## Engineering highlights
 
 - **A reproducible asset pipeline**: a 143 MB, 3.85 M triangle export becomes 7.6 MB and 592 k triangles, with a budget gate and no manual steps ([pipeline](docs/asset-pipeline.md)).
-- **353 movable, pickable parts in eight meshes**: offsets and tints live in textures read by TSL shaders, so moving every part costs no extra draw calls ([ADR 0005](docs/adr/0005-hero-asset-pipeline-batchedmesh.md)).
+- **399 movable, pickable parts in seventeen meshes**: offsets and tints live in textures read by TSL shaders, so moving every part costs no extra draw calls ([ADR 0005](docs/adr/0005-hero-asset-pipeline-batchedmesh.md)).
 - **One renderer for the whole experience**: acts mount and unmount on a single stage, without reloading the page ([ADR 0004](docs/adr/0004-layered-app-and-single-renderer-shell.md)).
 - **Layered architecture** (`pages → features → engine / domain`) with the dependency rule **enforced by tests**.
 - **A pure, strictly typed game core**: rules, progress, records, migrations and backups are tested without a browser.
