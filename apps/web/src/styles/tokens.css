@@ -1,5 +1,19 @@
 /* Design tokens — docs/design/visual-and-render-design.md §3.1.
    Colours mirrored in src/engine/render/stage-palette.js (kept in sync by tests). */
+/* Self-hosted, latin subset, SIL OFL 1.1 (licences in public/licenses/). */
+@font-face {
+  font-family: 'Schibsted Grotesk';
+  font-weight: 400 900;
+  font-display: swap;
+  src: url('../../assets/fonts/schibsted-grotesk.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Barlow Semi Condensed';
+  font-weight: 600;
+  font-display: swap;
+  src: url('../../assets/fonts/barlow-semi-condensed-600.woff2') format('woff2');
+}
+
 :root {
   --cyc-light: #e2e5e8;
   --cyc-mid: #d3d7dc;

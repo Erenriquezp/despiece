@@ -13,6 +13,11 @@ body {
   background: var(--backdrop) fixed;
   -webkit-font-smoothing: antialiased;
 }
+button,
+input,
+select {
+  font-family: inherit;
+}
 .sr-only {
   position: absolute;
   width: 1px;
