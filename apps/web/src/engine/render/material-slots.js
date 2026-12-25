@@ -1,34 +1,79 @@
-// Physical material slots for the "premium scale model" look — docs/design/visual-and-render-design.md §4.2.
-// noiseScale: frequency of the procedural micro-surface per model unit (metres; the bike is ~0.34 m long,
-// so 300 gives ~3 mm features). Tuned in the look-dev spike.
-const PLASTIC = { metalness: 0, roughnessJitter: 0.04, noiseScale: 300 };
-const METAL = { roughnessJitter: 0.03, noiseScale: 400 };
+// Physical material slots of the hyperreal scale model — docs/design/visual-and-render-design.md §4.2.
+// surface: which tileable map gives the micro-relief (surface-textures.js). tile: size of one repeat in
+// metres (the bike is ~0.34 m long). relief: strength of its normals. roughnessJitter: how far the
+// broad smudges move the roughness either way.
+// doubleSided: many reference shells are open and their faces point both ways.
+const PLASTIC = { metalness: 0, surface: 'moulded', tile: 0.02, relief: 0.05, roughnessJitter: 0.1, doubleSided: true };
+// aoStrength: metal shows nothing but its surroundings, so full occlusion would turn it black.
+const METAL = {
+  metalness: 1,
+  surface: 'brushed',
+  tile: 0.016,
+  relief: 0.06,
+  roughnessJitter: 0.12,
+  aoStrength: 0.5,
+};
+const GLOSS = { clearcoat: 0.8, clearcoatRoughness: 0.08 };
+const LAMP = {
+  metalness: 0,
+  surface: null,
+  roughness: 0.18,
+  roughnessJitter: 0,
+  clearcoat: 1,
+  clearcoatRoughness: 0.04,
+};
 
 export const MATERIAL_SLOTS = Object.freeze({
-  absRed: Object.freeze({ ...PLASTIC, color: '#B5121B', roughness: 0.28, clearcoat: 0.35, clearcoatRoughness: 0.15 }),
-  absLightGrey: Object.freeze({ ...PLASTIC, color: '#A7AEB5', roughness: 0.42 }),
-  // Tuned in the look-dev spike: the spec's #3D4349 made the 'gris medio' frame read as black.
-  absDarkGrey: Object.freeze({ ...PLASTIC, color: '#6E747C', roughness: 0.45 }),
-  absBlue: Object.freeze({ ...PLASTIC, color: '#1F3F8F', roughness: 0.38 }),
-  // Owner reviews: 2026-11-25 (variant C) lifted near-black #1A1C1F to graphite #2E3339 so rims,
-  // swingarm and tyres stop merging; 2026-11-27 (variant D, on the 353-part hero) found dark parts
-  // still too dark with little separation between details, so the dark slots are lifted again and
-  // keep only a quarter of the baked vertex AO (aoStrength), which had crushed their small pieces.
-  absBlack: Object.freeze({ ...PLASTIC, color: '#565E67', roughness: 0.34, aoStrength: 0.25 }),
+  absRed: Object.freeze({ ...PLASTIC, ...GLOSS, color: '#B40811', roughness: 0.34, relief: 0.025 }),
+  absWhite: Object.freeze({ ...PLASTIC, ...GLOSS, color: '#E9ECEF', roughness: 0.34, relief: 0.025 }),
+  absBlue: Object.freeze({ ...PLASTIC, ...GLOSS, color: '#1238B4', roughness: 0.34, relief: 0.025 }),
+  absLightGrey: Object.freeze({ ...PLASTIC, color: '#9AA0A7', roughness: 0.4, aoStrength: 0.7 }),
+  absDarkGrey: Object.freeze({ ...PLASTIC, color: '#42474E', roughness: 0.42, aoStrength: 0.55 }),
+  absBlack: Object.freeze({ ...PLASTIC, color: '#1E2125', roughness: 0.36, aoStrength: 0.5 }),
   rubber: Object.freeze({
     metalness: 0,
-    roughnessJitter: 0.06,
-    noiseScale: 300,
-    color: '#222428',
-    roughness: 0.86,
+    surface: 'moulded',
+    tile: 0.012,
+    relief: 0.14,
+    roughnessJitter: 0.12,
+    color: '#202124',
+    roughness: 0.74,
     sheen: 0.35,
-    aoStrength: 0.25,
+    aoStrength: 0.6,
   }),
-  steel: Object.freeze({ ...METAL, color: '#8C939B', metalness: 1, roughness: 0.32, anisotropy: 0.3 }),
-  chain: Object.freeze({ ...METAL, color: '#51575E', metalness: 0.9, roughness: 0.45, aoStrength: 0.25 }),
+  leather: Object.freeze({
+    metalness: 0,
+    surface: 'leather',
+    tile: 0.018,
+    relief: 0.55,
+    roughnessJitter: 0.1,
+    color: '#1B1B1E',
+    roughness: 0.62,
+    sheen: 0.12,
+  }),
+  steel: Object.freeze({ ...METAL, color: '#C3C8CE', roughness: 0.26, anisotropy: 0.3 }),
+  aluminium: Object.freeze({ ...METAL, color: '#B4B9BF', roughness: 0.38, relief: 0.08, roughnessJitter: 0.06 }),
+  gold: Object.freeze({ ...METAL, color: '#D9981E', roughness: 0.28, relief: 0.03 }),
+  bronze: Object.freeze({ ...METAL, color: '#8F7A66', roughness: 0.36 }),
+  chain: Object.freeze({ ...METAL, color: '#C9A354', roughness: 0.34 }),
+  glass: Object.freeze({
+    metalness: 0,
+    surface: null,
+    roughnessJitter: 0,
+    color: '#DCE6EE',
+    roughness: 0.05,
+    clearcoat: 1,
+    clearcoatRoughness: 0.03,
+    // Opacity facing the viewer and at grazing angles.
+    opacity: Object.freeze([0.12, 0.7]),
+  }),
+  lampWhite: Object.freeze({ ...LAMP, color: '#EAF2FF', emissive: '#CFE2FF', emissiveIntensity: 2.6 }),
+  lampAmber: Object.freeze({ ...LAMP, color: '#FF8A12', emissive: '#FF7A00', emissiveIntensity: 0.35 }),
+  lampRed: Object.freeze({ ...LAMP, color: '#C8101A', emissive: '#FF1420', emissiveIntensity: 0.9 }),
 });
 
-// Source material names come from the reference export, e.g. "Referencia | rojo".
+// Source material names come from the reference export, e.g. "Referencia | rojo". The benches name
+// their materials the same way, including the finishes only the modelled parts use.
 const SOURCE_TO_SLOT = Object.freeze({
   rojo: 'absRed',
   'gris claro': 'absLightGrey',
@@ -38,6 +83,11 @@ const SOURCE_TO_SLOT = Object.freeze({
   'goma negra': 'rubber',
   metal: 'steel',
   'negro resorte': 'chain',
+  blanco: 'absWhite',
+  oro: 'gold',
+  aluminio: 'aluminium',
+  bronce: 'bronze',
+  cuero: 'leather',
 });
 
 const FALLBACK_SLOT = 'absLightGrey';

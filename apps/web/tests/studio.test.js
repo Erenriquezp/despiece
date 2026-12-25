@@ -9,11 +9,21 @@ import {
   invalidateShadows,
 } from '../src/engine/render/studio.js';
 
-test('layout has the four named lightformers with positive intensity', () => {
+test('the studio has an overhead bank, windows on both sides, strips and a floor bounce', () => {
   const layout = lightformerLayout();
   assert.deepEqual(
     layout.map(light => light.name),
-    ['top-softbox', 'strip-left', 'strip-right', 'warm-kicker'],
+    [
+      'top-softbox',
+      'window-left-a',
+      'window-left-b',
+      'window-right-a',
+      'window-right-b',
+      'strip-front',
+      'strip-rear',
+      'floor-bounce',
+      'warm-kicker',
+    ],
   );
   for (const light of layout) {
     assert.ok(light.intensity > 0, light.name);
@@ -70,7 +80,7 @@ test('shadow catchers stay out of the depth buffer so GTAO ignores them', () => 
 
 test('studio environment intensity is tuned above the neutral default', async () => {
   const { STUDIO_ENVIRONMENT_INTENSITY } = await import('../src/engine/render/studio.js');
-  assert.equal(STUDIO_ENVIRONMENT_INTENSITY, 1.4);
+  assert.equal(STUDIO_ENVIRONMENT_INTENSITY, 1.15);
 });
 
 test('rim light comes from behind the model, casts no shadow and aims at the target', () => {

@@ -12,7 +12,7 @@ import {
   Sphere,
   Vector3,
 } from 'three/webgpu';
-import { materialColor, positionGeometry } from 'three/tsl';
+import { materialColor, materialEmissive, positionGeometry } from 'three/tsl';
 import { createPartOffsets } from './part-offsets.js';
 import { createPartTints } from './part-tints.js';
 import { createPartPicker } from './part-picker.js';
@@ -140,10 +140,11 @@ export function createHeroModel(gltfScene, catalog, { createMaterial, writeOffse
     });
     material.positionNode = offsets.positionFn;
     material.colorNode = tintedColor;
+    if (material.emissive?.getHex()) material.emissiveNode = tints.glowNode(materialEmissive);
     const mesh = new Mesh(geometry, material);
     mesh.name = `hero_${slot}`;
     mesh.userData.slot = slot;
-    mesh.castShadow = mesh.receiveShadow = true;
+    mesh.castShadow = mesh.receiveShadow = !material.transparent;
     root.add(mesh);
   }
 

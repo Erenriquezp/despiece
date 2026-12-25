@@ -27,7 +27,7 @@ test('rejects duplicate part ids', () => rejects(json => (json.parts[1].id = 'p-
 test('rejects a gap in part indices', () => rejects(json => (json.parts[2].index = 5), /index/));
 test('rejects a part in an undeclared system', () =>
   rejects(json => (json.parts[0].system = 'motor'), /undeclared system "motor"/));
-test('rejects an unknown material slot', () => rejects(json => json.slots.push('gold'), /slot "gold"/));
+test('rejects an unknown material slot', () => rejects(json => json.slots.push('velvet'), /slot "velvet"/));
 test('rejects bounds that are not six numbers', () => rejects(json => (json.parts[0].bounds = [0, 0, 0]), /bounds/));
 test('rejects a path whose first key is not the assembled pose', () =>
   rejects(json => (json.parts[1].path[0] = [0, 0.01, 0, 0]), /first key/));

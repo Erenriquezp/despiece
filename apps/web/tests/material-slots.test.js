@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { MATERIAL_SLOTS, slotForSourceMaterial } from '../src/engine/render/material-slots.js';
+import { SURFACES } from '../src/engine/render/surface-textures.js';
 
 const glbJson = async name => {
   const bytes = await readFile(new URL(`../assets/runtime/${name}`, import.meta.url));
@@ -26,22 +27,29 @@ test('slots match the spec table', () => {
     'absDarkGrey',
     'absLightGrey',
     'absRed',
+    'absWhite',
+    'aluminium',
+    'bronze',
     'chain',
+    'glass',
+    'gold',
+    'lampAmber',
+    'lampRed',
+    'lampWhite',
+    'leather',
     'rubber',
     'steel',
   ]);
   const red = MATERIAL_SLOTS.absRed;
   assert.deepEqual(
-    [red.color, red.metalness, red.roughness, red.clearcoat, red.clearcoatRoughness, red.roughnessJitter],
-    ['#B5121B', 0, 0.28, 0.35, 0.15, 0.04],
+    [red.color, red.metalness, red.roughness, red.clearcoat, red.clearcoatRoughness],
+    ['#B40811', 0, 0.34, 0.8, 0.08],
   );
-  const steel = MATERIAL_SLOTS.steel;
-  assert.deepEqual(
-    [steel.color, steel.metalness, steel.roughness, steel.anisotropy, steel.roughnessJitter],
-    ['#8C939B', 1, 0.32, 0.3, 0.03],
-  );
-  assert.equal(MATERIAL_SLOTS.rubber.roughnessJitter, 0.06);
-  for (const slot of Object.values(MATERIAL_SLOTS)) assert.ok(slot.noiseScale > 0);
+  for (const id of ['steel', 'aluminium', 'gold', 'bronze', 'chain']) assert.equal(MATERIAL_SLOTS[id].metalness, 1, id);
+  for (const [id, slot] of Object.entries(MATERIAL_SLOTS)) {
+    if (slot.surface) assert.ok(SURFACES.includes(slot.surface) && slot.tile > 0 && slot.relief > 0, id);
+    assert.ok(slot.roughness - slot.roughnessJitter > 0, id);
+  }
 });
 
 test('all materials in moto_completa.glb map to a slot without warnings', async () => {
@@ -64,17 +72,29 @@ test('unknown names fall back and warn once', () => {
   assert.equal(warnings.length, 1);
 });
 
-test('dark grey slot keeps the source mid-grey readable', () => {
-  // Source "gris medio" is linear ~0.18 (#777C85); the slot stays close so the frame does not read as black.
-  assert.equal(MATERIAL_SLOTS.absDarkGrey.color, '#6E747C');
+// Owner review 2026-11-27: dark parts ran together. The blacks are deep again on the scale model, so
+// what keeps them apart is a lighter baked occlusion and a clear step up to the dark grey.
+test('dark slots attenuate the baked vertex AO and stay apart from the dark grey', () => {
+  for (const id of ['absBlack', 'absDarkGrey', 'rubber', 'chain', 'steel', 'aluminium'])
+    assert.ok(MATERIAL_SLOTS[id].aoStrength < 1, id);
+  for (const id of ['absRed', 'absWhite', 'absBlue']) assert.equal(MATERIAL_SLOTS[id].aoStrength ?? 1, 1, id);
+  const luminance = hex => {
+    const linear = [1, 3, 5].map(at => (parseInt(hex.slice(at, at + 2), 16) / 255) ** 2.2);
+    return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2];
+  };
+  assert.ok(luminance(MATERIAL_SLOTS.absDarkGrey.color) > 3 * luminance(MATERIAL_SLOTS.absBlack.color));
 });
 
-// Owner review 2026-11-27 on the hero (variant D): dark parts were too dark, with little separation.
-test('dark slots are lifted and attenuate the baked vertex AO', () => {
-  assert.equal(MATERIAL_SLOTS.absBlack.color, '#565E67');
-  assert.equal(MATERIAL_SLOTS.chain.color, '#51575E');
-  assert.equal(MATERIAL_SLOTS.rubber.color, '#222428');
-  for (const id of ['absBlack', 'chain', 'rubber']) assert.equal(MATERIAL_SLOTS[id].aoStrength, 0.25, id);
-  for (const id of ['absRed', 'absLightGrey', 'absDarkGrey', 'absBlue', 'steel'])
-    assert.equal(MATERIAL_SLOTS[id].aoStrength ?? 1, 1, id);
+test('the finishes of the modelled parts have a bench material name', () => {
+  for (const [name, slot] of [
+    ['blanco', 'absWhite'],
+    ['oro', 'gold'],
+    ['aluminio', 'aluminium'],
+    ['bronce', 'bronze'],
+    ['cuero', 'leather'],
+  ])
+    assert.equal(
+      slotForSourceMaterial(`Referencia | ${name}`, () => {}),
+      slot,
+    );
 });
