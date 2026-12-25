@@ -103,7 +103,7 @@ export function createProgressPanel(host, { storage, progress }) {
     const url = URL.createObjectURL(blob);
     const link = element('a');
     link.href = url;
-    link.download = 'despiece-respaldo.json';
+    link.download = 'despiece-copia.json';
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
     status.textContent = 'Copia lista para descargar.';
