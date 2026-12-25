@@ -140,16 +140,16 @@ export function parseBackup(text) {
   try {
     data = /** @type {Partial<Record<keyof Backup, unknown>> | null} */ (JSON.parse(text));
   } catch {
-    throw new Error('El archivo no contiene un respaldo JSON válido.');
+    throw new Error('El archivo no contiene una copia JSON válida.');
   }
   if (data?.format !== 'taller-moto' || (data.version !== 1 && data.version !== 2)) {
-    throw new Error('El archivo no es un respaldo compatible de Despiece.');
+    throw new Error('El archivo no es una copia compatible de Despiece.');
   }
   const result = /** @type {Backup} */ ({ format: data.format, version: 2 });
   for (const [id] of wheelLevels) {
     const entry = /** @type {{progress?: unknown} | null | undefined} */ (data[id]);
     if (!validEntry(entry) || (entry.progress !== null && !validProgress(entry.progress))) {
-      throw new Error('El respaldo contiene una partida de rueda inválida.');
+      throw new Error('La copia contiene una partida de rueda inválida.');
     }
     result[id] = { progress: entry.progress && wheelProgress(entry.progress), ...entryResult(entry) };
   }
@@ -162,7 +162,7 @@ export function parseBackup(text) {
     !validTransmissionChallenge(entry.challenge) ||
     (entry.mode !== 'guided' && entry.mode !== 'challenge')
   ) {
-    throw new Error('El respaldo contiene una partida de transmisión inválida.');
+    throw new Error('La copia contiene una partida de transmisión inválida.');
   }
   result.transmision = {
     guided: entry.guided,
@@ -175,11 +175,11 @@ export function parseBackup(text) {
       ? { mounted: 0, completed: false }
       : /** @type {{mounted?: unknown, completed?: unknown} | null} */ (data.suspension);
   if (!suspension || !validSuspension(suspension.mounted) || typeof suspension.completed !== 'boolean') {
-    throw new Error('El respaldo contiene una partida de suspensión inválida.');
+    throw new Error('La copia contiene una partida de suspensión inválida.');
   }
   result.suspension = { mounted: suspension.mounted, completed: suspension.completed };
   const evaluation = data.evaluation === undefined ? 0 : data.evaluation;
-  if (!validEvaluationScore(evaluation)) throw new Error('El respaldo contiene una puntuación inválida.');
+  if (!validEvaluationScore(evaluation)) throw new Error('La copia contiene una puntuación inválida.');
   result.evaluation = evaluation;
   const fallbacks = legacyMissions(result);
   result.missions = data.version === 1 ? fallbacks : parseMissionEntries(data.missions, fallbacks);
@@ -207,7 +207,7 @@ function parseMissionEntries(value, fallbacks) {
         typeof entry.runs !== 'object' ||
         Array.isArray(entry.runs)
       ) {
-        throw new Error('El respaldo contiene datos de misión inválidos.');
+        throw new Error('La copia contiene datos de misión inválidos.');
       }
       /** @type {MissionRuns} */
       const runs = {};
@@ -215,7 +215,7 @@ function parseMissionEntries(value, fallbacks) {
         const run = entry.runs[mode];
         if (run === undefined) continue;
         if (!validRun(MISSIONS[id], run) || run.mode !== mode) {
-          throw new Error('El respaldo contiene una partida de misión inválida.');
+          throw new Error('La copia contiene una partida de misión inválida.');
         }
         runs[mode] = missionRun(run);
       }

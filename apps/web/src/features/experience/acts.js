@@ -4,7 +4,6 @@
  * @typedef {object} Act
  * @property {() => void} dispose Restore all stage state and release resources owned by this act.
  * @property {(route: Route) => void} [select]
- * @property {boolean} [stageless] Never touches the stage, so the 3D arriving does not remount it.
  * @property {(next: Route, options: TransitionOptions) => Promise<void>} [leave] Restore leave state before settling on abort.
  */
 /**
@@ -12,11 +11,13 @@
  * @typedef {(context: object, route: Route, options: TransitionOptions) => Act | null | Promise<Act | null>} ActFactory
  */
 
-function restoreFocus(focusKey) {
+/** @param {string | undefined} focusKey @param {boolean} arrived  the visitor came here from another view */
+function restoreFocus(focusKey, arrived) {
   const doc = globalThis.document;
   if (!doc) return;
   const target =
-    doc.querySelector('[data-autofocus]') ??
+    // A page that has just loaded keeps the browser's own focus: nobody asked to be moved.
+    (arrived ? doc.querySelector('[data-autofocus]') : null) ??
     (focusKey == null
       ? null
       : [...doc.querySelectorAll('[data-focus-key]')].find(element => element.dataset.focusKey === focusKey));
@@ -27,6 +28,7 @@ function restoreFocus(focusKey) {
 export function createActSwitcher(factories) {
   let current = null;
   let pending = null;
+  let arrived = false;
 
   function disposeCurrent() {
     const outgoing = current;
@@ -56,11 +58,11 @@ export function createActSwitcher(factories) {
       return schedule(async signal => {
         if (signal.aborted) return;
         const sameAct = current?.route.act === route.act && current.route.mission === route.mission;
-        // A stageless act (the hub) has nothing to gain from the 3D arriving: keep it and its open dialogs.
-        if (sameAct && (current.stage === context.stage || current.act.stageless)) {
+        if (sameAct && current.stage === context.stage) {
           current.act.select?.(route);
           return;
         }
+        if (current && !sameAct) arrived = true;
         try {
           // Attaching a stage is a remount of the same act, so it needs no exit animation.
           if (!sameAct && current?.act.leave) {
@@ -77,7 +79,7 @@ export function createActSwitcher(factories) {
           }
           if (!act) return;
           current = { act, route, stage: context.stage };
-          restoreFocus(focusKey);
+          restoreFocus(focusKey, arrived);
         } catch (error) {
           if (!signal.aborted || error?.name !== 'AbortError') throw error;
         }

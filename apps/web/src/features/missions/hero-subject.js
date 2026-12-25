@@ -9,8 +9,8 @@ import { VIEW_DIRECTION } from '../experience/act-intro.js';
 import { assembleHero } from './hand-over.js';
 import { createPathDots } from './path-dots.js';
 
-/** CSS pixels under the navbar and, on a phone, the title. The act measures what the HUD covers below. */
-const COVERED_TOP = { wide: 72, tall: 172 };
+/** CSS pixels under the mission's bar. The act measures what the HUD covers below. */
+const COVERED_TOP = { wide: 72, tall: 72 };
 const SIDE = 0.95;
 const ENTRY_MARGIN = 1.6;
 const PULSE_SECONDS = 0.9;

@@ -32,5 +32,19 @@ export function createSystemTinter(hero, catalog, order, content) {
       for (const index of parts.get(id) ?? []) hero.tints.set(index, colour.r, colour.g, colour.b, amount);
       return true;
     },
+    /**
+     * Colour only some parts of a system and dim its others, until the next `set` on it.
+     * @param {string} id @param {number[]} chosen part indices
+     */
+    single(id, chosen, amount) {
+      const key = `single${chosen.join()}`;
+      if (last.get(id) === key) return false;
+      last.set(id, key);
+      for (const index of parts.get(id) ?? []) {
+        const { r, g, b } = chosen.includes(index) ? colours.get(id) : backdrop;
+        hero.tints.set(index, r, g, b, chosen.includes(index) ? 1 : amount);
+      }
+      return true;
+    },
   };
 }

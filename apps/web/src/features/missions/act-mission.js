@@ -25,6 +25,7 @@ import { nearestPath, projectOnPolyline, releaseOutcome } from './drag-placement
 import { DIP_MS, animate } from './hand-over.js';
 import { createHeroSubject } from './hero-subject.js';
 import { createHud } from './hud.js';
+import { createMissionHead } from './mission-head.js';
 import { MISSION_PRESENTATIONS } from './presentations.js';
 import { createRunClock } from './run-clock.js';
 import { createReward } from './rewards.js';
@@ -80,7 +81,7 @@ function staticCard(section, presentation, def, { failed = false } = {}) {
   back.textContent = 'Volver a Armar';
   if (failed) back.dataset.autofocus = '';
   card.append(image, loading, off, failedText, back);
-  section.replaceChildren(card);
+  section.append(card);
 }
 
 /** The pose `t` of the way from `a` to `b` (both cover the same names). */
@@ -110,6 +111,7 @@ export async function mountMission(context, route, { signal }) {
       section.replaceChildren();
       section.hidden = true;
       navbar.setForced(false);
+      navbar.setReplaced(false);
       if (previousAct == null) delete root.dataset.act;
       else root.dataset.act = previousAct;
     },
@@ -124,6 +126,10 @@ export async function mountMission(context, route, { signal }) {
     missingCard(section, 'No encontramos esa misión.');
     return { dispose };
   }
+  const head = createMissionHead(def);
+  head.render(loadRun(storage, def, loadMode(storage, id)));
+  section.replaceChildren(head.element);
+  navbar.setReplaced(true);
   if (!stage) {
     staticCard(section, presentation, def);
     return { dispose };
@@ -296,6 +302,7 @@ export async function mountMission(context, route, { signal }) {
   cleanups.push(() => reward?.dispose());
   hud = createHud(
     section,
+    head,
     def,
     presentation,
     {
@@ -402,6 +409,7 @@ export async function mountMission(context, route, { signal }) {
         saveMissionRecord(storage, id, result);
       }
     }
+    context.savedProgress?.notify();
     hud.say('');
     hud.showDone(run);
   }
