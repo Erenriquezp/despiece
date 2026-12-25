@@ -17,6 +17,12 @@ function collectErrors(page) {
 const ready = page => page.waitForFunction(() => window.__mission?.phase === 'playing', null, { timeout: 60_000 });
 const run = page => page.evaluate(() => window.__mission.run);
 const idle = page => page.waitForFunction(() => window.__mission?.busy === false);
+/** One of the mission's options; below 960 px they are folded behind one button. */
+async function option(page, name) {
+  const more = page.getByRole('button', { name: 'Opciones de la misión' });
+  if ((await more.isVisible()) && (await more.getAttribute('aria-expanded')) === 'false') await more.click();
+  return page.getByRole('button', { name, exact: true });
+}
 const place = page => page.getByRole('button', { name: 'Colocar pieza' });
 
 async function placeAllWithButton(page) {
@@ -44,13 +50,13 @@ test('the wheel is completed by tapping Colocar six times', { tag: '@smoke' }, a
   const errors = collectErrors(page);
   await page.goto('/taller/rueda');
   await ready(page);
-  await expect(page.locator('.mission-title')).toContainText('1 / 6');
+  await expect(page.locator('.mission-head')).toContainText('Paso 1 de 6');
   await placeAllWithButton(page);
   const finished = await run(page);
   expect(finished.done).toHaveLength(6);
   expect(finished.attempts).toBe(6);
   await expect(page.getByRole('button', { name: 'Probar giro' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Volver al banco' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Volver a Armar' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Siguiente misión' })).toHaveAttribute('href', '/taller/transmision');
   expect(errors).toEqual([]);
 });
@@ -71,7 +77,8 @@ test('«Siguiente misión» goes from the wheel to transmission without reloadin
     },
   );
   expect(await page.evaluate(() => window.__sameDocument)).toBe(true);
-  await expect(page.locator('.mission-title')).toContainText('Transmisión · 1 / 3');
+  await expect(page.locator('.mission-head')).toContainText('Transmisión');
+  await expect(page.locator('.mission-head')).toContainText('Paso 1 de 3');
   expect(errors).toEqual([]);
 });
 
@@ -135,7 +142,7 @@ test('a double click on Colocar places one move and counts one attempt', async (
 test('a reload mid-mission resumes at the last move with the same mode and counters', async ({ page }) => {
   await page.goto('/taller/rueda');
   await ready(page);
-  await page.getByRole('button', { name: 'Reto' }).click();
+  await (await option(page, 'Reto')).click();
   await idle(page);
   await page.getByRole('button', { name: 'Pista' }).click();
   await place(page).click();
@@ -152,13 +159,13 @@ test('a reload mid-mission resumes at the last move with the same mode and count
   expect(after.done).toEqual(before.done);
   expect(after.attempts).toBe(before.attempts);
   expect(after.hints).toBe(1);
-  await expect(page.getByRole('button', { name: 'Reto' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(await option(page, 'Reto')).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('Reto: a wrong part costs an attempt and switching mode resumes the other run', async ({ page }) => {
   await page.goto('/taller/rueda');
   await ready(page);
-  await page.getByRole('button', { name: 'Reto' }).click();
+  await (await option(page, 'Reto')).click();
   await idle(page);
   await page.locator('.mission-chip', { hasText: 'Seguro' }).click();
   await place(page).click();
@@ -167,7 +174,7 @@ test('Reto: a wrong part costs an attempt and switching mode resumes the other r
   expect(state.done).toEqual([]);
   expect(state.attempts).toBe(1);
   await expect(page.locator('.mission-message')).not.toBeEmpty();
-  await page.getByRole('button', { name: 'Guiado' }).click();
+  await (await option(page, 'Guiado')).click();
   await idle(page);
   state = await run(page);
   expect(state.mode).toBe('guiado');
@@ -177,14 +184,14 @@ test('Reto: a wrong part costs an attempt and switching mode resumes the other r
 test.describe('with motion', () => {
   test.use({ reducedMotion: 'no-preference' });
 
-  test('Explore → Ir al banco runs the hand-over without reloading the document', async ({ page }) => {
+  test('Explore → Armar esta parte runs the hand-over without reloading the document', async ({ page }) => {
     const errors = collectErrors(page);
     await page.goto('/explorar/rueda-delantera');
     await page.waitForFunction(() => document.getElementById('stage')?.classList.contains('ready'), null, {
       timeout: 60_000,
     });
     await page.evaluate(() => (window.__sameDocument = true));
-    await page.getByRole('link', { name: 'Ir al banco' }).click();
+    await page.getByRole('link', { name: 'Armar esta parte' }).click();
     await expect(page).toHaveURL(/\/taller\/rueda$/);
     await ready(page);
     expect(await page.evaluate(() => window.__sameDocument)).toBe(true);
@@ -197,7 +204,7 @@ test.describe('with motion', () => {
     await page.waitForFunction(() => document.getElementById('stage')?.classList.contains('ready'), null, {
       timeout: 60_000,
     });
-    await page.getByRole('link', { name: 'Ir al banco' }).click();
+    await page.getByRole('link', { name: 'Armar esta parte' }).click();
     await page.waitForFunction(() => window.__mission?.phase === 'entering' || window.__mission?.phase === 'playing');
     await page.goBack();
     await expect(page).toHaveURL(/\/explorar\/rueda-delantera$/);
@@ -236,7 +243,7 @@ test('reduced motion: the hand-over is a cut', async ({ page }) => {
 test('an unknown mission shows a card with a way back', async ({ page }) => {
   await page.goto('/taller/no-existe');
   await expect(page.locator('.mission-missing')).toContainText('No encontramos esa misión');
-  await expect(page.getByRole('link', { name: 'Volver al banco' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Volver a Armar' })).toBeVisible();
 });
 
 test('without 3D the mission shows its static card', async ({ page }) => {
@@ -251,12 +258,15 @@ test(
   async ({ page }) => {
     const errors = collectErrors(page);
     await page.goto('/taller');
-    await expect(page.locator('.workshop h1')).toHaveText('Banco');
-    await expect(page.locator('.workshop-card')).toHaveCount(5);
-    await expect(page.locator('.workshop-card').first()).toContainText('10 piezas · 6 pasos');
-    await expect(page.getByRole('link', { name: 'Entrar: Vitrina' })).toHaveAttribute('href', '/showroom');
-    await expect(page.locator('.workshop-card', { hasText: 'Cierre' })).toContainText('399 piezas · 7 bloques');
-    await expect(page.getByRole('link', { name: 'Empezar: Cierre' })).toHaveAttribute('href', '/taller/ensamblaje');
+    await expect(page.locator('.workshop h1')).toHaveText('Arma la moto');
+    await expect(page.locator('.workshop-step')).toHaveCount(5);
+    await expect(page.locator('.workshop-step').first()).toContainText('10 piezas, 6 pasos');
+    await expect(page.getByRole('link', { name: 'Ver la moto: Vitrina' })).toHaveAttribute('href', '/showroom');
+    await expect(page.locator('.workshop-step', { hasText: 'Armado final' })).toContainText('399 piezas, 7 bloques');
+    await expect(page.getByRole('link', { name: 'Empezar: Armado final' })).toHaveAttribute(
+      'href',
+      '/taller/ensamblaje',
+    );
     await expect(page.getByRole('link', { name: 'Empezar: Transmisión' })).toHaveAttribute(
       'href',
       '/taller/transmision',
@@ -267,9 +277,9 @@ test(
     await ready(page);
     expect(await page.evaluate(() => window.__sameDocument)).toBe(true);
     await placeAllWithButton(page);
-    await page.getByRole('link', { name: 'Volver al banco' }).click();
+    await page.getByRole('link', { name: 'Volver a Armar' }).click();
     await expect(page).toHaveURL(/\/taller$/);
-    await expect(page.locator('.workshop-card').first()).toContainText('Hecha ✓');
+    await expect(page.locator('.workshop-step').first()).toContainText('Hecha');
     await expect(page.getByRole('link', { name: 'Repetir: Rueda delantera' })).toBeVisible();
     expect(errors).toEqual([]);
   },
@@ -277,21 +287,21 @@ test(
 
 test('Back and Forward move between Explore, the hub and the wheel', async ({ page }) => {
   await page.goto('/explorar');
-  await page.getByRole('link', { name: 'Banco', exact: true }).click();
+  await page.getByRole('link', { name: 'Armar', exact: true }).click();
   await expect(page).toHaveURL(/\/taller$/);
   await page.getByRole('link', { name: 'Empezar: Rueda delantera' }).click();
   await ready(page);
   await page.goBack();
   await expect(page).toHaveURL(/\/taller$/);
-  await expect(page.locator('.workshop-card')).toHaveCount(5);
+  await expect(page.locator('.workshop-step')).toHaveCount(5);
   await page.goBack();
   await expect(page).toHaveURL(/\/explorar$/);
-  await expect(page.locator('.dock')).toHaveCount(1);
+  await expect(page.locator('.systems')).toHaveCount(1);
   await page.goForward();
   await expect(page).toHaveURL(/\/taller$/);
 });
 
-test('a backup exported from the hub restores runs of all three missions after clearing', async ({ page }) => {
+test('a copy downloaded from «Tu progreso» restores runs of all three missions after clearing', async ({ page }) => {
   // Three benches load in a row, each ~15 s with software rendering.
   test.slow();
   await page.goto('/taller/rueda');
@@ -308,13 +318,15 @@ test('a backup exported from the hub restores runs of all three missions after c
   await idle(page);
   await page.goto('/taller');
   const download = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'Exportar progreso' }).click();
+  await page.getByRole('button', { name: /Tu progreso/ }).click();
+  await page.getByRole('button', { name: 'Descargar copia' }).click();
   const file = await (await download).path();
   await page.evaluate(() => localStorage.clear());
   await page.reload();
-  await page.locator('.workshop input[type=file]').setInputFiles(file);
-  await page.getByRole('button', { name: 'Aplicar' }).click();
-  await expect(page.locator('.workshop-status')).toHaveText('Respaldo aplicado.');
+  await page.getByRole('button', { name: /Tu progreso/ }).click();
+  await page.locator('.progress-panel input[type=file]').setInputFiles(file);
+  await page.getByRole('dialog', { name: 'Revisar la copia' }).getByRole('button', { name: 'Cargar copia' }).click();
+  await expect(page.locator('.progress-status')).toHaveText('Copia cargada.');
   const saved = await page.evaluate(() =>
     ['rueda', 'transmision', 'suspension'].map(
       id => JSON.parse(localStorage.getItem(`taller-moto:mision:${id}:run:guiado:v2`))?.done,
@@ -328,7 +340,7 @@ test('the retired pages land in the shell', { tag: '@smoke' }, async ({ page }) 
   await expect(page).toHaveURL(/\/taller\/rueda$/);
   await page.goto('/taller.html');
   await expect(page).toHaveURL(/\/taller$/);
-  await expect(page.locator('.workshop h1')).toHaveText('Banco');
+  await expect(page.locator('.workshop h1')).toHaveText('Arma la moto');
 });
 
 test('the retired transmission, suspension and evaluation pages land in the shell', async ({ page }) => {
@@ -352,7 +364,7 @@ test('a transmission Reto run saved on the old page resumes at /taller/transmisi
   await page.goto('/taller/transmision');
   await ready(page);
   expect(await run(page)).toMatchObject({ mode: 'reto', done: ['pinon'], attempts: 3, hints: 1 });
-  await expect(page.getByRole('button', { name: 'Reto' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(await option(page, 'Reto')).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('a suspension bitmask saved on the old page shows the right spring mounted', async ({ page }) => {
@@ -383,7 +395,7 @@ test('the hub opens transmission and suspension without a reload, and Back retur
     );
     await page.goBack();
     await expect(page).toHaveURL(/\/taller$/);
-    await expect(page.locator('.workshop h1')).toHaveText('Banco');
+    await expect(page.locator('.workshop h1')).toHaveText('Arma la moto');
   }
   expect(await page.evaluate(() => window.__sameDocument)).toBe(true);
   expect(errors).toEqual([]);
@@ -416,22 +428,22 @@ test('«Siguiente misión» chains wheel → transmission → suspension → fin
   await page.waitForFunction(() => window.__mission.run.completed);
   await page.getByRole('link', { name: 'Siguiente misión' }).click();
   await playing('ensamblaje');
-  await page.locator('.navbar').getByRole('link', { name: 'Banco', exact: true }).click();
+  await page.locator('.mission-head').getByRole('link', { name: 'Armar' }).click();
   await expect(page).toHaveURL(/\/taller$/);
-  await expect(page.locator('.workshop-badge.done')).toHaveCount(3);
+  await expect(page.locator('.workshop-step[data-state=done]')).toHaveCount(3);
   expect(await page.evaluate(() => window.__sameDocument)).toBe(true);
 });
 
 test('the hub works without 3D', async ({ page }) => {
   await page.goto('/taller?nogl');
-  await expect(page.locator('.workshop-card')).toHaveCount(5);
+  await expect(page.locator('.workshop-step')).toHaveCount(5);
 });
 
 test('the story ends with a link to the hub that does not reload', async ({ page }) => {
   await page.goto('/');
   await page.evaluate(() => (window.__sameDocument = true));
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-  await page.getByRole('link', { name: 'Ir al banco' }).click();
+  await page.getByRole('link', { name: 'Armar la moto' }).click();
   await expect(page).toHaveURL(/\/taller$/);
   expect(await page.evaluate(() => window.__sameDocument)).toBe(true);
 });
@@ -462,7 +474,7 @@ test.describe('review fixes', () => {
   test('Reto: two quick grabs of a part that is not next cost one attempt', async ({ page }) => {
     await page.goto('/taller/rueda');
     await ready(page);
-    await page.getByRole('button', { name: 'Reto' }).click();
+    await (await option(page, 'Reto')).click();
     await idle(page);
     const { start } = await page.evaluate(() => window.__mission.partOnScreen('seguro'));
     await page.mouse.click(start[0], start[1]);
@@ -479,7 +491,7 @@ test.describe('review fixes', () => {
     await idle(page);
     const { start, end } = await page.evaluate(() => window.__mission.pathOnScreen());
     await drag(page, start, [(start[0] + end[0]) / 2, (start[1] + end[1]) / 2]);
-    await page.getByRole('button', { name: 'Reto' }).dispatchEvent('click');
+    await page.locator('.mission-tools button', { hasText: 'Reto' }).dispatchEvent('click');
     await page.mouse.move(end[0], end[1]);
     await page.mouse.up();
     await idle(page);
@@ -539,10 +551,10 @@ test.describe('review fixes', () => {
       await place(page).click();
     }
     await idle(page);
-    await page.getByRole('button', { name: 'Reto' }).click();
+    await (await option(page, 'Reto')).click();
     await idle(page);
     expect((await run(page)).done).toEqual([]);
-    await page.getByRole('button', { name: 'Guiado' }).click();
+    await (await option(page, 'Guiado')).click();
     await idle(page);
     expect((await run(page)).done).toHaveLength(2);
     expect(errors).toEqual([]);
@@ -553,8 +565,8 @@ test.describe('review fixes', () => {
     await page.goto('/taller/rueda');
     await expect(page.locator('.mission-static')).toBeVisible({ timeout: 60_000 });
     await expect(page.locator('.mission-failed')).toBeVisible();
-    await page.getByRole('link', { name: 'Volver al banco' }).click();
-    await expect(page.locator('.workshop h1')).toHaveText('Banco');
+    await page.getByRole('link', { name: 'Volver a Armar' }).click();
+    await expect(page.locator('.workshop h1')).toHaveText('Arma la moto');
     await expect(page.locator('.mission-static')).toHaveCount(0);
   });
 
@@ -563,9 +575,9 @@ test.describe('review fixes', () => {
     const requested = page.waitForRequest(/bench-rueda[^/]*\.glb/, { timeout: 60_000 });
     await page.goto('/taller/rueda');
     await requested;
-    await page.getByRole('navigation').getByRole('link', { name: 'Banco', exact: true }).click();
+    await page.locator('.mission-head').getByRole('link', { name: 'Armar' }).click();
     await expect(page).toHaveURL(/\/taller$/);
-    await expect(page.locator('.workshop h1')).toHaveText('Banco', { timeout: 10_000 });
+    await expect(page.locator('.workshop h1')).toHaveText('Arma la moto', { timeout: 10_000 });
     await expect(page.locator('.mission')).toBeHidden();
   });
 });
@@ -584,7 +596,8 @@ test.describe('Suspensión: the target is an explicit choice', () => {
     const errors = collectErrors(page);
     await page.goto('/taller/suspension');
     await ready(page);
-    await expect(page.locator('.mission-title')).toContainText('Suspensión · 1 / 2');
+    await expect(page.locator('.mission-head')).toContainText('Suspensión');
+    await expect(page.locator('.mission-head')).toContainText('Paso 1 de 2');
     await expect(place(page)).toBeHidden();
     await expect(leg(page, 'derecha')).toBeVisible(); // each spring offers both legs
     await leg(page, 'izquierda').focus();
@@ -596,15 +609,15 @@ test.describe('Suspensión: the target is an explicit choice', () => {
     const state = await run(page);
     expect(state.done).toEqual(['resorte_izquierdo', 'resorte_derecho']);
     expect(state.attempts).toBe(2);
-    await expect(page.getByRole('heading', { name: '¡Suspensión montada!' })).toBeVisible();
-    await expect(page.locator('.mission-done').getByRole('link', { name: 'Volver al banco' })).toHaveCount(1);
+    await expect(page.getByRole('heading', { name: '¡Suspensión armada!' })).toBeVisible();
+    await expect(page.locator('.mission-done').getByRole('link', { name: 'Volver a Armar' })).toHaveCount(1);
     expect(errors).toEqual([]);
   });
 
   test('the wrong leg’s button is rejected with a message and costs one attempt in Reto', async ({ page }) => {
     await page.goto('/taller/suspension');
     await ready(page);
-    await page.getByRole('button', { name: 'Reto' }).click();
+    await (await option(page, 'Reto')).click();
     await idle(page);
     await page.locator('.mission-chip', { hasText: 'Resorte izq.' }).click();
     await expect(leg(page, 'izquierda')).toBeVisible();
@@ -620,7 +633,7 @@ test.describe('Suspensión: the target is an explicit choice', () => {
     test.slow();
     await page.goto('/taller/suspension');
     await ready(page);
-    await page.getByRole('button', { name: 'Reto' }).click();
+    await (await option(page, 'Reto')).click();
     await idle(page);
     await page.locator('.mission-chip', { hasText: 'Resorte izq.' }).click();
     await idle(page);
@@ -642,7 +655,7 @@ test.describe('Suspensión: the target is an explicit choice', () => {
   test('a release is scored over the leg it is let go on, not the last move', async ({ page }) => {
     await page.goto('/taller/suspension');
     await ready(page);
-    await page.getByRole('button', { name: 'Reto' }).click();
+    await (await option(page, 'Reto')).click();
     await idle(page);
     await page.locator('.mission-chip', { hasText: 'Resorte izq.' }).click();
     await idle(page);
@@ -683,7 +696,7 @@ test.describe('Suspensión: the target is an explicit choice', () => {
   test('an orbit that starts on the other leg costs nothing in Reto', async ({ page }) => {
     await page.goto('/taller/suspension');
     await ready(page);
-    await page.getByRole('button', { name: 'Reto' }).click();
+    await (await option(page, 'Reto')).click();
     await idle(page);
     await page.locator('.mission-chip', { hasText: 'Resorte izq.' }).click();
     await idle(page);
@@ -699,7 +712,7 @@ test.describe('Suspensión: the target is an explicit choice', () => {
   test('a pinch that starts on the other leg costs nothing in Reto', async ({ page }) => {
     await page.goto('/taller/suspension');
     await ready(page);
-    await page.getByRole('button', { name: 'Reto' }).click();
+    await (await option(page, 'Reto')).click();
     await idle(page);
     await page.locator('.mission-chip', { hasText: 'Resorte izq.' }).click();
     await idle(page);
@@ -792,7 +805,7 @@ test.describe('Transmisión: the drive bench', () => {
       await page.mouse.up();
     }
     await page.waitForFunction(() => window.__mission.run.completed);
-    await expect(page.getByRole('heading', { name: '¡Transmisión montada!' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: '¡Transmisión armada!' })).toBeVisible();
     expect((await reward(page)).running).toBe(false);
     await page.getByRole('button', { name: 'Iniciar prueba' }).click();
     await page.waitForFunction(() => window.__mission.reward.running && window.__mission.reward.links);
@@ -805,7 +818,7 @@ test.describe('Transmisión: the drive bench', () => {
     const paused = (await reward(page)).turn;
     await page.getByRole('button', { name: 'Reanudar prueba' }).click();
     await page.waitForFunction(turn => window.__mission.reward.turn < turn, paused);
-    await page.getByRole('button', { name: 'Deshacer' }).click();
+    await (await option(page, 'Deshacer')).click();
     const after = await reward(page);
     expect(after).toMatchObject({ running: false, links: false, chainVisible: true });
     expect(errors).toEqual([]);
@@ -838,7 +851,7 @@ test.describe('Transmisión: the drive bench', () => {
     await finish(page);
     await page.getByRole('button', { name: 'Iniciar prueba' }).click();
     await expect.poll(() => held !== null).toBe(true);
-    await page.getByRole('button', { name: 'Deshacer' }).click();
+    await (await option(page, 'Deshacer')).click();
     await held.continue();
     await page.waitForFunction(() => window.__mission.reward.loaded);
     expect(await reward(page)).toMatchObject({ running: false, links: false, chainVisible: true });
@@ -881,13 +894,13 @@ test.describe('Suspensión: the compression bench', () => {
     await page.getByRole('button', { name: 'Reproducir ciclo' }).click();
     await page.waitForFunction(() => window.__mission.reward.running);
     await idle(page); // past the placement lock, so Reiniciar is not silently ignored
-    await page.getByRole('button', { name: 'Reiniciar' }).click();
+    await (await option(page, 'Reiniciar')).click();
     expect(await reward(page)).toMatchObject({ running: false, amount: 0, held: [] });
     expect((await run(page)).done).toEqual([]);
   });
 });
 
-test.describe('Cierre: blocks of the hero', () => {
+test.describe('Armado final: blocks of the hero', () => {
   const ORDER = ['direccion', 'rueda', 'motor', 'trasera', 'transmision', 'escape', 'carroceria'];
   const chip = (page, text) => page.locator('.mission-chip', { hasText: text });
   const open = async page => {
@@ -899,7 +912,8 @@ test.describe('Cierre: blocks of the hero', () => {
   test('the final assembly is completed with the button', { tag: '@smoke' }, async ({ page }) => {
     const errors = collectErrors(page);
     await open(page);
-    await expect(page.locator('.mission-title')).toContainText('Cierre · 1 / 7');
+    await expect(page.locator('.mission-head')).toContainText('Armado final');
+    await expect(page.locator('.mission-head')).toContainText('Paso 1 de 7');
     for (let step = 0; step < 7; step++) {
       await idle(page);
       await place(page).click();
@@ -951,7 +965,7 @@ test.describe('Cierre: blocks of the hero', () => {
     await expect(page.locator('.mission-message')).toHaveText('Todavía no: primero «Motor».');
     expect((await run(page)).attempts).toBe(0);
     await idle(page);
-    await page.getByRole('button', { name: 'Reto' }).click();
+    await (await option(page, 'Reto')).click();
     await idle(page);
     await chip(page, 'Escape').click();
     await place(page).click();
@@ -962,7 +976,7 @@ test.describe('Cierre: blocks of the hero', () => {
 
   test('a tap on the frame costs nothing and says nothing', async ({ page }) => {
     await open(page);
-    await page.getByRole('button', { name: 'Reto' }).click();
+    await (await option(page, 'Reto')).click();
     await idle(page);
     const spot = await page.evaluate(() => window.__mission.nodeOnScreen('chasis'));
     // The frame is open in the middle: probe around it until the pick says «chasis».
@@ -1011,11 +1025,11 @@ test.describe('Cierre: blocks of the hero', () => {
     await page.reload();
     await ready(page);
     expect((await run(page)).done).toEqual(['motor', 'escape']);
-    await expect(page.locator('.mission-title')).toContainText('3 / 7');
+    await expect(page.locator('.mission-head')).toContainText('Paso 3 de 7');
   });
 });
 
-test.describe('Cierre: around the mission', () => {
+test.describe('Armado final: around the mission', () => {
   const settled = page =>
     page.waitForFunction(() => document.getElementById('stage')?.classList.contains('ready'), null, {
       timeout: 60_000,
@@ -1046,7 +1060,7 @@ test.describe('Cierre: around the mission', () => {
     const image = page.getByRole('img', { name: 'La moto terminada' });
     await expect(image).toBeVisible();
     await expect(image).toHaveAttribute('src', /hero-poster-landscape/);
-    await expect(page.locator('.mission-static').getByRole('link', { name: 'Volver al banco' })).toBeVisible();
+    await expect(page.locator('.mission-static').getByRole('link', { name: 'Volver a Armar' })).toBeVisible();
   });
 
   for (const [width, height] of [
@@ -1077,14 +1091,20 @@ test.describe('Cierre: around the mission', () => {
           );
         }
         await expect(page.getByRole('button', { name: 'Pista' })).toBeHidden(); // Guiado already shows it
-        await apart(page, width, mission, ['.mission-title', '.mission-tools', '.mission-bar']);
-        await page.getByRole('button', { name: 'Reto' }).click();
+        await apart(page, width, mission, ['.mission-back', '.mission-where', '.mission-options', '.mission-bar']);
+        await (await option(page, 'Reto')).click();
         await idle(page);
         await expect(page.getByRole('button', { name: 'Pista' })).toBeVisible();
         await page.locator('.mission-chip', { hasText: early }).click();
         await place(page).click();
         await expect(page.locator('.mission-message')).not.toBeEmpty();
-        await apart(page, width, mission, ['.mission-title', '.mission-tools', '.mission-message', '.mission-bar']);
+        await apart(page, width, mission, [
+          '.mission-back',
+          '.mission-where',
+          '.mission-options',
+          '.mission-message',
+          '.mission-bar',
+        ]);
       }
     });
 
@@ -1108,7 +1128,7 @@ test.describe('Cierre: around the mission', () => {
     await page.waitForFunction(() => window.__mission.run.completed);
     await expect.poll(wheelbase).toBeGreaterThan(playing * 1.15);
     await idle(page);
-    await page.getByRole('button', { name: 'Deshacer' }).click();
+    await (await option(page, 'Deshacer')).click();
     await expect.poll(async () => Math.abs((await wheelbase()) - playing)).toBeLessThan(2);
   });
 
@@ -1127,7 +1147,7 @@ test.describe('Cierre: around the mission', () => {
         return JSON.stringify(fresh) === before;
       })
       .toBe(true);
-    await page.getByRole('link', { name: 'Ir al banco' }).click();
+    await page.getByRole('link', { name: 'Armar esta parte' }).click();
     await expect(page).toHaveURL(/\/taller\/ensamblaje$/);
     await ready(page);
     for (let step = 0; step < 2; step++) {
@@ -1143,7 +1163,7 @@ test.describe('Cierre: around the mission', () => {
   });
 });
 
-test.describe('Cierre: review fixes', () => {
+test.describe('Armado final: review fixes', () => {
   const catalog = parseHeroCatalog(
     JSON.parse(readFileSync(new URL('../../assets/runtime/hero-parts.json', import.meta.url), 'utf8')),
   );
@@ -1182,7 +1202,7 @@ test.describe('Cierre: review fixes', () => {
           sample();
         }, frameParts);
         expect(await page.evaluate(() => window.__exploded)).toBeGreaterThan(0.1);
-        await page.getByRole('link', { name: 'Ir al banco' }).click();
+        await page.getByRole('link', { name: 'Armar esta parte' }).click();
         await ready(page);
         const gather = await page.evaluate(() => window.__gather);
         expect(gather.filter(share => share > 0.05 && share < 0.95).length).toBeGreaterThan(0);

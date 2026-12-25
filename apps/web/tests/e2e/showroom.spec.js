@@ -26,11 +26,11 @@ test('the bike starts and stops', { tag: '@smoke' }, async ({ page }) => {
   test.slow();
   const errors = collectErrors(page);
   await page.goto('/taller');
-  await page.getByRole('link', { name: 'Entrar: Vitrina' }).click();
+  await page.getByRole('link', { name: 'Ver la moto: Vitrina' }).click();
   await expect(page).toHaveURL(/\/showroom$/);
   await ready(page);
   await expect(page.getByRole('heading', { name: 'Vitrina' })).toBeVisible();
-  await expect(page.locator('.showroom-panel')).toContainText('Todavía no has montado ningún conjunto.');
+  await expect(page.locator('.showroom-panel')).toContainText('Todavía no has armado ninguna parte.');
   expect(await page.evaluate(() => [window.__showroom.turning, window.__showroom.drive.state])).toEqual([
     false,
     'stopped',
@@ -51,8 +51,8 @@ test('leaving while it runs puts the bike back', async ({ page }) => {
   await ready(page);
   await page.getByRole('button', { name: 'Arrancar' }).click();
   await driveState(page, 'running');
-  await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Plano' }).click();
-  await expect(page.locator('.dock')).toBeVisible();
+  await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Explorar' }).click();
+  await expect(page.locator('.system').first()).toBeVisible();
   await expect.poll(() => hiddenParts(page)).toBe(0);
   await page.goBack();
   await ready(page);
@@ -101,7 +101,7 @@ test('the summary shows the last completed run and survives without 3D', async (
   if (!(await panel.locator('details').evaluate(node => node.open))) await panel.locator('summary').click();
   await expect(panel.locator('li', { hasText: 'Rueda' })).toContainText('1:32 · 1 pista');
   await expect(panel.locator('li', { hasText: 'Suspensión' })).toContainText('—');
-  await panel.locator('li', { hasText: 'Transmisión' }).getByRole('link', { name: 'Montar' }).click();
+  await panel.locator('li', { hasText: 'Transmisión' }).getByRole('link', { name: 'Armar' }).click();
   await expect(page).toHaveURL(/\/taller\/transmision$/);
 });
 

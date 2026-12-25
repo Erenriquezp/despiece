@@ -14,6 +14,8 @@ function collectErrors(page) {
 
 const scrollToProgress = (page, p) =>
   page.evaluate(value => window.scrollTo(0, value * (document.documentElement.scrollHeight - window.innerHeight)), p);
+/** A system's name in the Explore overview. */
+const system = (page, name) => page.getByRole('group', { name: 'Sistemas de la moto' }).getByRole('button', { name });
 const opacityOf = (page, beat) =>
   page.locator(`.beat[data-beat="${beat}"]`).evaluate(element => Number(getComputedStyle(element).opacity));
 
@@ -26,8 +28,8 @@ test('the story reaches its end: navbar shown, both calls to action visible', { 
   await expect(page.locator('.navbar')).toHaveAttribute('data-visible', 'true');
   await expect.poll(() => opacityOf(page, 'explorar')).toBeGreaterThan(0.9);
   await expect(page.getByRole('heading', { name: 'La 400 eres tú.' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Abrir el plano' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Ir al banco' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Explorar la moto' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Armar la moto' })).toBeVisible();
   await expect(page).toHaveTitle('Despiece · Una moto de 399 piezas');
   await expect(page.locator('.navbar').getByRole('link', { name: 'Despiece', exact: true })).toBeVisible();
   expect(errors).toEqual([]);
@@ -42,18 +44,18 @@ test('a reload at the bottom lands on the end state without replaying the story'
   await expect(page.locator('.navbar')).toHaveAttribute('data-visible', 'true');
 });
 
-test('Abrir el plano switches act without reloading, and Back returns', { tag: '@smoke' }, async ({ page }) => {
+test('Explorar la moto switches act without reloading, and Back returns', { tag: '@smoke' }, async ({ page }) => {
   const errors = collectErrors(page);
   await page.goto('/');
   await scrollToProgress(page, 1);
-  await page.getByRole('link', { name: 'Abrir el plano' }).click();
+  await page.getByRole('link', { name: 'Explorar la moto' }).click();
   await expect(page).toHaveURL(/\/explorar$/);
-  await expect(page.getByRole('group', { name: 'Sistemas de la moto' })).toBeVisible();
+  await expect(system(page, 'Motor')).toBeVisible();
   expect(await page.evaluate(() => performance.getEntriesByType('navigation').length)).toBe(1);
   await page.goBack();
   await expect(page).toHaveURL(/\/$/);
   await expect(page.locator('html')).toHaveAttribute('data-act', 'intro');
-  await expect(page.locator('.dock')).toHaveCount(0);
+  await expect(page.locator('.systems')).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 
@@ -61,12 +63,13 @@ test('a deep link opens the system card after a reload', async ({ page }) => {
   await page.goto('/explorar/motor');
   await expect(page.locator('.system-card')).toContainText('Motor');
   await expect(page.locator('.system-card')).toContainText('piezas');
-  await expect(page.getByRole('button', { name: 'Motor' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('button', { name: 'Toda la moto' })).toBeVisible();
+  await expect(system(page, 'Motor')).toBeHidden(); // the card takes the place of the names
 });
 
 test('a system with a mission links to its mission in the shell', async ({ page }) => {
   await page.goto('/explorar/transmision');
-  const link = page.locator('.system-card').getByRole('link', { name: 'Ir al banco' });
+  const link = page.locator('.system-card').getByRole('link', { name: 'Armar esta parte' });
   await expect(link).toHaveAttribute('href', '/taller/transmision');
   await expect(link).toHaveAttribute('data-route', '/taller/transmision');
 });
@@ -74,7 +77,7 @@ test('a system with a mission links to its mission in the shell', async ({ page 
 test('an unknown system falls back to the Explore overview', async ({ page }) => {
   const errors = collectErrors(page);
   await page.goto('/explorar/foo');
-  await expect(page.getByRole('group', { name: 'Sistemas de la moto' })).toBeVisible();
+  await expect(system(page, 'Motor')).toBeVisible();
   await expect(page.locator('.system-card')).toBeHidden();
   expect(errors).toEqual([]);
 });
@@ -86,7 +89,7 @@ test('without 3D the story text and the calls to action still work', { tag: '@sm
   await expect(page.locator('.poster')).toBeVisible();
   await scrollToProgress(page, 1);
   await expect.poll(() => opacityOf(page, 'explorar')).toBeGreaterThan(0.9);
-  await page.getByRole('link', { name: 'Abrir el plano' }).click();
+  await page.getByRole('link', { name: 'Explorar la moto' }).click();
   await expect(page).toHaveURL(/\/explorar$/);
   expect(errors).toEqual([]);
 });
@@ -104,26 +107,26 @@ test.describe('reduced motion', () => {
 test('closing a card goes back instead of stacking history, and Back/Forward stay consistent', async ({ page }) => {
   const errors = collectErrors(page);
   await page.goto('/explorar');
-  await page.getByRole('button', { name: 'Motor' }).click();
+  await system(page, 'Motor').click();
   await expect(page).toHaveURL(/\/explorar\/motor$/);
-  await page.getByRole('button', { name: 'Transmisión' }).click();
+  await page.getByRole('button', { name: 'Siguiente: Transmisión' }).click();
   await expect(page).toHaveURL(/\/explorar\/transmision$/);
-  await page.getByRole('button', { name: 'Cerrar' }).click();
+  await page.getByRole('button', { name: 'Toda la moto' }).click();
   await expect(page).toHaveURL(/\/explorar$/);
   await expect(page.locator('.system-card')).toBeHidden();
-  await expect(page.getByRole('button', { name: 'Transmisión' })).toBeFocused();
+  await expect(system(page, 'Transmisión')).toBeFocused();
   // Switching systems replaced the entry and closing went back: Forward reopens the last card.
   await page.goForward();
   await expect(page.locator('.system-card')).toContainText('Transmisión');
   await page.goBack();
   await expect(page).toHaveURL(/\/explorar$/);
-  await expect(page.locator('.dock')).toHaveCount(1);
+  await expect(page.locator('.systems')).toHaveCount(1);
   expect(errors).toEqual([]);
 });
 
 test('keyboard focus survives the 3D arriving while Explore is already in use', async ({ page }) => {
   const errors = collectErrors(page);
-  // Hold the hero back so the visitor reaches the dock before the 3D remounts the act.
+  // Hold the hero back so the visitor reaches the names before the 3D remounts the act.
   let release;
   const held = new Promise(resolve => (release = resolve));
   await page.route('**/hero*.glb', async route => {
@@ -131,10 +134,29 @@ test('keyboard focus survives the 3D arriving while Explore is already in use', 
     await route.continue();
   });
   await page.goto('/explorar');
-  await page.getByRole('button', { name: 'Transmisión' }).focus();
+  await system(page, 'Transmisión').focus();
   release();
   await expect(page.locator('#stage')).toHaveClass(/ready/, { timeout: 60_000 });
-  await expect(page.getByRole('button', { name: 'Transmisión' })).toBeFocused();
+  await expect(system(page, 'Transmisión')).toBeFocused();
+  expect(errors).toEqual([]);
+});
+
+test('«Tu progreso» stays open when the 3D arrives, and closes on leaving the view', async ({ page }) => {
+  const errors = collectErrors(page);
+  let release;
+  const held = new Promise(resolve => (release = resolve));
+  await page.route('**/hero*.glb', async route => {
+    await held;
+    await route.continue();
+  });
+  await page.goto('/taller');
+  await page.getByRole('button', { name: /Tu progreso/ }).click();
+  release();
+  await expect(page.locator('#stage')).toHaveClass(/ready/, { timeout: 60_000 });
+  await expect(page.getByRole('button', { name: 'Descargar copia' })).toBeVisible();
+  await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Explorar' }).click();
+  await expect(page).toHaveURL(/\/explorar$/);
+  await expect(page.locator('.progress-panel')).toBeHidden();
   expect(errors).toEqual([]);
 });
 
