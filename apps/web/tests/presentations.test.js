@@ -28,12 +28,12 @@ test('every lit system exists in SYSTEM_ORDER and includes the mission system', 
 
 test('next links are shell routes', () => {
   for (const [id, presentation] of Object.entries(MISSION_PRESENTATIONS)) {
-    assert.match(presentation.next, /^\/taller(\/[a-z]+)?$/, `${id}: ${presentation.next}`);
+    assert.match(presentation.next, /^\/(taller(\/[a-z]+)?|showroom)$/, `${id}: ${presentation.next}`);
   }
   assert.equal(MISSION_PRESENTATIONS.rueda.next, '/taller/transmision');
   assert.equal(MISSION_PRESENTATIONS.transmision.next, '/taller/suspension');
   assert.equal(MISSION_PRESENTATIONS.suspension.next, '/taller/ensamblaje');
-  assert.equal(MISSION_PRESENTATIONS.ensamblaje.next, '/taller');
+  assert.equal(MISSION_PRESENTATIONS.ensamblaje.next, '/showroom');
 });
 
 test('every offered target has a label', () => {

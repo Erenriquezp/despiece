@@ -79,6 +79,7 @@ export const MISSION_PRESENTATIONS = Object.freeze({
       escape: 'El silenciador se fija atrás, junto al motor.',
       carroceria: 'Depósito y carenados: la piel que cierra la moto.',
     }),
-    next: '/taller',
+    next: '/showroom',
+    nextLabel: 'Ver en la Vitrina',
   }),
 });

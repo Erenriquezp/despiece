@@ -254,8 +254,7 @@ test(
     await expect(page.locator('.workshop h1')).toHaveText('Banco');
     await expect(page.locator('.workshop-card')).toHaveCount(5);
     await expect(page.locator('.workshop-card').first()).toContainText('10 piezas · 6 pasos');
-    await expect(page.locator('.workshop-card.soon')).toHaveCount(1);
-    await expect(page.locator('.workshop-card.soon')).toContainText('Vitrina');
+    await expect(page.getByRole('link', { name: 'Entrar: Vitrina' })).toHaveAttribute('href', '/showroom');
     await expect(page.locator('.workshop-card', { hasText: 'Cierre' })).toContainText('399 piezas · 7 bloques');
     await expect(page.getByRole('link', { name: 'Empezar: Cierre' })).toHaveAttribute('href', '/taller/ensamblaje');
     await expect(page.getByRole('link', { name: 'Empezar: Transmisión' })).toHaveAttribute(
@@ -910,6 +909,7 @@ test.describe('Cierre: blocks of the hero', () => {
     expect(finished.done).toEqual(ORDER);
     expect(finished.attempts).toBe(7);
     await expect(page.locator('.mission-done')).toContainText('¡Moto terminada!');
+    await expect(page.getByRole('link', { name: 'Ver en la Vitrina' })).toHaveAttribute('href', '/showroom');
     expect(errors).toEqual([]);
   });
 

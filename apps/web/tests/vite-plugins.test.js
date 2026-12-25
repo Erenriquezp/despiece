@@ -13,9 +13,19 @@ test('the dev and preview servers hand the shell its client-side routes', () => 
     '/explorar#a',
     '/taller/rueda',
     '/taller/rueda/',
+    '/showroom',
+    '/showroom/?x=1',
   ])
     assert.ok(isShellRoute(url), url);
-  for (const url of ['/', '/index.html', '/rueda.html', '/explorar/motor/extra', '/explorarx', '/src/pages/x.js'])
+  for (const url of [
+    '/',
+    '/index.html',
+    '/rueda.html',
+    '/explorar/motor/extra',
+    '/explorarx',
+    '/showroom/x',
+    '/src/pages/x.js',
+  ])
     assert.ok(!isShellRoute(url), url);
 });
 

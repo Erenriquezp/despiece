@@ -15,6 +15,7 @@ import { mountIntro } from '../features/experience/act-intro.js';
 import { mountExplore } from '../features/experience/act-explore.js';
 import { mountMission } from '../features/missions/act-mission.js';
 import { mountWorkshop } from '../features/missions/act-workshop.js';
+import { mountShowroom } from '../features/showroom/act-showroom.js';
 import { browserStorage } from '../storage.js';
 import { createNavbar } from '../features/experience/navbar.js';
 import { chipEnabled, createPartChip } from '../features/experience/part-chip.js';
@@ -164,6 +165,7 @@ async function main() {
     },
     explore: mountExplore,
     mission: mountMission,
+    showroom: mountShowroom,
     workshop: mountWorkshop,
   });
 

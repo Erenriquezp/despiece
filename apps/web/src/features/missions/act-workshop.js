@@ -17,7 +17,7 @@ const CARDS = [
   { id: 'suspension', name: 'Suspensión', system: 'suspension-delantera' },
   { id: 'ensamblaje', name: 'Cierre', steps: 'bloques' }, // the whole bike
 ];
-const SOON = [{ name: 'Vitrina', meta: 'La moto terminada en la plataforma, «Arrancar» y modo foto.', wide: true }];
+const SHOWROOM = { name: 'Vitrina', meta: 'La moto terminada en la plataforma, «Arrancar» y modo foto.' };
 
 const element = (tag, className, text) => {
   const node = document.createElement(tag);
@@ -75,13 +75,14 @@ export function mountWorkshop(context, _route, { signal }) {
       card.append(foot);
       return card;
     });
-    const soon = SOON.map(({ name, meta, wide }) => {
-      const card = element('article', `workshop-card glass soon${wide ? ' wide' : ''}`);
-      card.append(element('h2', '', name), element('p', 'workshop-meta', meta));
-      card.append(element('span', 'workshop-badge', 'Próximamente'));
-      return card;
-    });
-    grid.replaceChildren(...cards, ...soon);
+    const showroom = element('article', 'workshop-card glass wide');
+    const enter = element('a', 'pill ink', 'Entrar');
+    enter.setAttribute('aria-label', `Entrar: ${SHOWROOM.name}`);
+    enter.href = '/showroom';
+    enter.dataset.route = '/showroom';
+    enter.dataset.focusKey = 'workshop:vitrina';
+    showroom.append(element('h2', '', SHOWROOM.name), element('p', 'workshop-meta', SHOWROOM.meta), enter);
+    grid.replaceChildren(...cards, showroom);
   }
 
   // Progress backup: same rules as before (size limit, preview, confirmation).

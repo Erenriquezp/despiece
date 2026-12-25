@@ -6,7 +6,7 @@ import { button, element } from './dom.js';
 /**
  * @param {HTMLElement} section
  * @param {{ title: string, moves: { id: string, label: string, offers?: string[] }[] }} def
- * @param {{ chips: Record<string, string>, details: Record<string, string>, next: string, doneTitle: string, targets?: Record<string, string> }} presentation
+ * @param {{ chips: Record<string, string>, details: Record<string, string>, next: string, nextLabel?: string, doneTitle: string, targets?: Record<string, string> }} presentation
  * @param {Record<string, Function>} handlers onSelect(id), onPlace(target?), onHint, onUndo, onReset, onMode(mode)
  * @param {{ controls: HTMLElement } | null} reward  its controls go in the done card
  */
@@ -75,7 +75,7 @@ export function createHud(section, def, presentation, handlers, reward = null) {
     back.dataset.route = '/taller';
     doneActions.append(back);
   }
-  const next = element('a', 'pill ink', toHub ? 'Volver al banco' : 'Siguiente misión');
+  const next = element('a', 'pill ink', presentation.nextLabel ?? (toHub ? 'Volver al banco' : 'Siguiente misión'));
   next.href = presentation.next;
   next.dataset.route = presentation.next;
   doneActions.append(next);

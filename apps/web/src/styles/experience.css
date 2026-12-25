@@ -66,7 +66,7 @@ body {
 html[data-poster] :is(.story, .rail, .navbar, .skip-intro, .part-chip, .labels, .leaders, .explore, .scroll-space) {
   display: none;
 }
-html:is([data-act='explore'], [data-act='mission']) .scene canvas {
+html:is([data-act='explore'], [data-act='mission'], [data-act='showroom']) .scene canvas {
   touch-action: none;
   cursor: grab;
 }
@@ -394,7 +394,8 @@ html:is([data-act='explore'], [data-act='mission']) .scene canvas {
 .skip-intro:hover {
   color: var(--ink);
 }
-html:is([data-act='explore'], [data-act='mission'], [data-act='workshop']) :is(.skip-intro, .rail, .story) {
+html:is([data-act='explore'], [data-act='mission'], [data-act='showroom'], [data-act='workshop'])
+  :is(.skip-intro, .rail, .story) {
   display: none;
 }
 
@@ -451,7 +452,7 @@ html:is([data-act='explore'], [data-act='mission'], [data-act='workshop']) :is(.
 }
 
 /* Act 2 — Explore: dock of systems and the card of the selected one. */
-html:is([data-act='explore'], [data-act='mission'], [data-act='workshop']) .scroll-space {
+html:is([data-act='explore'], [data-act='mission'], [data-act='showroom'], [data-act='workshop']) .scroll-space {
   display: none;
 }
 .explore {

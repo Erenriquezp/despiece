@@ -13,6 +13,7 @@
 </script>
 <link rel="stylesheet" href="/src/styles/experience.css">
 <link rel="stylesheet" href="/src/styles/workshop.css">
+<link rel="stylesheet" href="/src/styles/showroom.css">
 </head>
 <body>
 <a class="skip-intro" href="#explorar">Saltar intro</a>
@@ -22,6 +23,7 @@
   <nav aria-label="Principal">
     <a href="/explorar" data-route="/explorar">Plano</a>
     <a href="/taller" data-route="/taller">Banco</a>
+    <a href="/showroom" data-route="/showroom">Vitrina</a>
   </nav>
 </header>
 
@@ -62,11 +64,11 @@
     <h2 class="sr-only" id="ingenieria">Cómo cabe en un navegador</h2>
     <ul class="facts">
       <li>
-        <span class="fact"><span>143 MB</span> → <span data-fact="bytes">7,6 MB</span></span>
+        <span class="fact"><span>143 MB</span> → <span data-fact="bytes">8,6 MB</span></span>
         <span class="bar" aria-hidden="true"><span data-bar></span></span>
       </li>
-      <li class="fact-small">3,85 M → <span data-fact="triangles">592 k</span> triángulos</li>
-      <li class="fact-small"><span data-fact="draws">15</span> llamadas de dibujo por fotograma</li>
+      <li class="fact-small">3,85 M → <span data-fact="triangles">687 k</span> triángulos</li>
+      <li class="fact-small"><span data-fact="draws">24</span> llamadas de dibujo por fotograma</li>
     </ul>
   </section>
 
@@ -92,6 +94,7 @@
 
 <section class="explore" aria-label="Plano de la moto por sistemas" hidden></section>
 <section class="mission" aria-label="Misión del banco" hidden></section>
+<section class="showroom" aria-label="Vitrina" hidden></section>
 <section class="workshop" aria-label="Banco" hidden></section>
 
 <script type="module" src="/src/pages/experience.js"></script>
