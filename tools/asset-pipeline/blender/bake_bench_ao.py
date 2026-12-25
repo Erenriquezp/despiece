@@ -12,7 +12,7 @@ import bpy
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.dont_write_bytecode = True
-from ao_settings import AO_DISTANCE, AO_SAMPLES
+from ao_bake import bake_ao, prepare_geometry
 
 
 def parse_args():
@@ -23,41 +23,17 @@ def parse_args():
     return parser.parse_args(argv)
 
 
-def prepare_geometry(obj):
-    bpy.context.view_layer.objects.active = obj
-    weighted = obj.modifiers.new("bench_weighted_normals", "WEIGHTED_NORMAL")
-    weighted.keep_sharp = True
-    weighted.weight = 50
-    if "FINISHED" not in bpy.ops.object.modifier_apply(modifier=weighted.name):
-        raise RuntimeError(f"Could not apply weighted normals to {obj.name}")
-    colors = obj.data.color_attributes
-    colors.active_color = colors.new("ao", "BYTE_COLOR", "POINT")
-
-
 def main():
     args = parse_args()
     bpy.ops.wm.read_factory_settings(use_empty=True)
     if "FINISHED" not in bpy.ops.import_scene.gltf(filepath=args.input, merge_vertices=False):
         raise RuntimeError("Bench GLB import did not finish")
-    scene = bpy.context.scene
-    view_layer = bpy.context.view_layer
-    meshes = [obj for obj in view_layer.objects if obj.type == "MESH"]
+    meshes = [obj for obj in bpy.context.view_layer.objects if obj.type == "MESH"]
     if not meshes:
         raise RuntimeError("No bench meshes to bake")
     names = sorted(obj.name for obj in meshes)
-    bpy.ops.object.select_all(action="DESELECT")
-    for obj in meshes:
-        obj.select_set(True)
-        prepare_geometry(obj)
-
-    scene.render.engine = "CYCLES"
-    scene.cycles.samples = AO_SAMPLES
-    if scene.world is None:
-        scene.world = bpy.data.worlds.new("bench_world")
-    scene.world.light_settings.distance = AO_DISTANCE
-    view_layer.objects.active = meshes[0]
-    if "FINISHED" not in bpy.ops.object.bake(type="AO", target="VERTEX_COLORS", use_selected_to_active=False):
-        raise RuntimeError("Bench vertex AO bake did not finish")
+    turned = prepare_geometry(meshes)
+    bake_ao(meshes)
 
     export = bpy.ops.export_scene.gltf(
         filepath=args.out,
@@ -71,7 +47,7 @@ def main():
     if "FINISHED" not in export:
         raise RuntimeError("Bench GLB export did not finish")
     triangles = sum(sum(len(p.vertices) - 2 for p in obj.data.polygons) for obj in meshes)
-    print(json.dumps({"objects": len(meshes), "names": names, "triangles": triangles}))
+    print(json.dumps({"objects": len(meshes), "names": names, "triangles": triangles, "turnedFaces": turned}))
 
 
 main()

@@ -5,13 +5,12 @@ import json
 import struct
 import sys
 from pathlib import Path
-from time import perf_counter
 
 import bpy
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.dont_write_bytecode = True
-from ao_settings import AO_DISTANCE, AO_SAMPLES
+from ao_bake import bake_ao, prepare_geometry
 
 
 def parse_args():
@@ -56,17 +55,6 @@ def check_counts(expected, actual, stage, what):
         raise RuntimeError(f"{stage}: unexpected hero node {name!r}")
 
 
-def prepare_geometry(obj):
-    bpy.context.view_layer.objects.active = obj
-    weighted = obj.modifiers.new("hero_weighted_normals", "WEIGHTED_NORMAL")
-    weighted.keep_sharp = True
-    weighted.weight = 50
-    if "FINISHED" not in bpy.ops.object.modifier_apply(modifier=weighted.name):
-        raise RuntimeError(f"Could not apply weighted normals to {obj.name}")
-    colors = obj.data.color_attributes
-    colors.active_color = colors.new("ao", "BYTE_COLOR", "POINT")
-
-
 def main():
     args = parse_args()
     attributes = {"POSITION", "NORMAL"}
@@ -77,31 +65,17 @@ def main():
     if "FINISHED" not in bpy.ops.import_scene.gltf(filepath=args.input, merge_vertices=False):
         raise RuntimeError("Hero GLB import did not finish")
 
-    scene = bpy.context.scene
-    view_layer = bpy.context.view_layer
-    meshes = [obj for obj in view_layer.objects if obj.type == "MESH"]
+    meshes = [obj for obj in bpy.context.view_layer.objects if obj.type == "MESH"]
     check_counts(vertices, {obj.name: len(obj.data.vertices) for obj in meshes}, "GLB import", "vertex")
     # Blender drops degenerate triangles on import; a handful is expected after simplification.
     polygons = {obj.name: len(obj.data.polygons) for obj in meshes}
     dropped = sum(triangles_in.values()) - sum(polygons.values())
     if dropped > 0.001 * sum(triangles_in.values()):
         raise RuntimeError(f"GLB import dropped {dropped} triangles (more than 0.1 %)")
-    bpy.ops.object.select_all(action="DESELECT")
-    for obj in meshes:
-        obj.select_set(True)
-        prepare_geometry(obj)
+    turned = prepare_geometry(meshes)
     check_counts(vertices, {obj.name: len(obj.data.vertices) for obj in meshes}, "Weighted normals", "vertex")
 
-    scene.render.engine = "CYCLES"
-    scene.cycles.samples = AO_SAMPLES
-    if scene.world is None:
-        scene.world = bpy.data.worlds.new("hero_world")
-    scene.world.light_settings.distance = AO_DISTANCE
-    view_layer.objects.active = meshes[0]
-    start = perf_counter()
-    if "FINISHED" not in bpy.ops.object.bake(type="AO", target="VERTEX_COLORS", use_selected_to_active=False):
-        raise RuntimeError("Hero vertex AO bake did not finish")
-    bake_seconds = perf_counter() - start
+    bake_seconds = bake_ao(meshes)
 
     export = bpy.ops.export_scene.gltf(
         filepath=args.out,
@@ -120,7 +94,7 @@ def main():
     exported = glb_counts(args.out, attributes | {"COLOR_0"})
     check_counts(polygons, {name: count[1] for name, count in exported.items()}, "GLB export", "triangle")
     triangles = sum(len(obj.data.polygons) for obj in meshes)
-    print(json.dumps({"objects": len(meshes), "triangles": triangles, "droppedDegenerate": dropped, "bakeSeconds": round(bake_seconds, 3)}))
+    print(json.dumps({"objects": len(meshes), "triangles": triangles, "droppedDegenerate": dropped, "turnedFaces": turned, "bakeSeconds": round(bake_seconds, 3)}))
 
 
 main()
