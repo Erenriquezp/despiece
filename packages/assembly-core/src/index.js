@@ -7,10 +7,12 @@ export * from './evaluation-data.js';
 export * from './missions/definitions.js';
 export * from './missions/mission.js';
 export {
+  loadLastRun,
   loadMissionRecord,
   loadMode,
   loadRun,
   migrateLegacyRun,
+  saveLastRun,
   saveMissionRecord,
   saveMode,
   saveRun,

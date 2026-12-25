@@ -8,7 +8,7 @@ import { createRun, validRun } from './run.js';
 
 /** @import { StoragePort } from '../storage-port.js' */
 /** @import { MissionDef } from './mission.js' */
-/** @import { MissionRecord } from './records.js' */
+/** @import { LastRun, MissionRecord } from './records.js' */
 /** @import { Mode, Run } from './run.js' */
 
 /** @param {string} id @param {string} field */
@@ -161,4 +161,29 @@ export function saveMissionRecord(storage, id, record) {
   if (V2_MISSIONS.has(id) && validMissionRecord(record)) {
     write(storage, missionKey(id, 'record'), JSON.stringify(record));
   }
+}
+
+/** @param {unknown} value @returns {value is LastRun} */
+export function validLastRun(value) {
+  if (!value || typeof value !== 'object') return false;
+  const { version, hints, timeMs, at } = /** @type {Partial<LastRun>} */ (value);
+  /** @param {unknown} number */
+  const amount = number => typeof number === 'number' && Number.isFinite(number) && number >= 0;
+  return version === 2 && Number.isSafeInteger(hints) && amount(hints) && amount(timeMs) && amount(at);
+}
+
+/** @param {StoragePort} storage @param {string} id @returns {LastRun | null} */
+export function loadLastRun(storage, id) {
+  if (!V2_MISSIONS.has(id)) return null;
+  try {
+    const last = /** @type {unknown} */ (JSON.parse(storage.getItem(missionKey(id, 'ultima')) ?? 'null'));
+    return validLastRun(last) ? last : null;
+  } catch {
+    return null;
+  }
+}
+
+/** @param {StoragePort} storage @param {string} id @param {LastRun} last */
+export function saveLastRun(storage, id, last) {
+  if (V2_MISSIONS.has(id) && validLastRun(last)) write(storage, missionKey(id, 'ultima'), JSON.stringify(last));
 }

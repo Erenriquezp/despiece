@@ -7,6 +7,7 @@ import {
   createMemoryStorage,
   createRun,
   FINAL_ASSEMBLY,
+  loadLastRun,
   loadRun,
   markCompleted,
   mergeBackup,
@@ -14,6 +15,7 @@ import {
   parseBackup,
   rememberLevel,
   rememberMode,
+  saveLastRun,
   saveProgress,
   saveRun,
   SUSPENSION,
@@ -308,5 +310,35 @@ test('the final assembly’s done mark survives a reset and a backup round trip'
 test('the parser rejects a final assembly done mark that is not a boolean', () => {
   const invalid = JSON.parse(backupV2);
   invalid.missions.ensamblaje = { ...NO_FINAL_ASSEMBLY, completed: 'yes' };
+  expect(() => parseBackup(JSON.stringify(invalid))).toThrow();
+});
+
+test('the last completed run travels in the backup and the most recent one wins, both ways', () => {
+  const older = { version: 2, hints: 2, timeMs: 80_000, at: 1000 };
+  const newer = { version: 2, hints: 0, timeMs: 95_000, at: 2000 };
+  const store = last => {
+    const storage = createMemoryStorage();
+    if (last) saveLastRun(storage, 'rueda', last);
+    return storage;
+  };
+  const backup = last => parseBackup(JSON.stringify(createBackup(store(last))));
+  for (const [local, imported] of [
+    [older, newer],
+    [newer, older],
+    [null, newer],
+    [newer, null],
+  ]) {
+    const storage = store(local);
+    expect(applyBackup(storage, backup(imported))).toBe(true);
+    expect(loadLastRun(storage, 'rueda')).toEqual(newer);
+    expect(applyBackup(storage, backup(imported))).toBe(true);
+    expect(loadLastRun(storage, 'rueda')).toEqual(newer);
+  }
+});
+
+test('the parser rejects an invalid last run and accepts backups written before it existed', () => {
+  const invalid = JSON.parse(backupV2);
+  expect(() => parseBackup(JSON.stringify(invalid))).not.toThrow();
+  invalid.missions.rueda.last = { version: 2, hints: 0, timeMs: 'fast', at: 1 };
   expect(() => parseBackup(JSON.stringify(invalid))).toThrow();
 });

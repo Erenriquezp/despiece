@@ -2,7 +2,7 @@ import { stages } from './wheel-level.js';
 import { isCompleted, loadProgress } from './wheel-progress.js';
 import { readRecord } from './records.js';
 import { MISSIONS, WHEEL } from './missions/definitions.js';
-import { loadMissionRecord, readSavedRun } from './missions/persistence.js';
+import { loadLastRun, loadMissionRecord, readSavedRun } from './missions/persistence.js';
 import { transmissionSteps } from './transmission-level.js';
 import { preferredChallenge, restoreChallenge, restoreStep } from './transmission-progress.js';
 import { loadSuspension, springCount, springs } from './suspension-level.js';
@@ -92,5 +92,22 @@ export function missionSummary(storage) {
       entries.some(entry => entry.id === legacyId && entry.completed) ||
       modes.some(mode => readSavedRun(storage, MISSIONS[id], mode)?.completed);
     return { id, completed, record };
+  });
+}
+
+/**
+ * The showroom's summary: every mission with the hints and time of its last completed run. Runs
+ * finished before that was stored fall back to the saved run, then to the record; an unknown time
+ * (a completion from the old pages) is null.
+ * @param {StoragePort} storage
+ */
+export function showroomSummary(storage) {
+  return missionSummary(storage).map(({ id, completed, record }) => {
+    const { title } = MISSIONS[id];
+    if (!completed) return { id, title, completed, hints: null, timeMs: null };
+    const finished = modes.map(mode => readSavedRun(storage, MISSIONS[id], mode)).find(run => run?.completed);
+    const run = finished && { hints: finished.hints, timeMs: finished.elapsedMs };
+    const last = loadLastRun(storage, id) ?? run ?? record;
+    return { id, title, completed, hints: last?.hints ?? null, timeMs: last?.timeMs || null };
   });
 }
