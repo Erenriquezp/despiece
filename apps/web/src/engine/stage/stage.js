@@ -52,17 +52,23 @@ export async function createStage({ container, canvasLabel, forceWebGL = false, 
     request();
   }
 
-  function tick(now) {
-    if (disposed) return;
-    const dt = last ? Math.min((now - last) / 1000, MAX_DT) : 1 / 60;
-    if (last) controller?.sample(now - last);
-    last = now;
+  /** Advance and draw one frame. @returns {boolean} whether anything wants another. */
+  function drawFrame(dt) {
     let wants = false;
     for (const callback of frameCallbacks) if (callback(dt)) wants = true;
     if (rig.update(dt)) wants = true;
     for (const callback of beforeRenderCallbacks) callback();
     renderer.info.reset();
     pipeline?.render();
+    return wants;
+  }
+
+  function tick(now) {
+    if (disposed) return;
+    const dt = last ? Math.min((now - last) / 1000, MAX_DT) : 1 / 60;
+    if (last) controller?.sample(now - last);
+    last = now;
+    const wants = drawFrame(dt);
     const convergence = pipeline?.convergenceFrames ?? 0;
     pending = wants ? 1 + convergence : pending - 1;
     if (pending > 0) requestAnimationFrame(tick);
@@ -153,6 +159,25 @@ export async function createStage({ container, canvasLabel, forceWebGL = false, 
     },
     addContent,
     markShadowsDirty,
+    /** Depth of field around a point (photo mode), or null for none. See post-pipeline's setFocus. */
+    setFocus(subject) {
+      pipeline?.setFocus(subject);
+      request();
+    },
+    /** A PNG of a freshly drawn frame, without any of the page around it. @returns {Promise<Blob>} */
+    capture() {
+      if (disposed || !pipeline) return Promise.reject(new Error('Nothing on stage to capture'));
+      drawFrame(1 / 60); // a real step: parts that turn must still count as moving (see OWN_MOTION)
+      // A WebGPU canvas only holds its picture until the task that drew it ends: copy it right here.
+      const copy = document.createElement('canvas');
+      copy.width = canvas.width;
+      copy.height = canvas.height;
+      copy.getContext('2d').drawImage(canvas, 0, 0);
+      request();
+      return new Promise((resolve, reject) => {
+        copy.toBlob(blob => (blob ? resolve(blob) : reject(new Error('The frame could not be encoded'))), 'image/png');
+      });
+    },
     request,
     /** cb(dt) returns true while it wants more frames. Returns an unsubscribe function. */
     onFrame(callback) {
