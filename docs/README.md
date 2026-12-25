@@ -8,6 +8,7 @@
 | [Decisions (ADRs)](adr/README.md) | Why the architecture is what it is |
 | [Roadmap](roadmap.md) | Phases, next backlog, known issues |
 | [Missions](missions.md) | How each current activity behaves |
+| [Showroom](showroom.md) | «Vitrina»: turntable, Arrancar, photo mode, summary and their contracts |
 | [Assets](assets.md) | Runtime assets, manifest, rights |
 | [Asset pipeline](asset-pipeline.md) | How authoring sources become runtime GLBs |
 | [Testing](testing.md) | Automated suites and the manual browser matrix |

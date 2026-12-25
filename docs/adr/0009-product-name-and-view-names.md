@@ -25,7 +25,7 @@ The product is **Despiece**, with the third option's idea as its tagline: «353 
 | Explore by systems | Plano | `/explorar` |
 | Mission hub | Banco | `/taller` |
 | Final assembly | Cierre | `/taller/ensamblaje` |
-| Showroom (planned) | Vitrina | — |
+| Showroom | Vitrina | `/showroom` |
 | Case study (planned) | Memoria técnica | — |
 | Interface system: bars, buttons, cards | Lámina | — |
 

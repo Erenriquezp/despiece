@@ -71,6 +71,7 @@ Persistence functions take a `StoragePort` as their first argument. The port exp
 - The stage takes act-owned content (`stage.addContent`) without rebuilding the studio; the hero hides parts through a flag in its offset texture (`hero.setHidden`), honoured by every pass and by picking.
 - Bench models come from `npm run assets:benches` (hero palette per face, baked AO); the source bench files stay as the pipeline's inputs.
 - Each mission's reward (`features/missions/rewards.js`) is a small object with its controls, `running`, `stop()` and `dispose()`; the act stops it on undo, reset, mode switch and leave. Rewards move only bench objects. Instances that move every frame use `engine/stage/moving-instances.js`, which keeps each instance's previous matrix for TRAA's motion vectors.
+- `features/showroom/` is Act 4 ([showroom.md](showroom.md)): the act owns the platform, the camera and photo mode; `hero-drive.js` turns hero parts through `hero.setRotation` (quaternion and pivot per part, uploaded only while something turns).
 
 ## Contracts that must not break
 

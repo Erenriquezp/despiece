@@ -117,7 +117,7 @@ scene (one mesh per material slot moved by a part offset texture, TSL physical m
   └─▶ pass(scene, camera) ── MRT: colour, normal, depth, velocity
         ├─▶ GTAO (half-res on Medium)
         ├─▶ composite AO × indirect
-        ├─▶ DOF (showroom only)
+        ├─▶ DOF (photo mode, High only)
         ├─▶ TRAA (High) | SMAA (Medium) | FXAA (Low)
         └─▶ Neutral tone map → output
 ```
@@ -128,8 +128,8 @@ Render on demand stays: the loop runs only while the camera moves, an animation 
 
 | Tier | DPR cap | AO | AA | Shadows | DOF |
 | --- | --- | --- | --- | --- | --- |
-| High | 2 | GTAO half | TRAA | 2048 soft | showroom |
-| Balanced | 1 | GTAO half | TRAA | 2048 soft | showroom |
+| High | 2 | GTAO half | TRAA | 2048 soft | photo mode |
+| Balanced | 1 | GTAO half | TRAA | 2048 soft | off |
 | Medium | 1.5 | GTAO half | SMAA | 1024 | off |
 | Low | 1 | vertex AO only | FXAA | contact only | off |
 
@@ -137,7 +137,7 @@ Start tier from the backend (WebGPU vs WebGL2) and device hints; then sample fra
 
 ### 5.4 Interaction with the experience shell
 
-One renderer for the whole SPA ([ADR 0004](../adr/0004-layered-app-and-single-renderer-shell.md)); the post-processing chain is configured per act (DOF only in showroom; callout projection only in missions). Picking resolves a part index on the CPU (part bounds, then that part's triangles; [ADR 0005](../adr/0005-hero-asset-pipeline-batchedmesh.md)); hover never triggers a full post-processing re-render on Low.
+One renderer for the whole SPA ([ADR 0004](../adr/0004-layered-app-and-single-renderer-shell.md)); the post-processing chain is configured per act (DOF only in the showroom's photo mode; callout projection only in missions). Picking resolves a part index on the CPU (part bounds, then that part's triangles; [ADR 0005](../adr/0005-hero-asset-pipeline-batchedmesh.md)); hover never triggers a full post-processing re-render on Low.
 
 ## 6. Asset pipeline additions (to ADR 0005)
 

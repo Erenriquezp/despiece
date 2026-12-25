@@ -17,11 +17,12 @@ An interactive 3D motorcycle in the browser. It takes itself apart in front of y
   - **Transmisión**: fit sprocket, crown and chain, then run the drive bench at 15–120 rpm, in both directions.
   - **Suspensión**: fit each spring on its leg, then compress them.
   - **Cierre**: place seven blocks on the frame and finish the whole bike.
+- **Vitrina** (`/showroom`): the finished bike on a turntable. *Arrancar* runs the wheels on their rollers, the gears and the chain at the model's ratio; photo mode frames the bike and saves a PNG; the panel sums up what you have built.
 - **Progress stays in your browser**: runs resume after a reload, *Reto* keeps records, and a validated JSON backup moves everything to another browser.
 
 ## Engineering highlights
 
-- **A reproducible asset pipeline**: a 143 MB, 3.85 M triangle export becomes 7.6 MB and 592 k triangles, with a budget gate and no manual steps ([pipeline](docs/asset-pipeline.md)).
+- **A reproducible asset pipeline**: a 143 MB, 3.85 M triangle export becomes 8.6 MB and 687 k triangles, with a budget gate and no manual steps ([pipeline](docs/asset-pipeline.md)).
 - **399 movable, pickable parts in seventeen meshes**: offsets and tints live in textures read by TSL shaders, so moving every part costs no extra draw calls ([ADR 0005](docs/adr/0005-hero-asset-pipeline-batchedmesh.md)).
 - **One renderer for the whole experience**: acts mount and unmount on a single stage, without reloading the page ([ADR 0004](docs/adr/0004-layered-app-and-single-renderer-shell.md)).
 - **Layered architecture** (`pages → features → engine / domain`) with the dependency rule **enforced by tests**.
@@ -60,7 +61,7 @@ docs/                    vision, architecture, ADRs, roadmap, pipeline, testing
 
 ## Roadmap
 
-Foundation ✅ → engineering baseline ✅ → hero asset pipeline ✅ → experience shell ✅ → missions ✅ → showroom, sound and accessibility → backend (Hono + Cloudflare Workers + D1) → case study and launch. Details in the [roadmap](docs/roadmap.md).
+Foundation ✅ → engineering baseline ✅ → hero asset pipeline ✅ → experience shell ✅ → missions ✅ → showroom 🟡 → sound and accessibility → backend (Hono + Cloudflare Workers + D1) → case study and launch. Details in the [roadmap](docs/roadmap.md).
 
 ## License
 
