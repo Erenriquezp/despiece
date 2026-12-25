@@ -16,7 +16,7 @@ test('tierSettings returns the spec table', () => {
   );
   assert.deepEqual(
     { ...tierSettings('balanced') },
-    { dprCap: 1, ao: 'half', aa: 'traa', shadowMapSize: 2048, dof: 'showroom' },
+    { dprCap: 1, ao: 'half', aa: 'traa', shadowMapSize: 2048, dof: 'off' },
   );
   assert.deepEqual(
     { ...tierSettings('medium') },
@@ -54,10 +54,11 @@ test('controller downgrades high to balanced on slow p75', () => {
   assert.equal(controller.tier, 'balanced');
 });
 
-test('balanced keeps the High chain and only lowers the pixel ratio', () => {
-  const { dprCap, ...high } = tierSettings('high');
-  const { dprCap: balancedCap, ...balanced } = tierSettings('balanced');
+test('balanced keeps the High chain, without photo depth of field, and lowers the pixel ratio', () => {
+  const { dprCap, dof, ...high } = tierSettings('high');
+  const { dprCap: balancedCap, dof: balancedDof, ...balanced } = tierSettings('balanced');
   assert.deepEqual(balanced, high);
+  assert.deepEqual([dof, balancedDof], ['showroom', 'off']);
   assert.ok(balancedCap < dprCap);
   assert.equal(effectivePixelRatio(1.25, 'balanced'), 1);
 });

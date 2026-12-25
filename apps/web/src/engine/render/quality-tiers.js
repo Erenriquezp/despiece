@@ -2,9 +2,10 @@
 // Owner decision 2026-11-25 from side-by-side renders: GTAO at half resolution looks identical to full
 // on High (-5 ms on the desktop reference), and the automatic downgrade from High keeps the High chain
 // at CSS-pixel resolution ("balanced", ~29 ms there) before giving up TRAA and full shadows.
+// Depth of field (photo mode) costs ~25 ms on an integrated GPU at 1080p, so only High has it.
 const SETTINGS = {
   high: Object.freeze({ dprCap: 2, ao: 'half', aa: 'traa', shadowMapSize: 2048, dof: 'showroom' }),
-  balanced: Object.freeze({ dprCap: 1, ao: 'half', aa: 'traa', shadowMapSize: 2048, dof: 'showroom' }),
+  balanced: Object.freeze({ dprCap: 1, ao: 'half', aa: 'traa', shadowMapSize: 2048, dof: 'off' }),
   medium: Object.freeze({ dprCap: 1.5, ao: 'half', aa: 'smaa', shadowMapSize: 1024, dof: 'off' }),
   low: Object.freeze({ dprCap: 1, ao: 'off', aa: 'fxaa', shadowMapSize: 0, dof: 'off' }),
 };
