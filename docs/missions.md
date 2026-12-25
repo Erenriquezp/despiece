@@ -1,17 +1,17 @@
 # Missions
 
-Act 3 of the [experience](vision.md) ([missions design](design/2026-11-28-missions-showroom-design.md)). **Four missions run inside the shell** on the shared mission framework: three on a bench (front wheel, Phase 4a; transmission and suspension, Phase 4b) and the **final assembly, «Cierre», on the hero itself** (Phase 4c). The old mission pages redirect into the shell.
+Act 3 of the [experience](vision.md) ([missions design](design/2026-11-28-missions-showroom-design.md)). **Four missions run inside the shell** on the shared mission framework: three on a bench (front wheel, Phase 4a; transmission and suspension, Phase 4b) and the **final assembly, «Armado final», on the hero itself** (Phase 4c). The old mission pages redirect into the shell.
 
 ## In the shell (`/taller`, `/taller/:mision`)
 
-- **Hub, «Banco»** (`/taller`, `act-workshop.js`): one card per mission (pieces, steps, best record, done mark), the way into the showroom («Vitrina», [showroom.md](showroom.md)), and the progress backup.
+- **Hub, «Armar»** (`/taller`, `act-workshop.js`): the bike in grey, where each finished part recovers its finish, with numbered pins on it and a strip of steps (pieces, steps, state) that ends in the showroom («Vitrina», [showroom.md](showroom.md)). Nothing is locked. The progress backup lives in the navbar's «Tu progreso» ([UI refresh](design/2026-12-25-ui-refresh-design.md)).
 - **Mission act** (`act-mission.js`, one act for every mission, driven by its definition and its presentation in `presentations.js`): the hero assembles, everything but the mission's systems dims, a 150 ms dip swaps the hero's parts for the bench **in place** (owner's choice); leaving plays it backwards. Reduced motion: a cut. The final assembly has no bench and no dip: the bike gathers and its blocks spread.
 - **One interaction model:** pick a part (its chip, or the part itself), then drag it along its path (snaps from 88 %) or press «Colocar pieza». Guiado highlights the next part and shows a ghost at its target; Reto hides both until «Pista». A placement costs one attempt on every input path; a wrong one costs one in Reto only; only hints cost record points. Input is locked for 300 ms after each placement, so a double click places once.
 - **Target choice:** a move with several targets (suspension: either leg) makes the target explicit on every input path. «Colocar pieza» becomes «Colocar en pata izquierda / derecha»; tapping a leg with a spring selected places it there on release (a press that moves more than 8 px, or that a second finger joins, is an orbit or a pinch and costs nothing); a drag follows the path to the leg the pointer heads to and is scored where it is let go. The wrong leg is refused with «Ese no es su sitio.» and the spring travels back.
 - **Runs:** Guiado and Reto keep separate resumable runs; undo is unlimited and refunds nothing; the clock counts visible time only. Records (Reto only) rank fewer hints, then fewer attempts, then shorter time.
 - **Saves:** `taller-moto:mision:<id>:{run:guiado,run:reto,modo,record}:v2` for `rueda`, `transmision`, `suspension` and `ensamblaje`. Legacy saves migrate on first read and are never written or deleted; completion stays on the legacy keys. Backups keep accepting v1 files and Phase 4a v2 files that have no transmission or suspension entry; complementary legacy spring saves merge into both springs. The final assembly has no legacy entry, so its backup entry carries its own optional `completed` flag; a backup without it imports as not done and never clears a local mark.
 - **Done card:** the run's attempts, hints and time, the mission's reward, and «Siguiente misión» (wheel → transmission → suspension → final assembly → hub), which never reloads the document.
-- **HUD room:** the parts bar wraps to the rows its chips need and publishes its height as `--bar-height`; the tools and the message sit on top of it, and the final assembly's camera fits the blocks to what is left of the screen.
+- **HUD:** the mission's bar (`mission-head.js`) replaces the navbar: way back, mission, step and options, folded behind one button below 960 px. The panel at the bottom holds the step, the part chips and «Colocar pieza», and publishes its height as `--bar-height`; the message sits on top of it, and the final assembly's camera fits the blocks to what is left of the screen.
 - **Trimmed** with the move (missions design §2): the wheel's removal run, identification quiz, part catalog and explode slider; the transmission's diagnosis cases and the bench's trace markers; the evaluation page.
 
 ## The bench missions
@@ -27,7 +27,7 @@ Act 3 of the [experience](vision.md) ([missions design](design/2026-11-28-missio
 - Rewards start only on a press. Undo, Reiniciar, a mode switch and leaving the mission stop them and return the bench to rest. While the mission leaves, its controls are inert and a drag or placement in progress is dropped without being saved (a placement counts when the part arrives, also a refused one); a cancelled exit restores them, orbit included, and applies a slider moved meanwhile.
 - Known simplification (wheel): the manual adds the second fork leg after the wheel (step 71); here both legs are a fixed base.
 
-## Cierre, the final assembly (`/taller/ensamblaje`)
+## Armado final, the final assembly (`/taller/ensamblaje`)
 
 The frame (83 parts) stands assembled and seven blocks wait around it, the bodywork hanging above (owner's layout B). `domain/final-assembly.js` holds everything as data: the blocks, two layouts (wide, and tall below an aspect of 0.8), the insertion paths and the parts that receive each block.
 

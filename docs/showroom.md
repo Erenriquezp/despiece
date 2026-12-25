@@ -1,6 +1,6 @@
 # Showroom — «Vitrina»
 
-Act 4 of the [experience](vision.md), at `/showroom` ([design](design/2026-11-28-missions-showroom-design.md) §7). Nothing is locked: it works with no missions done. Finishing *Cierre* leads here.
+Act 4 of the [experience](vision.md), at `/showroom` ([design](design/2026-11-28-missions-showroom-design.md) §7). Nothing is locked: it works with no missions done. Finishing *Armado final* leads here.
 
 ## What it does
 

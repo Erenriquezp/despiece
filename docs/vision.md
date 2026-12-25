@@ -22,16 +22,16 @@ A complete visit lasts **5–8 minutes**. Someone in a hurry sees the best part 
 
 Full-screen dark studio. The assembled bike turns slowly under studio lighting. One line of copy: *"Una moto de N piezas. Desármala."* (N comes from the validated part catalog — never from mesh or node counts). Scrolling (or pressing **Desarmar**) scrubs the original explode animation (1,086 animated nodes) forwards and backwards: every piece flies out along its authored path. Hovering a piece shows its name and system.
 
-### Act 2 — Plano: "the bike by systems"
+### Act 2 — Explorar: "the bike by systems"
 
-When the explosion settles, pieces regroup and are tinted by system: front wheel, steering, engine, transmission, frame, bodywork, suspension. Selecting a system flies the camera to it, dims the rest, and opens a card: name, piece count, what it does, **Ir al banco**.
+When the explosion settles, pieces regroup and are tinted by system: front wheel, steering, engine, transmission, frame, bodywork, suspension. Selecting a system flies the camera to it, dims the rest, and opens a card: name, piece count, what it does, **Armar esta parte**.
 
-### Act 3 — Banco: four short missions (1–2 min each)
+### Act 3 — Armar: four short missions (1–2 min each)
 
 1. **Rueda delantera** — assemble the wheel (based on step 70 of the kit manual).
 2. **Transmisión** — sprocket, crown, chain; then the test bench with the chain running.
 3. **Suspensión** — springs and the compression bench.
-4. **Cierre** (final assembly) — place the 6–7 major sub-assemblies on the frame. Closes the story without 500 steps.
+4. **Armado final** (final assembly) — place the 6–7 major sub-assemblies on the frame. Closes the story without 500 steps.
 
 Shared feel: magnetic snap with sound and haptics, optional hints, no walls of text. Guided and Challenge modes, records, undo.
 

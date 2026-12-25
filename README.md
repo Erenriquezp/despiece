@@ -11,12 +11,12 @@ An interactive 3D motorcycle in the browser. It takes itself apart in front of y
 ## What you can do today
 
 - **Portada** (`/`): scroll through a five-beat story in which 399 parts follow their original explode paths.
-- **Plano** (`/explorar`): explore the exploded bike by its ten systems; each one explains what it does.
-- **Banco** (`/taller`): four missions, played by dragging, with buttons or with the keyboard alone, in *Guiado* or *Reto*.
+- **Explorar** (`/explorar`): the exploded bike with its ten systems named around it; open and close it with a slider, isolate a system and find its main pieces.
+- **Armar** (`/taller`): the bike in grey, where each part you finish recovers its colour. Four missions, played by dragging, with buttons or with the keyboard alone, in *Guiado* or *Reto*.
   - **Rueda delantera**: build the front wheel in six steps, then spin it.
   - **Transmisión**: fit sprocket, crown and chain, then run the drive bench at 15–120 rpm, in both directions.
   - **Suspensión**: fit each spring on its leg, then compress them.
-  - **Cierre**: place seven blocks on the frame and finish the whole bike.
+  - **Armado final**: place seven blocks on the frame and finish the whole bike.
 - **Vitrina** (`/showroom`): the finished bike on a turntable. *Arrancar* runs the wheels on their rollers, the gears and the chain at the model's ratio; photo mode frames the bike and saves a PNG; the panel sums up what you have built.
 - **Progress stays in your browser**: runs resume after a reload, *Reto* keeps records, and a validated JSON backup moves everything to another browser.
 
