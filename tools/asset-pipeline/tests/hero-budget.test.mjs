@@ -42,8 +42,8 @@ test('shipped hero passes catalog, geometry, privacy, validator and manifest gat
   }
   assert.equal(used.size, catalog.parts.length);
   const { triangles, meshCount } = await validateHero(glb, json, io);
-  assert.ok(triangles <= 600_000);
-  assert.ok(meshCount <= 8);
+  assert.ok(triangles <= 700_000);
+  assert.ok(meshCount <= 17);
   for (const [name, bytes] of [
     ['hero.glb', glb],
     ['hero-parts.json', json],

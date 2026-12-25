@@ -12,7 +12,20 @@ const SOURCE_TO_SLOT = new Map([
   ['metal', 'steel'],
   ['negro resorte', 'chain'],
 ]);
-export const SLOT_IDS = [...SOURCE_TO_SLOT.values()];
+// Slots the palette export knows, then the finishes only curated and modelled parts use.
+export const PALETTE_SLOTS = [...SOURCE_TO_SLOT.values()];
+export const SLOT_IDS = [
+  ...PALETTE_SLOTS,
+  'absWhite',
+  'gold',
+  'aluminium',
+  'bronze',
+  'leather',
+  'glass',
+  'lampWhite',
+  'lampAmber',
+  'lampRed',
+];
 
 const ROOT_COLOURS = [
   [/\broj[ao]s?\b/i, 'absRed'],
@@ -96,7 +109,7 @@ export function recoverPalette(parts, paletteDocument) {
     throw error;
   }
   const slotsByMesh = transferSlots(meshes, paletteDocument, registration);
-  const trianglesBySlot = Object.fromEntries(SLOT_IDS.map(slot => [slot, 0]));
+  const trianglesBySlot = Object.fromEntries(PALETTE_SLOTS.map(slot => [slot, 0]));
   const lowConfidence = [];
   let totalTriangles = 0;
   let lowConfidenceTriangles = 0;

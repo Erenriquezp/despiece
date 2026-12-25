@@ -1,0 +1,305 @@
+{
+  "replaced": [
+    "p-007",
+    "p-008",
+    "p-015",
+    "p-016",
+    "p-024",
+    "p-025",
+    "p-026",
+    "p-027",
+    "p-028",
+    "p-029",
+    "p-054",
+    "p-064",
+    "p-145",
+    "p-146",
+    "p-147",
+    "p-148",
+    "p-182",
+    "p-183",
+    "p-185",
+    "p-186",
+    "p-192",
+    "p-193",
+    "p-257",
+    "p-258"
+  ],
+  "extended": ["p-003", "p-004"],
+  "parts": [
+    {
+      "id": "p-354",
+      "name": "Disco de freno delantero izquierdo",
+      "system": "rueda-delantera",
+      "follow": "p-183",
+      "extra": [0, 0, 0.035]
+    },
+    {
+      "id": "p-355",
+      "name": "Disco de freno delantero derecho",
+      "system": "rueda-delantera",
+      "follow": "p-183",
+      "extra": [0, 0, -0.035]
+    },
+    {
+      "id": "p-356",
+      "name": "Pinza de freno delantera izquierda",
+      "system": "suspension-delantera",
+      "follow": "p-291",
+      "extra": [0.02, 0, 0.03]
+    },
+    {
+      "id": "p-357",
+      "name": "Pinza de freno delantera derecha",
+      "system": "suspension-delantera",
+      "follow": "p-292",
+      "extra": [0.02, 0, -0.03]
+    },
+    {
+      "id": "p-358",
+      "name": "Guardabarros delantero",
+      "system": "suspension-delantera",
+      "follow": "p-083",
+      "extra": [-0.03, 0.03, 0]
+    },
+    {
+      "id": "p-359",
+      "name": "Soportes del guardabarros",
+      "system": "suspension-delantera",
+      "follow": "p-083",
+      "extra": [-0.01, -0.005, 0]
+    },
+    {
+      "id": "p-360",
+      "name": "Disco de freno trasero",
+      "system": "rueda-trasera",
+      "follow": "p-186",
+      "extra": [0, 0, -0.045]
+    },
+    {
+      "id": "p-361",
+      "name": "Pinza de freno trasera",
+      "system": "suspension-trasera",
+      "follow": "p-339",
+      "extra": [0.02, 0.01, -0.04]
+    },
+    {
+      "id": "p-362",
+      "name": "Guardabarros trasero",
+      "system": "suspension-trasera",
+      "follow": "p-185",
+      "extra": [-0.02, 0.07, 0]
+    },
+    {
+      "id": "p-363",
+      "name": "Asiento del piloto",
+      "system": "carroceria",
+      "follow": "p-350",
+      "extra": [0.02, 0.085, 0]
+    },
+    {
+      "id": "p-364",
+      "name": "Asiento del acompañante",
+      "system": "carroceria",
+      "follow": "p-350",
+      "extra": [0.05, 0.075, 0]
+    },
+    { "id": "p-365", "name": "Carcasa del faro", "system": "direccion", "follow": "p-083", "extra": [-0.05, 0.02, 0] },
+    { "id": "p-366", "name": "Faro", "system": "direccion", "follow": "p-083", "extra": [-0.09, 0.02, 0] },
+    {
+      "id": "p-367",
+      "name": "Intermitente delantero izquierdo",
+      "system": "direccion",
+      "follow": "p-083",
+      "extra": [-0.02, 0.01, 0.05]
+    },
+    {
+      "id": "p-368",
+      "name": "Intermitente delantero derecho",
+      "system": "direccion",
+      "follow": "p-083",
+      "extra": [-0.02, 0.01, -0.05]
+    },
+    {
+      "id": "p-369",
+      "name": "Intermitente trasero izquierdo",
+      "system": "chasis",
+      "follow": "p-350",
+      "extra": [0.05, 0.01, 0.05]
+    },
+    {
+      "id": "p-370",
+      "name": "Intermitente trasero derecho",
+      "system": "chasis",
+      "follow": "p-350",
+      "extra": [0.05, 0.01, -0.05]
+    },
+    { "id": "p-371", "name": "Radiador", "system": "motor", "follow": "p-083", "extra": [0.03, 0.055, 0] },
+    {
+      "id": "p-372",
+      "name": "Tapa del radiador izquierda",
+      "system": "motor",
+      "follow": "p-007",
+      "extra": [-0.07, 0.05, -0.02]
+    },
+    {
+      "id": "p-373",
+      "name": "Tapa del radiador derecha",
+      "system": "motor",
+      "follow": "p-008",
+      "extra": [-0.07, 0.05, 0.02]
+    },
+    {
+      "id": "p-374",
+      "name": "Colector de escape 1",
+      "system": "escape",
+      "follow": "p-350",
+      "extra": [-0.03, -0.03, 0.075]
+    },
+    {
+      "id": "p-375",
+      "name": "Colector de escape 2",
+      "system": "escape",
+      "follow": "p-350",
+      "extra": [-0.045, -0.035, 0.05]
+    },
+    {
+      "id": "p-376",
+      "name": "Colector de escape 3",
+      "system": "escape",
+      "follow": "p-350",
+      "extra": [-0.045, -0.035, -0.05]
+    },
+    {
+      "id": "p-377",
+      "name": "Colector de escape 4",
+      "system": "escape",
+      "follow": "p-350",
+      "extra": [-0.03, -0.03, -0.075]
+    },
+    {
+      "id": "p-378",
+      "name": "Silenciador inferior",
+      "system": "escape",
+      "follow": "p-350",
+      "extra": [0.03, -0.035, 0.06]
+    },
+    { "id": "p-379", "name": "Puño izquierdo", "system": "direccion", "follow": "p-074", "extra": [0.01, 0.01, 0.06] },
+    { "id": "p-380", "name": "Puño derecho", "system": "direccion", "follow": "p-074", "extra": [0.01, 0.01, -0.06] },
+    {
+      "id": "p-381",
+      "name": "Maneta de embrague",
+      "system": "direccion",
+      "follow": "p-074",
+      "extra": [-0.03, 0.03, 0.05]
+    },
+    {
+      "id": "p-382",
+      "name": "Maneta de freno",
+      "system": "direccion",
+      "follow": "p-074",
+      "extra": [-0.03, 0.03, -0.05]
+    },
+    {
+      "id": "p-383",
+      "name": "Depósito de líquido de frenos",
+      "system": "direccion",
+      "follow": "p-074",
+      "extra": [0, 0.06, -0.02]
+    },
+    {
+      "id": "p-384",
+      "name": "Latiguillo de freno izquierdo",
+      "system": "direccion",
+      "follow": "p-291",
+      "extra": [0.01, 0.02, 0.05]
+    },
+    {
+      "id": "p-385",
+      "name": "Latiguillo de freno derecho",
+      "system": "direccion",
+      "follow": "p-292",
+      "extra": [0.01, 0.02, -0.05]
+    },
+    { "id": "p-386", "name": "Portamatrícula", "system": "chasis", "follow": "p-350", "extra": [0.08, -0.02, 0] },
+    { "id": "p-387", "name": "Piloto trasero", "system": "chasis", "follow": "p-350", "extra": [0.07, 0.02, 0] },
+    {
+      "id": "p-388",
+      "name": "Quilla izquierda",
+      "system": "carroceria",
+      "follow": "p-015",
+      "extra": [0, -0.005, 0.03]
+    },
+    { "id": "p-389", "name": "Quilla derecha", "system": "carroceria", "follow": "p-016", "extra": [0, -0.025, -0.03] },
+    {
+      "id": "p-390",
+      "name": "Moldura del depósito izquierda",
+      "system": "carroceria",
+      "follow": "p-146",
+      "extra": [0.02, -0.03, 0.03]
+    },
+    {
+      "id": "p-391",
+      "name": "Moldura del depósito derecha",
+      "system": "carroceria",
+      "follow": "p-145",
+      "extra": [0.02, -0.03, -0.03]
+    },
+    {
+      "id": "p-392",
+      "name": "Carenado del colín izquierdo",
+      "system": "carroceria",
+      "follow": "p-350",
+      "extra": [0.05, 0.03, 0.05]
+    },
+    {
+      "id": "p-393",
+      "name": "Carenado del colín derecho",
+      "system": "carroceria",
+      "follow": "p-350",
+      "extra": [0.05, 0.03, -0.05]
+    },
+    {
+      "id": "p-394",
+      "name": "Botella de horquilla izquierda",
+      "system": "suspension-delantera",
+      "follow": "p-291",
+      "extra": [0.02, 0.06, 0]
+    },
+    {
+      "id": "p-395",
+      "name": "Botella de horquilla derecha",
+      "system": "suspension-delantera",
+      "follow": "p-292",
+      "extra": [0.02, 0.06, 0]
+    },
+    {
+      "id": "p-396",
+      "name": "Estribera izquierda",
+      "system": "chasis",
+      "follow": "p-326",
+      "extra": [-0.01, -0.005, 0.04]
+    },
+    {
+      "id": "p-397",
+      "name": "Estribera derecha",
+      "system": "chasis",
+      "follow": "p-339",
+      "extra": [-0.01, -0.005, -0.045]
+    },
+    {
+      "id": "p-398",
+      "name": "Tapa superior del depósito",
+      "system": "carroceria",
+      "follow": "p-147",
+      "extra": [-0.02, 0.04, 0.027]
+    },
+    {
+      "id": "p-399",
+      "name": "Tapón del depósito",
+      "system": "carroceria",
+      "follow": "p-147",
+      "extra": [-0.02, 0.075, 0.027]
+    }
+  ]
+}

@@ -2,8 +2,10 @@ import { simplifyPrimitive, weldPrimitive } from '@gltf-transform/functions';
 import { MeshoptSimplifier } from 'meshoptimizer';
 import { partMeshes, triangleCount } from './geometry.mjs';
 
-export const TRIANGLE_BUDGET = 590_000;
-export const TRIANGLE_LIMIT = 600_000;
+// The reference meshes are simplified to the budget; the modelled detail parts add to it, and the
+// limit covers both.
+export const TRIANGLE_BUDGET = 560_000;
+export const TRIANGLE_LIMIT = 700_000;
 const MAX_ERROR = 0.002;
 
 // Target and source counts from the inventory's mesh-size buckets.
