@@ -4,7 +4,8 @@ const baseURL = 'http://127.0.0.1:4173';
 
 export default defineConfig({
   testDir: 'apps/web/tests/e2e',
-  timeout: 60_000,
+  // The scale model takes seconds per frame on a software renderer: a mission alone needs about 45 s.
+  timeout: 120_000,
   expect: { timeout: 30_000 },
   workers: 1,
   reporter: [['list'], ['html', { open: 'never' }]],
