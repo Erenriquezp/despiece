@@ -1,17 +1,11 @@
 // Transmission's reward, the drive bench (missions design §5): the pinion drives the chain, the
 // crown and the rear wheel turn at the gear ratio, at 15–120 rpm, forward or reversed. While it
 // runs the static chain hides and 32 instanced links travel along the loop (bench space).
-import { Matrix4, Quaternion, Vector3 } from 'three/webgpu';
-import { positionGeometry } from 'three/tsl';
 import { driveAngles, driveGeometry, outputRatio } from '@despiece/assembly-core';
-import { createModelLoader } from '../../engine/model-loader.js';
-import { createPhysicalMaterial } from '../../engine/render/physical-materials.js';
-import { createMovingInstances } from '../../engine/stage/moving-instances.js';
-import { createLinkLoop, loopFraction } from './chain.js';
+import { loadChainLinks } from './chain-links.js';
 import { turnRotor } from './drive-motion.js';
 import { button, element } from './dom.js';
 
-const LINK_URL = new URL('../../../assets/runtime/eslabon.glb', import.meta.url).href;
 const RPM = { min: 15, max: 120, step: 5, start: 45 };
 
 /** @param {{ stage: object, bench: object }} context */
@@ -28,13 +22,6 @@ export function createDriveReward({ stage, bench }) {
     })
     .filter(Boolean);
   const chain = bench.nodeObject('cadena');
-  const { curve, count, length } = createLinkLoop();
-  const turnBy = new Quaternion();
-  const point = new Vector3();
-  const tangent = new Vector3();
-  const forward = new Vector3(1, 0, 0);
-  const unit = new Vector3(1, 1, 1);
-  const linkMatrix = new Matrix4();
 
   let links = null;
   let loading = null;
@@ -77,33 +64,12 @@ export function createDriveReward({ stage, bench }) {
   speed.addEventListener('input', readouts);
   readouts();
 
-  async function loadLinks() {
-    const gltf = await createModelLoader().loadAsync(LINK_URL);
-    let source = null;
-    gltf.scene.traverse(object => (source ??= object.isMesh ? object : null));
-    const material = createPhysicalMaterial(bench.slotOf('cadena') ?? 'chain', {
-      vertexAO: false,
-      surfacePosition: positionGeometry,
-    });
-    const instances = createMovingInstances(source.geometry, material, count);
-    instances.mesh.castShadow = instances.mesh.receiveShadow = true;
-    gltf.scene.traverse(object => object.isMesh && object !== source && object.geometry.dispose());
-    return instances;
-  }
-
   function draw() {
     const angles = driveAngles(turn);
     for (const rotor of rotors) {
       turnRotor(rotor.object, rotor.quaternion, angles[rotor.gear]);
     }
-    const travelled = turn * driveGeometry.pinion.radius;
-    for (let index = 0; index < count; index++) {
-      const fraction = loopFraction(travelled, index, count, length);
-      curve.getPointAt(fraction, point);
-      curve.getTangentAt(fraction, tangent);
-      turnBy.setFromUnitVectors(forward, tangent);
-      links.setMatrixAt(index, linkMatrix.compose(point, turnBy, unit));
-    }
+    links.place(turn * driveGeometry.pinion.radius);
     stage.markShadowsDirty();
   }
 
@@ -140,7 +106,7 @@ export function createDriveReward({ stage, bench }) {
     if (unsubscribe) return pause();
     if (!links) {
       const mine = ++generation;
-      loading ??= loadLinks();
+      loading ??= loadChainLinks(bench.slotOf('cadena') ?? 'chain');
       run.disabled = true;
       let loaded;
       try {
