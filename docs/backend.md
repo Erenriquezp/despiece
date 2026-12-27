@@ -47,7 +47,7 @@ No accounts, cookies or visitor ids. The address is compared for the rate limit 
 Needs the owner's Cloudflare account and makes the web public.
 
 1. `npx wrangler login`
-2. `npx wrangler d1 create despiece`, and put the id it prints in `apps/api/wrangler.jsonc`.
+2. Only for another account: `npx wrangler d1 create despiece`, put the id it prints in `apps/api/wrangler.jsonc`, and register a `workers.dev` subdomain in the dashboard.
 3. `npm run build`
 4. In `apps/api`: `npx wrangler d1 migrations apply despiece --remote`, then `npx wrangler deploy`.
 5. Check `/`, `/taller`, `/api/health`, a finished Reto and a shared link on the address it prints.
