@@ -2,7 +2,7 @@ import { stages } from './wheel-level.js';
 import { isCompleted, loadProgress } from './wheel-progress.js';
 import { readRecord } from './records.js';
 import { MISSIONS, WHEEL } from './missions/definitions.js';
-import { loadLastRun, loadMissionRecord, readSavedRun } from './missions/persistence.js';
+import { loadLastRun, loadMissionRecord, loadMode, readSavedRun } from './missions/persistence.js';
 import { transmissionSteps } from './transmission-level.js';
 import { preferredChallenge, restoreChallenge, restoreStep } from './transmission-progress.js';
 import { loadSuspension, springCount, springs } from './suspension-level.js';
@@ -79,7 +79,18 @@ export function workshopState(storage) {
   return { levels: entries, resume, finished: entries.filter(level => level.completed).length };
 }
 
-/** @param {StoragePort} storage */
+/**
+ * How far the run the visitor would resume has got: placed moves in their preferred mode.
+ * @param {StoragePort} storage @param {string} id
+ */
+function savedStep(storage, id) {
+  return readSavedRun(storage, MISSIONS[id], loadMode(storage, id))?.done.length ?? 0;
+}
+
+/**
+ * Every mission with its completion, best record and, while unfinished, the moves already placed.
+ * @param {StoragePort} storage
+ */
 export function missionSummary(storage) {
   const { levels: entries } = workshopState(storage);
   return Object.keys(MISSIONS).map(id => {
@@ -91,7 +102,7 @@ export function missionSummary(storage) {
       isCompleted(storage, id === WHEEL.id ? '' : `:${id}`) ||
       entries.some(entry => entry.id === legacyId && entry.completed) ||
       modes.some(mode => readSavedRun(storage, MISSIONS[id], mode)?.completed);
-    return { id, completed, record };
+    return { id, completed, record, step: completed ? 0 : savedStep(storage, id) };
   });
 }
 

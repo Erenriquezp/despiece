@@ -19,6 +19,8 @@ import { mountShowroom } from '../features/showroom/act-showroom.js';
 import { browserStorage } from '../storage.js';
 import { createNavbar } from '../features/experience/navbar.js';
 import { chipEnabled, createPartChip } from '../features/experience/part-chip.js';
+import { createProgressPanel } from '../features/experience/progress-panel.js';
+import { createSavedProgress } from '../features/experience/saved-progress.js';
 import { createScrollProgress } from '../features/experience/scroll-progress.js';
 
 const HERO_URL = new URL('../../assets/runtime/hero.glb', import.meta.url).href;
@@ -124,6 +126,11 @@ async function main() {
     },
   });
   const navbar = createNavbar(document.querySelector('.navbar'), { getProgress: () => progress.target });
+  const savedProgress = createSavedProgress(browserStorage);
+  const progressPanel = createProgressPanel(document.querySelector('.navbar'), {
+    storage: browserStorage,
+    progress: savedProgress,
+  });
 
   const context = {
     stage: null,
@@ -131,6 +138,7 @@ async function main() {
     captureHeroAppearance: null,
     heroExplode: null,
     storage: browserStorage,
+    savedProgress,
     catalog,
     table,
     departures,
@@ -169,9 +177,14 @@ async function main() {
     workshop: mountWorkshop,
   });
 
+  let shownPath = null;
   /** @param {import('../domain/router.js').Route} next @param {{ traversal?: boolean }} [options] */
   function show(next, { traversal = false } = {}) {
     context.chip.hide();
+    // The act remounts on the same path when the 3D arrives: a panel the visitor opened stays open.
+    if (formatRoute(next) !== shownPath) progressPanel.close();
+    shownPath = formatRoute(next);
+    progressPanel.render(); // a mission may have been played since
     // Coming back (Back) from Explore returns to the end of the story; a fresh visit starts at the top.
     const returningToStory = acts.current() === 'explore' && next.act === 'intro';
     navbar.setCurrent(formatRoute(next));

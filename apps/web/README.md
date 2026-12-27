@@ -4,7 +4,7 @@ The Despiece browser experience: a single-page shell on Three.js, built with Vit
 
 | Entry | Controller | What it is |
 | --- | --- | --- |
-| `index.html` | `src/pages/experience.js` | The whole experience: Portada (`/`), Plano (`/explorar/:sistema`), Banco (`/taller`) and its missions (`/taller/:mision`) |
+| `index.html` | `src/pages/experience.js` | The whole experience: Portada (`/`), Explorar (`/explorar/:sistema`), Armar (`/taller`) and its missions (`/taller/:mision`) |
 | `lookdev.html` | `src/pages/lookdev.js` | Look-dev tool for materials, lighting and quality tiers. Dev server only; it is not built |
 
 The old pages redirect into the shell (`public/_redirects`). `vite.restricted.config.js` serves native modules without esbuild pre-bundling, for locked-down Windows environments (`npm run dev:restricted`).

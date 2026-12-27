@@ -40,3 +40,15 @@ The product is **Despiece**, with the third option's idea as its tagline: «353 
 ## Amendment — 399 parts (2026-12-25)
 
 The remodelled bike has 399 parts, so the tagline reads «399 piezas. La 400 eres tú.» and the bike wears the number 400. The rule is unchanged: both numbers come from the catalog at build time. The race number is modelled (`tools/asset-pipeline/blender/detail_parts.py`), so it must follow by hand if the count changes again.
+
+## Amendment — clearer names for the views (2026-12-25)
+
+«Plano», «Banco» and «Cierre» are workshop words: they fit the theme but do not tell a visitor what happens there. The three views are now named after what the visitor does. The decision table above is superseded in these rows:
+
+| Where | Before | Now | Route (unchanged) |
+| --- | --- | --- | --- |
+| Explore by systems | Plano | **Explorar** | `/explorar` |
+| Mission hub | Banco | **Armar** | `/taller` |
+| Final assembly | Cierre | **Armado final** | `/taller/ensamblaje` |
+
+Buttons follow the same words («Explorar la moto», «Armar esta parte», «Volver a Armar»), and the copy says *armar*, not *montar*. Vitrina and Portada keep their names. Routes, storage keys, mission ids and backups do not change.

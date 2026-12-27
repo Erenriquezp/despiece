@@ -22,7 +22,7 @@ const DRIVE_LABEL = { stopped: 'Arrancar', loading: 'Preparando…', running: 'P
 /** While the 3D loads, and instead of it: the poster behind already shows the finished bike. */
 function staticCard() {
   const card = element('article', 'mission-static showroom-static glass');
-  const back = element('a', 'pill glass', 'Volver al banco');
+  const back = element('a', 'pill glass', 'Volver a Armar');
   back.href = '/taller';
   back.dataset.route = '/taller';
   card.append(

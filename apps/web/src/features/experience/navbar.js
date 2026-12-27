@@ -1,5 +1,6 @@
 // The shell's navbar: hidden at first, shown on scroll-up, at the end of the story or on keyboard
-// focus (rules in domain/navbar-visibility.js). Explore forces it visible.
+// focus (rules in domain/navbar-visibility.js). The other views force it visible, and a mission
+// replaces it with its own bar.
 import { initialNavbar, nextNavbar } from '../../domain/navbar-visibility.js';
 
 /**
@@ -35,6 +36,10 @@ export function createNavbar(element, { getProgress }) {
     setForced(value) {
       forced = value;
       render();
+    },
+    /** Out of the way altogether, keyboard included: something else is in its place. */
+    setReplaced(value) {
+      element.hidden = value;
     },
     /** Mark the link of the current route. */
     setCurrent(pathname) {

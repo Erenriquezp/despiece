@@ -1,35 +1,41 @@
-// The workshop hub at /taller (owner's option A): a card per mission, the showroom below, and the
-// progress backup.
-import {
-  MISSIONS,
-  applyBackup,
-  backupMaxBytes,
-  createBackup,
-  mergeBackup,
-  missionSummary,
-  parseBackup,
-} from '@despiece/assembly-core';
+// The mission hub at /taller, «Armar» (owner's option B): the bike in grey, each part back in its own
+// finish once its mission is done, and the four steps in order below. The saved progress is in the
+// navbar's panel.
+import { Color, Vector3 } from 'three/webgpu';
+import { MISSIONS } from '@despiece/assembly-core';
+import { boundsAt, clusterBounds, fitBoxes } from '../../domain/framing.js';
+import { freeArea } from '../../domain/free-area.js';
+import { stagePalette } from '../../engine/render/stage-palette.js';
+import { VIEW_DIRECTION } from '../experience/act-intro.js';
 import { formatDuration } from '../experience/format.js';
+import { createOrbitView } from '../experience/orbit-view.js';
+import { createSeparation } from '../experience/separation.js';
+import { element } from './dom.js';
+import { icon } from './icons.js';
 
-const CARDS = [
-  { id: 'rueda', name: 'Rueda delantera', system: 'rueda-delantera' },
-  { id: 'transmision', name: 'Transmisión', system: 'transmision' },
-  { id: 'suspension', name: 'Suspensión', system: 'suspension-delantera' },
-  { id: 'ensamblaje', name: 'Cierre', steps: 'bloques' }, // the whole bike
-];
-const SHOWROOM = { name: 'Vitrina', meta: 'La moto terminada en la plataforma, «Arrancar» y modo foto.' };
+/** `pin`: how high on its system the mission's number sits, 0…1. The last one is the whole bike. */
+const STEPS = Object.freeze([
+  { id: 'rueda', system: 'rueda-delantera', unit: 'pasos', pin: 0.5 },
+  { id: 'transmision', system: 'transmision', unit: 'pasos', pin: 0.5 },
+  { id: 'suspension', system: 'suspension-delantera', unit: 'pasos', pin: 0.8 },
+  { id: 'ensamblaje', system: null, unit: 'bloques', pin: null },
+]);
+const DIMMED = 0.8;
+const REVEAL_SECONDS = 0.9;
+const NAVBAR = 72; // CSS pixels
 
-const element = (tag, className, text) => {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
+/** Missions whose colour the visitor has already seen on the bike, during this visit to the page. */
+let seen = null;
+
+const link = (className, text, href) => {
+  const node = element('a', className, text);
+  node.href = href;
+  node.dataset.route = href;
   return node;
 };
 
-function recordLine(record) {
-  if (!record) return null;
-  return `Récord: ${record.hints} pistas · ${record.attempts} intentos · ${formatDuration(record.timeMs)}`;
-}
+const recordText = ({ hints, attempts, timeMs }) =>
+  `. Récord: ${hints} pistas, ${attempts} intentos, ${formatDuration(timeMs)}`;
 
 /**
  * @param {object} context  see pages/experience.js
@@ -38,7 +44,8 @@ function recordLine(record) {
  */
 export function mountWorkshop(context, _route, { signal }) {
   if (signal.aborted) return null;
-  const { catalog, navbar, storage } = context;
+  const { stage, hero, catalog, table, navbar, savedProgress, reducedMotion, explodeFrom = 0 } = context;
+  const restoreHero = context.captureHeroAppearance?.();
   const root = document.documentElement;
   const previousAct = root.dataset.act;
   root.dataset.act = 'workshop';
@@ -46,128 +53,184 @@ export function mountWorkshop(context, _route, { signal }) {
   window.scrollTo({ top: 0, behavior: 'auto' });
   const section = document.querySelector('.workshop');
   section.hidden = false;
-
+  const cleanups = [];
   const pieces = system => catalog.parts.filter(part => !system || part.system === system).length;
-  const heading = element('h1', '', 'Banco');
-  const lead = element('p', 'workshop-lead', 'Monta los conjuntos clave y termina la moto.');
-  const grid = element('div', 'workshop-grid');
-  const status = element('p', 'workshop-status');
-  status.setAttribute('role', 'status');
+
+  const heading = element('h1');
+  const lead = element('p');
+  const intro = element('div', 'workshop-intro');
+  intro.append(heading, lead);
+  const pins = element('div', 'workshop-pins');
+  pins.setAttribute('aria-hidden', 'true'); // the same links as the steps below
+  const steps = element('ol', 'workshop-steps glass');
+  section.replaceChildren(intro, pins, steps);
+
+  const marker = (index, completed) => {
+    const node = element('span', 'step-marker', completed ? undefined : String(index + 1));
+    if (completed) node.append(icon('done'));
+    return node;
+  };
 
   function render() {
-    const summary = new Map(missionSummary(storage).map(entry => [entry.id, entry]));
-    const cards = CARDS.map(({ id, name, system, steps = 'pasos' }, index) => {
-      const { completed, record } = summary.get(id) ?? { completed: false, record: null };
-      const card = element('article', 'workshop-card glass');
-      card.append(element('h2', '', name));
-      card.append(element('p', 'workshop-meta', `${pieces(system)} piezas · ${MISSIONS[id].moves.length} ${steps}`));
-      const line = recordLine(record);
-      if (line) card.append(element('p', 'workshop-meta', line));
-      const foot = element('div', 'workshop-foot');
-      if (completed) foot.append(element('span', 'workshop-badge done', 'Hecha ✓'));
-      const action = element('a', 'pill ink', completed ? 'Repetir' : 'Empezar');
-      action.setAttribute('aria-label', `${completed ? 'Repetir' : 'Empezar'}: ${name}`);
-      action.href = `/taller/${id}`;
-      action.dataset.route = `/taller/${id}`;
+    const summary = new Map(savedProgress.summary().map(entry => [entry.id, entry]));
+    const next = STEPS.findIndex(({ id }) => !summary.get(id).completed);
+    const finished = next < 0;
+    heading.textContent = finished ? 'La moto está terminada' : 'Arma la moto';
+    lead.textContent = finished ? 'Llévala a la Vitrina y arráncala.' : 'Cada parte que terminas recupera su color.';
+
+    const items = STEPS.map(({ id, system, unit }, index) => {
+      const { completed, record, step } = summary.get(id);
+      const { title, moves } = MISSIONS[id];
+      const isNext = index === next;
+      const item = element('li', 'workshop-step');
+      item.dataset.state = completed ? 'done' : isNext ? 'next' : 'pending';
+      const name = element('h2');
+      name.append(marker(index, completed), title);
+      const state = element('p');
+      if (completed) {
+        state.textContent = 'Hecha';
+        if (record) state.append(element('span', 'step-record', recordText(record)));
+      } else if (step) state.textContent = `Vas por el paso ${step + 1} de ${moves.length}`;
+      else state.textContent = `${pieces(system)} piezas, ${moves.length} ${unit}`;
+      const verb = completed ? 'Repetir' : step ? 'Continuar' : 'Empezar';
+      const action = link(isNext ? 'pill ink' : 'step-action', verb, `/taller/${id}`);
+      action.setAttribute('aria-label', `${verb}: ${title}`);
       action.dataset.focusKey = `workshop:${id}`;
-      if (index === 0) action.dataset.autofocus = '';
-      foot.append(action);
-      card.append(foot);
-      return card;
+      if (isNext) action.dataset.autofocus = '';
+      item.append(name, state, action);
+      return item;
     });
-    const showroom = element('article', 'workshop-card glass wide');
-    const enter = element('a', 'pill ink', 'Entrar');
-    enter.setAttribute('aria-label', `Entrar: ${SHOWROOM.name}`);
-    enter.href = '/showroom';
-    enter.dataset.route = '/showroom';
+    const goal = element('li', 'workshop-step');
+    goal.dataset.state = finished ? 'next' : 'pending';
+    const flag = element('span', 'step-marker');
+    flag.append(icon('flag'));
+    const name = element('h2');
+    name.append(flag, 'Vitrina');
+    const enter = link(finished ? 'pill ink' : 'step-action', 'Ver la moto', '/showroom');
+    enter.setAttribute('aria-label', 'Ver la moto: Vitrina');
     enter.dataset.focusKey = 'workshop:vitrina';
-    showroom.append(element('h2', '', SHOWROOM.name), element('p', 'workshop-meta', SHOWROOM.meta), enter);
-    grid.replaceChildren(...cards, showroom);
+    if (finished) enter.dataset.autofocus = '';
+    goal.append(name, element('p', '', 'La moto terminada'), enter);
+    steps.replaceChildren(...items, goal);
+
+    pins.replaceChildren(
+      ...STEPS.slice(0, -1).map(({ id }, index) => {
+        const { completed } = summary.get(id);
+        const pin = link('workshop-pin', '', `/taller/${id}`);
+        pin.tabIndex = -1;
+        pin.dataset.state = completed ? 'done' : index === next ? 'next' : 'pending';
+        pin.append(marker(index, completed));
+        return pin;
+      }),
+    );
+    return new Set(STEPS.filter(({ id }) => summary.get(id).completed).map(({ id }) => id));
   }
 
-  // Progress backup: same rules as before (size limit, preview, confirmation).
-  const backup = element('div', 'workshop-backup');
-  const exportButton = element('button', 'pill glass', 'Exportar progreso');
-  exportButton.type = 'button';
-  const importButton = element('button', 'pill glass', 'Importar progreso');
-  importButton.type = 'button';
-  const picker = element('input');
-  picker.type = 'file';
-  picker.accept = '.json,application/json';
-  picker.hidden = true;
-  const dialog = element('dialog', 'workshop-dialog glass');
-  const dialogTitle = element('h2', '', 'Revisar respaldo');
-  const preview = element('ul');
-  const form = element('form', 'workshop-foot');
-  form.method = 'dialog';
-  const cancel = element('button', 'pill glass', 'Cancelar');
-  cancel.value = 'cancel';
-  const apply = element('button', 'pill ink', 'Aplicar');
-  apply.value = 'apply';
-  form.append(cancel, apply);
-  dialog.append(dialogTitle, preview, form);
-  backup.append(exportButton, importButton, picker, status, dialog);
-  let imported = null;
+  let paint = () => {};
+  let frameNow = () => {};
+  if (stage) {
+    const grey = new Color(stagePalette.cycMid);
+    /** @param {Set<string>} missions @returns {Set<string>} the systems those missions give back */
+    const systemsOf = missions =>
+      missions.has('ensamblaje')
+        ? new Set(catalog.parts.map(part => part.system))
+        : new Set(STEPS.filter(({ id }) => missions.has(id)).map(({ system }) => system));
+    let revealing = null; // the systems coming back to their finish, and for how long
+    const tint = (done, fresh, amount) => {
+      for (const { index, system } of catalog.parts)
+        hero.tints.set(
+          index,
+          grey.r,
+          grey.g,
+          grey.b,
+          fresh.has(system) ? DIMMED * (1 - amount) : done.has(system) ? 0 : DIMMED,
+        );
+    };
+    paint = missions => {
+      const done = systemsOf(missions);
+      const before = systemsOf(seen ?? missions);
+      const fresh = new Set([...done].filter(system => !before.has(system)));
+      seen = missions;
+      revealing = fresh.size && !reducedMotion ? { done, fresh, time: 0 } : null;
+      tint(done, fresh, revealing ? 0 : 1);
+      stage.request();
+    };
+    cleanups.push(
+      stage.onFrame(dt => {
+        if (!revealing) return false;
+        revealing.time += dt;
+        const { done, fresh, time } = revealing;
+        tint(done, fresh, Math.min(time / REVEAL_SECONDS, 1));
+        if (time >= REVEAL_SECONDS) revealing = null;
+        return true;
+      }),
+    );
 
-  exportButton.addEventListener('click', () => {
-    const blob = new Blob([JSON.stringify(createBackup(storage), null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = 'despiece-respaldo.json';
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-    status.textContent = 'Respaldo preparado para descargar.';
-  });
-  importButton.addEventListener('click', () => picker.click());
-  picker.addEventListener('change', async () => {
-    const file = picker.files?.[0];
-    picker.value = '';
-    if (!file) return;
-    imported = null;
-    status.textContent = '';
-    try {
-      if (file.size > backupMaxBytes) throw new Error('El archivo es demasiado grande para un respaldo de Despiece.');
-      imported = parseBackup(await file.text());
-      const merged = mergeBackup(createBackup(storage), imported);
-      const items = Object.values(MISSIONS).map(({ id, title, moves }) => {
-        const done = Math.max(0, ...Object.values(merged.missions[id].runs).map(run => run.done.length));
-        return element('li', '', `${title} · ${done}/${moves.length} pasos`);
-      });
-      preview.replaceChildren(...items);
-      dialog.returnValue = 'cancel';
-      dialog.showModal();
-    } catch (error) {
-      status.textContent = error.message;
-    }
-  });
-  dialog.addEventListener('close', () => {
-    if (dialog.returnValue === 'apply' && imported) {
-      status.textContent = applyBackup(storage, imported)
-        ? 'Respaldo aplicado.'
-        : 'El navegador no guardó todos los cambios. Puedes volver a intentar la importación.';
-      render();
-    }
-    imported = null;
-    importButton.focus();
-  });
+    const separation = createSeparation(stage, {
+      from: explodeFrom,
+      reducedMotion,
+      apply: value => hero.setExplode(value),
+    });
+    cleanups.push(() => separation.dispose());
+    separation.to(0);
 
-  render();
-  section.replaceChildren(heading, lead, grid, backup);
-  const onStorage = () => render();
-  window.addEventListener('storage', onStorage);
+    const bike = new Float32Array(6);
+    boundsAt(table, 0, bike);
+    const size = Math.hypot(bike[3] - bike[0], bike[4] - bike[1], bike[5] - bike[2]);
+    const orbit = createOrbitView(stage, { reducedMotion, minDistance: size * 0.5, maxDistance: size * 4 });
+    cleanups.push(() => orbit.dispose());
+    const frame = () => {
+      const { top, right } = steps.getBoundingClientRect();
+      const beside = right < innerWidth * 0.7; // the steps go on the left when the screen is low
+      const stacked = !beside && intro.offsetWidth > innerWidth * 0.7; // a phone: the bike goes below the title
+      const edges = beside
+        ? { left: right + 16, right: 16, top: NAVBAR, bottom: 16 }
+        : {
+            left: 24,
+            right: 24,
+            top: stacked ? intro.getBoundingClientRect().bottom + 8 : NAVBAR,
+            bottom: innerHeight - top + 16,
+          };
+      const free = freeArea({ width: innerWidth, height: innerHeight }, edges);
+      const { fov, aspect } = stage.camera;
+      orbit.fly(fitBoxes([bike], { fovDeg: fov, aspect, direction: VIEW_DIRECTION, free }));
+    };
+    cleanups.push(stage.onResize(frame));
+    frameNow = frame;
+
+    const anchors = STEPS.slice(0, -1).map(({ system, pin }) => {
+      const box = new Float32Array(6);
+      clusterBounds(catalog, system, 0, box);
+      return new Vector3((box[0] + box[3]) / 2, box[1] + (box[4] - box[1]) * pin, (box[2] + box[5]) / 2);
+    });
+    const projected = new Vector3();
+    cleanups.push(
+      stage.onBeforeRender(() => {
+        stage.camera.updateMatrixWorld();
+        anchors.forEach((anchor, index) => {
+          projected.copy(anchor).project(stage.camera);
+          const x = ((projected.x + 1) / 2) * innerWidth;
+          const y = ((1 - projected.y) / 2) * innerHeight;
+          const pin = pins.children[index];
+          if (pin) pin.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%)`;
+        });
+      }),
+    );
+  } else pins.hidden = true;
+
+  paint(render());
+  frameNow(); // the steps are laid out now
+  cleanups.push(savedProgress.subscribe(() => paint(render())));
 
   return {
-    // The hub is DOM only: the 3D arriving must not remount it (an open import dialog would vanish).
-    stageless: true,
     dispose() {
-      window.removeEventListener('storage', onStorage);
-      if (dialog.open) dialog.close();
+      while (cleanups.length) cleanups.pop()();
       section.replaceChildren();
       section.hidden = true;
       navbar.setForced(false);
       if (previousAct == null) delete root.dataset.act;
       else root.dataset.act = previousAct;
+      restoreHero?.();
     },
   };
 }

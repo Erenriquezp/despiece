@@ -309,6 +309,21 @@ test('a completed switch prefers the incoming autofocus target over a saved focu
   assert.equal(focus.mock.callCount(), 0);
 });
 
+test('a page that has just loaded is not autofocused, even when the 3D remounts the act', async t => {
+  const autofocus = t.mock.fn();
+  globalThis.document = {
+    activeElement: null,
+    querySelector: () => ({ focus: autofocus }),
+    querySelectorAll: () => [],
+  };
+  t.after(() => delete globalThis.document);
+  const acts = createActSwitcher({ mission: () => ({ dispose() {} }) });
+  const route = { act: 'mission', mission: 'rueda' };
+  await acts.show(route, { stage: null });
+  await acts.show(route, { stage: fakeStage() });
+  assert.equal(autofocus.mock.callCount(), 0);
+});
+
 test('disposing during a pending leave restores the stage before tearing down the act', async () => {
   const stage = fakeStage();
   const acts = createActSwitcher({
@@ -328,18 +343,4 @@ test('disposing during a pending leave restores the stage before tearing down th
     'restore leave for mission',
     'restore mount explore',
   ]);
-});
-
-test('an act that never uses the stage stays mounted when the 3D arrives', async () => {
-  const log = [];
-  const acts = createActSwitcher({
-    workshop: context => {
-      log.push(`mount workshop ${context.stage ? '3D' : 'DOM'}`);
-      return { stageless: true, dispose: () => log.push('dispose workshop') };
-    },
-  });
-  await acts.show({ act: 'workshop' }, { stage: null });
-  await acts.show({ act: 'workshop' }, { stage: {} });
-  assert.deepEqual(log, ['mount workshop DOM']);
-  assert.equal(acts.current(), 'workshop');
 });

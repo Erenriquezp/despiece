@@ -225,14 +225,22 @@ test('the mission summary infers legacy completion and retains explicit completi
     ['taller-moto:suspension:montaje:v1', '3'],
   ]);
   expect(missionSummary(storage)).toEqual([
-    { id: 'rueda', completed: true, record: { version: 2, hints: 1, attempts: 7, timeMs: null, scoring: 1 } },
-    { id: 'transmision', completed: true, record: null },
-    { id: 'suspension', completed: true, record: null },
-    { id: 'ensamblaje', completed: false, record: null },
+    { id: 'rueda', completed: true, record: { version: 2, hints: 1, attempts: 7, timeMs: null, scoring: 1 }, step: 0 },
+    { id: 'transmision', completed: true, record: null, step: 0 },
+    { id: 'suspension', completed: true, record: null, step: 0 },
+    { id: 'ensamblaje', completed: false, record: null, step: 0 },
   ]);
   markCompleted(storage);
   saveRun(storage, createRun(WHEEL, 'guiado'));
   expect(missionSummary(storage)[0].completed).toBe(true);
+});
+
+test('the mission summary tells how far an unfinished run has got, in the preferred mode', () => {
+  const storage = createMemoryStorage();
+  saveRun(storage, { ...createRun(WHEEL, 'guiado'), done: WHEEL.moves.slice(0, 2).map(move => move.id) });
+  expect(missionSummary(storage)[0]).toMatchObject({ completed: false, step: 2 });
+  saveMode(storage, 'rueda', 'reto');
+  expect(missionSummary(storage)[0].step).toBe(0);
 });
 
 test('the mission summary counts a completed v2 run when the completion mark was never written', () => {
