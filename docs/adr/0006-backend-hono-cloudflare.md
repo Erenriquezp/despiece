@@ -32,5 +32,7 @@ The experience runs fully in the browser. As a full-stack portfolio piece it sho
 - **Runs are replayed, not believed.** The browser sends the moves of a finished Reto run (`run-log.js`); the server plays them again with `@despiece/assembly-core`, the same rules as the game, and counts hints and attempts itself. It refuses time running backwards and placements faster than the interface allows. The clock is still the browser's: someone patient can send an invented but possible run.
 - **Contracts** live in `packages/contracts` as `zod/mini` schemas in JavaScript with JSDoc, so the web's `node:test` suites can import them without a build. The API itself is TypeScript.
 - **Privacy.** A run carries a random id made for that run. The address is compared for rate limiting and not stored. Step counters have no id, order or time, and are not sent for browsers that ask not to be tracked.
-- **Shares** expire 180 days after they were last opened; a daily job deletes them.
+- **Shares** keep the camera and the shape of the screen, and expire 180 days after they were last opened; a daily job deletes them.
+- **The web's files** carry a content policy without inline scripts beyond the two it names by hash (`apps/web/public/_headers`).
+- Routes, limits and deployment are in [backend.md](../backend.md).
 - **Free tier.** D1 answers with errors past its daily limits. The API then says 503 and the web keeps its local records.

@@ -15,7 +15,7 @@ From working prototype to portfolio flagship. Each phase ends with something dem
 
 ## Next session — start here
 
-**State on 2026-12-27.** `main` holds Phases 0–4: the story, Explorar, the four missions, the showroom and the sound. Phase 5 (backend) is next and needs its own plan. The product has its final name, **Despiece** ([ADR 0009](adr/0009-product-name-and-view-names.md)); before this date documents call it *Taller Moto*. The repository has been cleaned for publication and has **no Git remote** yet, so CI has never run.
+**State on 2026-12-27.** `main` holds Phases 0–4: the story, Explorar, the four missions, the showroom and the sound. Phase 5 (backend) is built on `feat/backend` ([backend.md](backend.md)) and waits for the owner's review and a first deployment. The product has its final name, **Despiece** ([ADR 0009](adr/0009-product-name-and-view-names.md)); before this date documents call it *Taller Moto*. The repository is on GitHub, private, and CI passes on `main`.
 
 **Start the session**
 
@@ -39,14 +39,15 @@ npm run dev   # http://127.0.0.1:5173/  ·  /explorar/motor  ·  /taller  ·  /t
 8. ✅ **Showroom, «Vitrina»** (2026-12-25, approved by the owner, merged 2026-12-27): turntable with rollers (owner's choice), Arrancar, photo mode and summary ([showroom.md](showroom.md)).
 9. ✅ **UI refresh** (2026-12-25, approved by the owner, merged 2026-12-27): clearer names, new navbar with «Tu progreso», Explorar with callouts, missions with one bar and one panel, Armar with the bike that completes itself, self-hosted fonts ([design](design/2026-12-25-ui-refresh-design.md)).
 10. ✅ **Sound, haptics and accessibility** (approved by the owner and merged 2026-12-27): synthesised sound in the owner's direction C, off by default; axe on every view ([design](design/2026-12-27-sound-haptics-accessibility-design.md)). Vibration on a phone and a pass with a real screen reader are still to be checked. The pass also found the compression bench dead since item 7 (its springs had become two meshes each); fixed, with a test on the real model. On a real GPU the browser suite passes, except one intermittent case in Explore at 390 px (Forward to a system's card), seen once and not again in 19 runs.
-11. **At the end of the project (owner's call):** frame times in the owner's browser and on a mid-range phone (Medium p75 ≤ 33 ms while scrubbing, hero interactive ≤ 5 s on 4G), which also decides whether ADR 0005 moves to Accepted. The automation browser throttles rAF, so these numbers must come from the owner.
+11. **Backend** (2026-12-27, built, not merged or deployed): records counted by replaying the moves, short links to a view, anonymous step counters. The owner chose one line for the comparison, one button to copy the link, and the bike alone when a link opens.
+12. **At the end of the project (owner's call):** frame times in the owner's browser and on a mid-range phone (Medium p75 ≤ 33 ms while scrubbing, hero interactive ≤ 5 s on 4G), which also decides whether ADR 0005 moves to Accepted. The automation browser throttles rAF, so these numbers must come from the owner.
 
 **Waiting on the owner**
 
-- Publishing: create the GitHub remote and push, so CI runs for the first time.
+- Deploying the backend: a Cloudflare account and an explicit yes, because it makes the web public.
 
 **Known limits and polish**
-- Deferred from the Phase 4a review: a run open in one tab overwrites a backup imported or a run saved in another (the Phase 4b review found the same for transmission and suspension: the stale tab's next clock tick rewrites the run); the run clock is not flushed on completion, hide or reset (sub-second); `/taller/` then «Taller» pushes a duplicate history entry; route lookups should use `Object.hasOwn` (`/taller/constructor`). (The `location.assign` bounce is gone with Phase 4b, and the hub now counts a completed v2 run when storage refused the completion mark.)
+- Deferred from the Phase 4a review: a run open in one tab overwrites a backup imported or a run saved in another (the Phase 4b review found the same for transmission and suspension: the stale tab's next clock tick rewrites the run); `/taller/` then «Taller» pushes a duplicate history entry; route lookups should use `Object.hasOwn` (`/taller/constructor`). (The `location.assign` bounce is gone with Phase 4b, and the hub now counts a completed v2 run when storage refused the completion mark.)
 - Showroom: the transmission's shafts are tilted about 9.7° from the bench's Z (owner saw the rear wheel wobble, fixed 2026-12-11). Any hero wheel or gear spin must turn about each part's measured symmetry axis, not a frame axis.
 - Deferred from the Phase 4b review: a Reto hint bought on a step is not remembered across a reload (v2 runs store the hint count, not whether the current step's guide is showing), so the player pays again to see it; this holds for all three missions, and a legacy transmission save migrated mid-hint behaves the same way.
 

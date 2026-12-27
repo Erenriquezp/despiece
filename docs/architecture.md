@@ -18,8 +18,10 @@ despiece/
 │       │   ├── storage.js   # Browser StoragePort adapter
 │       │   └── styles/       # Global stylesheet and design tokens
 │       └── tests/            # node:test suites for app integration, assets, dev server and architecture
+├── apps/api/                 # Hono on Cloudflare Workers + D1, tested inside workerd
 ├── packages/
-│   └── assembly-core/       # Strictly checked game rules, persistence formats and Vitest suites
+│   ├── assembly-core/       # Strictly checked game rules, persistence formats and Vitest suites
+│   └── contracts/           # Zod schemas of what the web and the API say to each other
 ├── tools/asset-pipeline/     # Scripts that turn the CAD export into runtime models
 ├── docs/                     # Vision, architecture, ADRs, roadmap, pipeline, testing
 └── .github/                  # CI workflow and PR template
@@ -28,7 +30,6 @@ despiece/
 Planned additions (see [roadmap](roadmap.md)):
 
 ```
-├── apps/api/                 # Phase 5 — Hono on Cloudflare Workers + D1
 └── packages/content/         # Part catalog, systems and missions as validated JSON
 ```
 
@@ -81,7 +82,9 @@ Persistence functions take a `StoragePort` as their first argument. The port exp
 - **Saved progress** keys, value encodings and backup JSON in `packages/assembly-core/src/`. Any format change needs a migration and a test that loads the previous format.
 - **Asset manifest**: every file in `assets/runtime/` is listed with its byte size and SHA-256; tests fail on drift.
 
-## Target architecture (with the backend)
+## With the backend
+
+Details in [backend.md](backend.md).
 
 ```
                 ┌──────────────────────── apps/web (SPA shell) ────────────────────────┐

@@ -6,6 +6,7 @@ From the repository root, `npm test` runs both runners and fails if either runne
 
 - Node's built-in runner discovers the existing `*.test.js` suites in the web and asset-pipeline workspaces. To run only the web suites, use `npm run test:node --workspace @despiece/web`.
 - Vitest runs the assembly rules and persistence suites under `packages/assembly-core/tests/`. To run them directly, use `npm test --workspace @despiece/assembly-core`. Persistence cases inject fresh in-memory `StoragePort` adapters.
+- The API's suite (`npm test --workspace @despiece/api`) runs inside workerd with a real local D1, so the SQL, the limits and the headers are the real ones.
 - Run `npm run lint` (ESLint) and `npm run format:check` (Prettier) from the root; CI runs both before the tests.
 - Run `npm run typecheck` from the root to check assembly core, the browser storage adapter and the remaining web domain code in strict mode.
 
@@ -49,7 +50,7 @@ $env:PLAYWRIGHT_CHANNEL = 'msedge'
 npm.cmd run test:e2e
 ```
 
-Playwright builds the app and starts Vite preview on `127.0.0.1:4173`. `experience.spec.js` walks the shell: the story to its end, reload at the bottom, Explore without a document reload, deep links (`/explorar/motor`, unknown systems), card history with Back/Forward, the no-3D path (`?nogl` and a failed model load) and reduced motion; `routing.spec.js` checks the legacy redirects. `showroom.spec.js` covers starting and stopping the bike, leaving while it runs, photo download, the summary and the orbit hand-over. `sound.spec.js` checks that nothing sounds before the switch, that the choice is remembered and that a running sound stops with its machine. `accessibility.spec.js` runs axe (WCAG 2.2 A and AA plus best practices) on every view. `production.spec.js` opens every entry in `apps/web/vite.config.js` at desktop and 390 px widths. It fails on console errors or uncaught page errors. Linux CI installs Chromium with system dependencies in a separate job and uploads `playwright-report/` on failure.
+Playwright builds the app and starts the Worker that is deployed, with a local database, on `127.0.0.1:4173`. `online.spec.js` covers what depends on the API: runs counted by the server, runs that wait while it is down, anonymous counters, the comparison and shared links. `experience.spec.js` walks the shell: the story to its end, reload at the bottom, Explore without a document reload, deep links (`/explorar/motor`, unknown systems), card history with Back/Forward, the no-3D path (`?nogl` and a failed model load) and reduced motion; `routing.spec.js` checks the legacy redirects. `showroom.spec.js` covers starting and stopping the bike, leaving while it runs, photo download, the summary and the orbit hand-over. `sound.spec.js` checks that nothing sounds before the switch, that the choice is remembered and that a running sound stops with its machine. `accessibility.spec.js` runs axe (WCAG 2.2 A and AA plus best practices) on every view. `production.spec.js` opens every entry in `apps/web/vite.config.js` at desktop and 390 px widths. It fails on console errors or uncaught page errors. Linux CI installs Chromium with system dependencies in a separate job and uploads `playwright-report/` on failure.
 
 ## Manual matrix
 
@@ -64,6 +65,7 @@ Use a separate browser profile so personal saves are untouched. Run `npm run dev
 | `/taller/transmision` | Three steps; wrong part rejected; drive bench starts, reverses and stops |
 | `/taller/suspension` | Springs in both orders; wrong leg rejected; compression bench |
 | `/taller/ensamblaje` | Seven blocks; a block tried too early says what is missing; rotate the phone half way |
+| `/showroom` | Modo foto → «Copiar enlace»; open it in another browser and on a phone; «Ver la moto» |
 | `/?nogl` | The story and every link work without 3D |
 
 Software-rendered browsers run a lower quality tier: check the opening on a real GPU with WebGPU as well.
