@@ -21,6 +21,7 @@ async function playReto(page) {
 const pending = page => page.evaluate(() => JSON.parse(localStorage.getItem('taller-moto:envios:v1') ?? '[]').length);
 
 test('a finished Reto run is counted by the server', { tag: '@smoke' }, async ({ page }) => {
+  test.slow(); // the 3D loads twice
   const answered = page.waitForResponse('**/api/runs');
   await playReto(page);
   const response = await answered;

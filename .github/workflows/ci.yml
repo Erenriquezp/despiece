@@ -51,9 +51,13 @@ jobs:
           retention-days: 7
 
   browser-smoke:
-    name: Browser smoke tests
+    name: Browser smoke tests (${{ matrix.screen }})
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        screen: [desktop, 390px] # the projects of playwright.config.js
     steps:
       - uses: actions/checkout@v4
 
@@ -69,13 +73,13 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       - name: Test the built preview
-        run: npm run test:e2e:smoke # the full suite runs locally before merging a phase
+        run: npm run test:e2e:smoke -- --project=${{ matrix.screen }} # the full suite runs locally before merging a phase
 
       - name: Upload Playwright report on failure
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.screen }}
           path: playwright-report/
           if-no-files-found: ignore
           retention-days: 7
