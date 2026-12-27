@@ -1,7 +1,8 @@
 // Build apps/web/assets/runtime/bench-{rueda,transmision,suspension}.glb from the committed legacy
 // bench GLBs and the hero (missions design §5): each bench triangle takes the material slot of the
 // nearest hero triangle among the bench node's palette parts (BENCHES), primitives are split per
-// slot under the unchanged node names, and Blender bakes vertex AO. The legacy files stay untouched.
+// slot under the unchanged node names, and Blender bakes vertex AO. Nodes whose parts were remodelled
+// (crosswalk.geometry) take the hero's meshes instead. The legacy files stay untouched.
 // Inputs: the runtime assets only (no private sources). BLENDER_BIN overrides the Blender path.
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, rmSync } from 'node:fs';
@@ -31,7 +32,14 @@ const SLOT_TO_SOURCE = {
   rubber: 'goma negra',
   steel: 'metal',
   chain: 'negro resorte',
+  absWhite: 'blanco',
+  gold: 'oro',
+  aluminium: 'aluminio',
+  bronze: 'bronce',
+  leather: 'cuero',
 };
+// The hero rests on its side stand (blender/kit_geometry.py, LEAN).
+const HERO_LEAN = (9.72 * Math.PI) / 180;
 const SOURCES = { rueda: 'rueda_delantera.glb', transmision: 'transmision.glb', suspension: 'suspension.glb' };
 
 const repoRoot = fileURLToPath(new URL('../../../', import.meta.url));
@@ -71,10 +79,13 @@ function heroTriangles(heroDocument) {
     for (const primitive of mesh.listPrimitives()) {
       const parts = primitive.getAttribute('_PART');
       const indices = primitive.getIndices()?.getArray();
+      const normals = primitive.getAttribute('NORMAL');
+      const vertexOf = i => (indices ? indices[i] : i);
       trianglesOf(primitive, matrix).forEach((points, t) => {
-        const part = parts.getScalar(indices ? indices[t * 3] : t * 3);
+        const part = parts.getScalar(vertexOf(t * 3));
         if (!byPart.has(part)) byPart.set(part, []);
-        byPart.get(part).push({ slot, points });
+        const vertices = [0, 1, 2].map(k => vertexOf(t * 3 + k));
+        byPart.get(part).push({ slot, points, vertices, normals });
       });
     }
   }
@@ -101,6 +112,65 @@ const unionBounds = (catalog, ids) =>
     [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity],
   );
 
+/**
+ * From hero space back to the bench, for points and directions. The fit is
+ * hero = rotation · scale · bench + translation, and the rotation's inverse is its transpose. An
+ * upright bench cannot follow the leaning hero with that alone: there the parts are straightened
+ * about `anchor` (one point in both spaces) at their own size.
+ */
+function benchPlacement({ rotation: r, scale, translation }, anchor) {
+  const back = v => [0, 1, 2].map(axis => r[axis] * v[0] + r[axis + 3] * v[1] + r[axis + 6] * v[2]);
+  if (!anchor) return { turn: back, toBench: p => back(p.map((value, axis) => (value - translation[axis]) / scale)) };
+  const [cos, sin] = [Math.cos(HERO_LEAN), Math.sin(HERO_LEAN)];
+  const turn = ([x, y, z]) => back([x, y * cos + z * sin, z * cos - y * sin]);
+  return {
+    turn,
+    toBench: p =>
+      turn(p.map((value, axis) => value - anchor.hero[axis])).map((value, axis) => value + anchor.bench[axis]),
+  };
+}
+
+/**
+ * A bench node made of hero parts: hero triangles taken back into bench space, one primitive per
+ * slot, centred on the first part (the tyre or the rim) so the node turns about the axle. With `into`
+ * the meshes are written in that unrotated legacy node's frame instead.
+ */
+function heroNode(out, buffer, name, partIds, { toBench, turn }, material, trianglesOfPart, into) {
+  const parts = partIds.map(trianglesOfPart);
+  const box = boxOf(parts[0].map(({ points }) => points.map(toBench)));
+  const centre = into ? into.getWorldTranslation() : [0, 1, 2].map(axis => (box[axis] + box[axis + 3]) / 2);
+  if (into && [...into.getWorldRotation(), ...into.getWorldScale()].join() !== '0,0,0,1,1,1,1')
+    throw new Error(`Bench node ${name} is rotated or scaled; its attached parts need its full inverse.`);
+  const bySlot = new Map();
+  for (const { slot, points, vertices, normals } of parts.flat()) {
+    if (!bySlot.has(slot)) bySlot.set(slot, { positions: [], normals: [], index: [], seen: new Map() });
+    const target = bySlot.get(slot);
+    vertices.forEach((vertex, k) => {
+      if (!target.seen.has(vertex)) {
+        target.seen.set(vertex, target.seen.size);
+        target.positions.push(...toBench(points[k]).map((value, axis) => value - centre[axis]));
+        target.normals.push(...turn(normals.getElement(vertex, [])));
+      }
+      target.index.push(target.seen.get(vertex));
+    });
+  }
+  const mesh = out.createMesh(name);
+  const counts = {};
+  const accessor = (type, array) => out.createAccessor().setType(type).setArray(array).setBuffer(buffer);
+  for (const [slot, { positions, normals, index }] of bySlot) {
+    counts[slot] = index.length / 3;
+    mesh.addPrimitive(
+      out
+        .createPrimitive()
+        .setMaterial(material(slot))
+        .setAttribute('POSITION', accessor('VEC3', new Float32Array(positions)))
+        .setAttribute('NORMAL', accessor('VEC3', new Float32Array(normals)))
+        .setIndices(accessor('SCALAR', new Uint32Array(index))),
+    );
+  }
+  return { mesh, centre, counts };
+}
+
 /** Split one bench document's primitives by palette slot into a fresh document (no source extras). */
 function paletteBench(id, source, catalog, heroByPart) {
   const crosswalk = BENCHES[id];
@@ -110,13 +180,17 @@ function paletteBench(id, source, catalog, heroByPart) {
     .filter(node => node.getMesh());
   const world = new Map(nodes.map(node => [node.getName(), node.getWorldMatrix()]));
   const pairs = Object.entries(crosswalk.fit).map(([name, ids]) => {
+    // The first part of a remodelled node keeps the legacy size; the discs beside it are new.
     const node = nodes.find(candidate => candidate.getName() === name);
     if (!node) throw new Error(`${id}: bench node ${name} not found`);
     const triangles = node
       .getMesh()
       .listPrimitives()
       .flatMap(primitive => trianglesOf(primitive, world.get(name)));
-    return { bench: boxOf(triangles), hero: unionBounds(catalog, ids) };
+    return {
+      bench: boxOf(triangles),
+      hero: unionBounds(catalog, crosswalk.geometry.includes(name) ? ids.slice(0, 1) : ids),
+    };
   });
   const fit = registerBench(pairs);
   const { rotation: r, scale: s, translation: t } = fit;
@@ -146,9 +220,31 @@ function paletteBench(id, source, catalog, heroByPart) {
     if (!materials.has(slot)) materials.set(slot, out.createMaterial(`Referencia | ${SLOT_TO_SOURCE[slot]}`));
     return materials.get(slot);
   };
+  const trianglesOfPart = part => heroByPart.get(catalog.byId.get(part).index);
+  const middle = box => [0, 1, 2].map(axis => (box[axis] + box[axis + 3]) / 2);
+  const [first] = crosswalk.geometry;
+  const firstPair = pairs[Object.keys(crosswalk.fit).indexOf(first)];
+  const placement = benchPlacement(
+    fit,
+    crosswalk.upright ? { hero: middle(firstPair.hero), bench: middle(firstPair.bench) } : null,
+  );
   const report = {};
   for (const node of nodes) {
     const name = node.getName();
+    if (crosswalk.geometry.includes(name)) {
+      const { mesh, centre, counts } = heroNode(
+        out,
+        buffer,
+        name,
+        crosswalk.fit[name],
+        placement,
+        material,
+        trianglesOfPart,
+      );
+      scene.addChild(out.createNode(name).setMesh(mesh).setTranslation(centre));
+      report[name] = counts;
+      continue;
+    }
     const paletteIds = crosswalk.palette[name];
     const fallback = crosswalk.fallbackSlot[name];
     if (!paletteIds && !fallback) throw new Error(`${id}: node ${name} has no palette source`);
@@ -205,6 +301,13 @@ function paletteBench(id, source, catalog, heroByPart) {
             .setIndices(out.createAccessor().setArray(new Uint32Array(index)).setBuffer(buffer)),
         );
       }
+    }
+    if (crosswalk.attached[name]) {
+      // Same frame as the node it joins.
+      const extra = heroNode(out, buffer, name, crosswalk.attached[name], placement, material, trianglesOfPart, node);
+      for (const primitive of extra.mesh.listPrimitives()) mesh.addPrimitive(primitive);
+      extra.mesh.dispose();
+      for (const [slot, count] of Object.entries(extra.counts)) counts[slot] = (counts[slot] ?? 0) + count;
     }
     const copy = out.createNode(name).setMesh(mesh).setMatrix(node.getMatrix());
     scene.addChild(copy);

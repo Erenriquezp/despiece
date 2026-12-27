@@ -55,3 +55,14 @@ Phase 4's showroom spins the wheels, crown and pinion and runs the chain on the 
 - The chain runs as 32 instances of the link mesh. three r181's instancing does not write `positionPrevious`, so the link material reads each instance's previous matrix from an interleaved instanced buffer (four `vec4` columns; a single `mat4` vertex attribute is not a valid WebGPU format).
 - Phase 4b: the transmission mission's drive bench runs its 32 links the same way, through `engine/stage/moving-instances.js` (the previous matrices are snapshotted before each frame's pose and synced when the bench pauses).
 - Measured on the desktop reference (High, 2560 × 1337, WebGPU, first chain of each page load): GPU median 34.64 → 35.16 ms per frame (+1.5 %, gate ≤ +10 %), one extra draw call per pass, +35 k triangles for the links. WebGPU and the WebGL2 fallback render with no errors; spokes and links stay sharp under TRAA while spinning.
+
+## Amendment — modelled detail parts (2026-12-25)
+
+The owner asked for a hyperreal scale model. The reference export has no brakes, seats, lights or finished bodywork, and several of its thin panels are inside out. The pipeline gains a modelling step and the budgets grow:
+
+- `blender/detail_parts.py` models the new geometry in code, so nothing private is needed to review it. `hero/detail-parts.json` says which reference parts it **replaces** (same id, name and path), which it **extends**, and which 46 parts are **new** (p-354…p-399); a new part follows the path of an existing one plus its own offset.
+- `hero/overrides.json` accepts `meshSlots`, one finish per mesh, for parts such as a fork leg and its spring.
+- The AO bake turns faces that look into their own shell (about 52,700 triangles) and bakes all parts as one joined mesh.
+- Slots grow from 8 to 17: white, gold, aluminium, bronze, leather, glass and three lamps.
+- **Budgets:** ≤ 700,000 triangles and ≤ 17 meshes. Unchanged: ≤ 10,000,000 bytes together and ≤ 60 draw calls per frame.
+- Measured on the desktop reference (High, 1920 × 1080, WebGPU, two alternating runs): GPU median 22.9 → 25.0 ms per frame (+9 %, gate ≤ +25 %), 24 draw calls.

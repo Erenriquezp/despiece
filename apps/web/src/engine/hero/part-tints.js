@@ -26,6 +26,8 @@ export function createPartTints(count) {
   return {
     texture,
     colorNode: baseColor => mix(baseColor, tint.rgb, tint.a),
+    // A dimmed or tinted lamp stops glowing in the same proportion.
+    glowNode: glow => glow.mul(tint.a.oneMinus()),
     set(index, r, g, b, amount) {
       texture.image.data.set([r, g, b, amount], index * 4);
       dirty = true;

@@ -18,19 +18,29 @@ import { backdropGradient, stagePalette } from './stage-palette.js';
 // map; sizes and intensities are tuning constants for the look-dev spike (spec §11).
 export function lightformerLayout() {
   return [
-    { name: 'top-softbox', width: 2.4, height: 1.6, position: [0, 2.2, 0.3], intensity: 3.0, color: '#ffffff' },
-    { name: 'strip-left', width: 0.4, height: 2.0, position: [-2.2, 0.8, 0.6], intensity: 1.6, color: '#ffffff' },
-    { name: 'strip-right', width: 0.4, height: 2.0, position: [2.2, 0.8, -0.4], intensity: 1.3, color: '#ffffff' },
-    { name: 'warm-kicker', width: 1.2, height: 0.6, position: [0.6, 0.2, -2.4], intensity: 0.6, color: '#ffd9b0' },
+    // Overhead bank: the long highlight along the tank, the seat and the fairings' top edges.
+    { name: 'top-softbox', width: 3.0, height: 1.1, position: [0, 2.2, 0.5], intensity: 5.5, color: '#ffffff' },
+    // Windows on both flanks. Split panes read as a real room in the paint and leave dark gaps
+    // between them, which is what separates one black part from the next.
+    { name: 'window-left-a', width: 1.0, height: 1.3, position: [-1.5, 0.75, 2.0], intensity: 3.4, color: '#f4f8ff' },
+    { name: 'window-left-b', width: 0.7, height: 1.3, position: [0.35, 0.75, 2.4], intensity: 2.4, color: '#f4f8ff' },
+    { name: 'window-right-a', width: 1.0, height: 1.3, position: [1.3, 0.75, -2.0], intensity: 3.0, color: '#f4f8ff' },
+    { name: 'window-right-b', width: 0.7, height: 1.3, position: [-0.6, 0.75, -2.4], intensity: 2.2, color: '#f4f8ff' },
+    // Narrow strips fore and aft draw the outline of tyres, fork tubes and pipes.
+    { name: 'strip-front', width: 0.35, height: 2.2, position: [-2.4, 0.7, 0.1], intensity: 4.0, color: '#ffffff' },
+    { name: 'strip-rear', width: 0.35, height: 2.2, position: [2.4, 0.7, 0.3], intensity: 3.2, color: '#ffffff' },
+    // Light returned by the pale floor, so undersides keep their colour.
+    { name: 'floor-bounce', width: 4.0, height: 4.0, position: [0, -1.4, 0.01], intensity: 0.42, color: '#efeae4' },
+    { name: 'warm-kicker', width: 1.4, height: 0.35, position: [0.9, 0.1, 2.3], intensity: 0.4, color: '#ffd9b0' },
   ];
 }
 
 // scene.environmentIntensity for the studio PMREM, tuned in the look-dev spike.
-export const STUDIO_ENVIRONMENT_INTENSITY = 1.4;
+export const STUDIO_ENVIRONMENT_INTENSITY = 1.15;
 
 // Dim studio walls so reflections are not black between the lightformers.
-const AMBIENT_WALLS = 0.18;
-const ENVIRONMENT_BLUR = 0.04;
+const AMBIENT_WALLS = 0.12;
+const ENVIRONMENT_BLUR = 0.015;
 
 export function createStudioEnvironment(renderer) {
   const scene = new Scene();
@@ -70,8 +80,8 @@ export function createBackdropNode() {
 // The shadow map is static: it renders once and then only after invalidateShadows(light). Re-rendering
 // it every frame cost a full extra scene pass (CPU per object + GPU) for a scene that does not move.
 export function createKeyLight(shadowMapSize, extent = 0.3) {
-  const light = new DirectionalLight('#ffffff', 2.2);
-  light.position.set(0.15, 1.2, 0.35);
+  const light = new DirectionalLight('#fffaf2', 3.0);
+  light.position.set(-0.42, 0.95, 0.72);
   light.castShadow = shadowMapSize > 0;
   if (light.castShadow) {
     light.shadow.mapSize.set(shadowMapSize, shadowMapSize);

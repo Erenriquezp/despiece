@@ -29,11 +29,21 @@ test('an unknown slot or part id in the overrides fails the build', () => {
   const a = mesh('a');
   const transferred = new Map([[a, { slot: 'absBlack', confidence: 1 }]]);
   assert.throws(
-    () => applySlotOverrides([part(1, [a])], transferred, { parts: { 'p-001': { slot: 'gold' } } }, idOf),
-    /unknown slot "gold"/,
+    () => applySlotOverrides([part(1, [a])], transferred, { parts: { 'p-001': { slot: 'velvet' } } }, idOf),
+    /unknown slot "velvet"/,
   );
   assert.throws(
     () => applySlotOverrides([part(1, [a])], transferred, { parts: { 'p-404': { slot: 'absRed' } } }, idOf),
     /unknown part "p-404"/,
   );
+});
+
+test('meshSlots gives each mesh of a part its own slot', () => {
+  const [spring, leg] = [mesh('spring'), mesh('leg')];
+  const transferred = new Map([spring, leg].map(m => [m, { slot: 'chain', confidence: 1 }]));
+  const apply = meshSlots =>
+    applySlotOverrides([part(1, [spring, leg])], transferred, { parts: { 'p-001': { meshSlots } } }, idOf);
+  const slots = apply(['absBlack', 'gold']);
+  assert.deepEqual([slots.get(spring).slot, slots.get(leg).slot], ['absBlack', 'gold']);
+  assert.throws(() => apply(['gold']), /lists 1 meshes, the part has 2/);
 });

@@ -1,8 +1,8 @@
 {
   "sourceSha256": "cd16c37eb69f9a9dcb8bf0f76f2158fbe518a717997ef3f6e30693d486a58635",
   "parts": {
-    "total": 353,
-    "moving": 318,
+    "total": 399,
+    "moving": 364,
     "static": 35
   },
   "registration": {
@@ -21,107 +21,108 @@
   },
   "triangles": {
     "source": 3846449,
-    "target": 590000,
-    "achieved": 591551,
-    "simplified": 591602,
-    "droppedDegenerate": 51,
+    "target": 560000,
+    "achieved": 687157,
+    "simplified": 561141,
+    "modelled": 126068,
+    "droppedDegenerate": 52,
     "buckets": [
       {
         "minInclusive": 0,
         "maxExclusive": 100,
-        "source": 9597,
-        "target": 9597,
-        "achieved": 9597
+        "source": 9106,
+        "target": 9106,
+        "achieved": 9106
       },
       {
         "minInclusive": 100,
         "maxExclusive": 1000,
-        "source": 254722,
-        "target": 146907,
-        "achieved": 147283
+        "source": 206741,
+        "target": 111921,
+        "achieved": 111974
       },
       {
         "minInclusive": 1000,
         "maxExclusive": 5000,
-        "source": 795298,
-        "target": 177373,
-        "achieved": 178238
+        "source": 717954,
+        "target": 176145,
+        "achieved": 176475
       },
       {
         "minInclusive": 5000,
         "maxExclusive": 20000,
-        "source": 2321960,
-        "target": 229710,
-        "achieved": 230005
+        "source": 2246006,
+        "target": 244346,
+        "achieved": 245105
       },
       {
         "minInclusive": 20000,
         "maxExclusive": 100000,
         "source": 136022,
-        "target": 16166,
-        "achieved": 16233
+        "target": 18482,
+        "achieved": 18481
       },
       {
         "minInclusive": 100000,
         "maxExclusive": null,
-        "source": 328850,
-        "target": 10247,
-        "achieved": 10246
+        "source": 0,
+        "target": 0,
+        "achieved": 0
       }
     ],
     "slots": {
       "absRed": {
         "source": 192380,
-        "achieved": 39914
+        "achieved": 14420
       },
       "absLightGrey": {
         "source": 852928,
-        "achieved": 117785
+        "achieved": 30260
       },
       "absDarkGrey": {
         "source": 1254007,
-        "achieved": 290972
+        "achieved": 258439
       },
       "absBlue": {
         "source": 46635,
-        "achieved": 8236
+        "achieved": 2818
       },
       "absBlack": {
         "source": 1083017,
-        "achieved": 109617
+        "achieved": 217439
       },
       "rubber": {
         "source": 328850,
-        "achieved": 10246
+        "achieved": 41324
       },
       "steel": {
         "source": 2556,
-        "achieved": 1120
+        "achieved": 22982
       },
       "chain": {
         "source": 86076,
-        "achieved": 13661
+        "achieved": 24106
       }
     }
   },
   "allocationPasses": [
     {
-      "target": 590000,
-      "achieved": 777555
+      "target": 560000,
+      "achieved": 708617
     },
     {
-      "target": 590000,
-      "achieved": 613631
+      "target": 560000,
+      "achieved": 575914
     },
     {
-      "target": 590000,
-      "achieved": 591602
+      "target": 560000,
+      "achieved": 561141
     }
   ],
   "bytes": {
-    "glb": 7260696,
-    "catalog": 359015,
-    "total": 7619711
+    "glb": 8216932,
+    "catalog": 377360,
+    "total": 8594292
   },
   "tools": {
     "node": "24.19.0",

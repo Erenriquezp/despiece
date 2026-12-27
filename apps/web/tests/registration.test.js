@@ -128,5 +128,8 @@ test('every lift id exists in the catalog', async () => {
     for (const id of lift) assert.ok(catalog.byId.has(id), `${name}: unknown lift part ${id}`);
   }
   const wheelParts = catalog.parts.filter(part => part.system === 'rueda-delantera').map(part => part.id);
-  assert.deepEqual([...BENCHES.rueda.lift].sort(), [...wheelParts, 'p-291', 'p-292'].sort());
+  assert.deepEqual(
+    [...BENCHES.rueda.lift].sort(),
+    [...wheelParts, 'p-291', 'p-292', ...BENCHES.rueda.attached.horquilla].sort(),
+  );
 });

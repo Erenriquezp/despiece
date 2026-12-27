@@ -13,16 +13,16 @@ const FLOOR = -0.0283; // the shell's floor: the exploded hero's lowest point
 test('every part belongs to exactly one block', () => {
   const blocks = blockParts(catalog);
   assert.deepEqual(Object.fromEntries([...blocks].map(([id, parts]) => [id, parts.length])), {
-    chasis: 83,
-    direccion: 98,
-    rueda: 8,
-    motor: 75,
-    trasera: 20,
+    chasis: 89,
+    direccion: 115,
+    rueda: 10,
+    motor: 83,
+    trasera: 23,
     transmision: 10,
     escape: 8,
-    carroceria: 51,
+    carroceria: 61,
   });
-  assert.equal(new Set([...blocks.values()].flat()).size, 353);
+  assert.equal(new Set([...blocks.values()].flat()).size, 399);
 });
 
 test('every added part and mount exists, and no mount moves with its own block', () => {

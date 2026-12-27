@@ -7,7 +7,7 @@ const CATALOG = new URL('./assets/runtime/hero-parts.json', import.meta.url);
 export function fillCatalogFacts(html, catalog) {
   const facts = {
     piezas: catalog.parts.length,
-    siguiente: catalog.parts.length + 1, // the visitor: «La 354 eres tú.»
+    siguiente: catalog.parts.length + 1, // the visitor: «La 400 eres tú.»
     // A declared system with no parts (the pipeline's 'sin-asignar') is not shown to visitors.
     sistemas: new Set(catalog.parts.map(part => part.system)).size,
   };

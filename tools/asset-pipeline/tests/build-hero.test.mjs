@@ -21,6 +21,15 @@ async function fakeBake(input, output) {
   await io.write(output, document);
 }
 
+// The fixture bike has one part, so it takes no modelled ones.
+const noDetails = { replaced: [], extended: [], parts: [] };
+async function fakeModel(output) {
+  const document = new Document();
+  document.createScene();
+  await new NodeIO().write(output, document);
+  return { details: 0, triangles: 0 };
+}
+
 async function fixtures(t) {
   const root = await mkdtemp(join(tmpdir(), 'taller-hero-test-'));
   t.after(() => rm(root, { recursive: true, force: true }));
@@ -33,7 +42,13 @@ async function fixtures(t) {
   await Promise.all(
     outputs.map((file, i) => writeFile(file, ['previous GLB', '{}\n', '{}\n', '{"resources":[]}\n'][i])),
   );
-  return { root, sourceAssets, runtime, report, source, outputs };
+  const detailSpecFile = join(root, 'detail-parts.json');
+  const overridesFile = join(root, 'overrides.json');
+  await Promise.all([
+    writeFile(detailSpecFile, JSON.stringify(noDetails)),
+    writeFile(overridesFile, JSON.stringify({ systems: [], parts: {} })),
+  ]);
+  return { root, sourceAssets, runtime, report, source, outputs, detailSpecFile, overridesFile, model: fakeModel };
 }
 
 async function writeModels({ source, runtime }) {
@@ -66,6 +81,8 @@ for (const [label, reason] of [
     const options = {
       root: context.root,
       sourceAssets: context.sourceAssets,
+      detailSpecFile: context.detailSpecFile,
+      overridesFile: context.overridesFile,
       maxGlbBytes: label === 'forced GLB budget failure' ? 1 : undefined,
     };
     const { status, stderr } = spawnSync(
@@ -75,9 +92,10 @@ for (const [label, reason] of [
         '-e',
         `import { buildHero } from ${JSON.stringify(entry)};
         import { addVertexAO } from ${JSON.stringify(fixturesModule)};
-        import { NodeIO } from '@gltf-transform/core';
+        import { Document, NodeIO } from '@gltf-transform/core';
         ${fakeBake}
-        await buildHero({ ...${JSON.stringify(options)}, bake: fakeBake });`,
+        ${fakeModel}
+        await buildHero({ ...${JSON.stringify(options)}, bake: fakeBake, model: fakeModel });`,
       ],
       { encoding: 'utf8' },
     );
@@ -104,10 +122,16 @@ test('reports Blender failure and exits nonzero without publishing hero files', 
     { encoding: 'utf8', env: { ...process.env, BLENDER_BIN: process.execPath } },
   );
   assert.ok(status > 0, stderr);
-  assert.match(stderr, /Blender bake failed \(exit code 9\)/);
+  assert.match(stderr, /Blender failed \(exit code 9\)/);
   assert.match(stderr, /bad option: --background/);
   assert.deepEqual(await Promise.all(outputs.map(file => readFile(file))), before);
-  assert.deepEqual((await readdir(context.root)).sort(), ['apps', 'sources', 'tools']);
+  assert.deepEqual((await readdir(context.root)).sort(), [
+    'apps',
+    'detail-parts.json',
+    'overrides.json',
+    'sources',
+    'tools',
+  ]);
 });
 
 test('records a first source hash and replaces it only when accepting a new export', async t => {

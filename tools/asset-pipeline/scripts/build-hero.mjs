@@ -8,6 +8,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { format, resolveConfig } from 'prettier';
 import { blenderBakeArgs } from './blender-args.mjs';
 import { upsertManifest } from './manifest.mjs';
+import { applyDetails } from './hero/detail-parts.mjs';
 import { simplifyParts, TRIANGLE_BUDGET } from './hero/allocate-triangles.mjs';
 import { groupParts } from './hero/group-parts.mjs';
 import { defaultPartId, mergeSlots, writeIntermediate } from './hero/merge-slots.mjs';
@@ -22,8 +23,9 @@ const clipSeconds = 10.1333;
 const origin = 'private workspace: reference export (hero asset pipeline)';
 const require = createRequire(import.meta.url);
 const bakeScript = fileURLToPath(new URL('../blender/bake_hero_ao.py', import.meta.url));
+const detailScript = fileURLToPath(new URL('../blender/detail_parts.py', import.meta.url));
 
-function bakeHeroAO(input, output) {
+function runBlender(args, reportPrefix) {
   const blender = process.env.BLENDER_BIN ?? 'C:/Program Files/Blender Foundation/Blender 5.2/blender.exe';
   const {
     stdout: log,
@@ -31,25 +33,34 @@ function bakeHeroAO(input, output) {
     error,
     status,
     signal,
-  } = spawnSync(blender, blenderBakeArgs(input, bakeScript, output, { importGlb: true }), {
+  } = spawnSync(blender, args, {
     encoding: 'utf8',
     maxBuffer: 64 * 1024 * 1024,
   });
   if (error || status !== 0) {
     const reason = error?.message ?? (signal ? `signal ${signal}` : `exit code ${status}`);
     const details = [log, stderr].filter(Boolean).join('\n').trim().slice(-4000);
-    throw Object.assign(new Error(`Blender bake failed (${reason})${details ? `:\n${details}` : '.'}`), {
+    throw Object.assign(new Error(`Blender failed (${reason})${details ? `:\n${details}` : '.'}`), {
       exitCode: status || 1,
     });
   }
   const report = log
     .split('\n')
-    .find(line => line.startsWith('{"objects"'))
+    .find(line => line.startsWith(reportPrefix))
     ?.trim();
-  if (!report) throw new Error(`Blender bake failed:\n${log.slice(-4000)}`);
+  if (!report) throw new Error(`Blender reported nothing:\n${log.slice(-4000)}`);
   console.log('blender:', report);
   return JSON.parse(report);
 }
+
+const bakeHeroAO = (input, output) =>
+  runBlender(blenderBakeArgs(input, bakeScript, output, { importGlb: true }), '{"objects"');
+
+const modelDetails = output =>
+  runBlender(
+    ['--background', '--factory-startup', '--python-exit-code', '1', '--python', detailScript, '--', '--out', output],
+    '{"details"',
+  );
 
 async function hashSource(file) {
   const hash = createHash('sha256');
@@ -134,6 +145,9 @@ export async function buildHero({
   acceptNewSource = false,
   maxGlbBytes = GLB_LIMIT,
   bake = bakeHeroAO,
+  model = modelDetails,
+  overridesFile = new URL('../hero/overrides.json', import.meta.url),
+  detailSpecFile = new URL('../hero/detail-parts.json', import.meta.url),
 } = {}) {
   const web = path.join(root, 'apps', 'web');
   const reportFile = path.join(root, 'tools', 'asset-pipeline', 'reports', 'hero.json');
@@ -157,10 +171,11 @@ export async function buildHero({
     const stagedRuntime = path.join(work, runtime);
     await mkdir(stagedRuntime, { recursive: true });
     const io = await heroIO();
-    const [sourceDocument, paletteDocument, overrides] = await Promise.all([
+    const [sourceDocument, paletteDocument, overrides, detailSpec] = await Promise.all([
       io.read(source),
       io.read(path.join(web, runtime, 'moto_completa.glb')),
-      readFile(new URL('../hero/overrides.json', import.meta.url), 'utf8').then(JSON.parse),
+      readFile(overridesFile, 'utf8').then(JSON.parse),
+      readFile(detailSpecFile, 'utf8').then(JSON.parse),
     ]);
     const grouped = groupParts(sourceDocument, { clipSeconds });
     const {
@@ -171,7 +186,7 @@ export async function buildHero({
       lowConfidenceTriangles,
       lowConfidence,
     } = recoverPalette(grouped, paletteDocument);
-    const parts = grouped.map(part => {
+    const kit = grouped.map(part => {
       const id = defaultPartId(part.ordinal);
       const override = overrides.parts[id];
       return {
@@ -181,6 +196,9 @@ export async function buildHero({
         system: override?.system ?? 'sin-asignar',
       };
     });
+    const detailFile = path.join(work, 'details.glb');
+    const modelled = await model(detailFile);
+    const parts = applyDetails(kit, await io.read(detailFile), detailSpec);
     const moving = parts.filter(part =>
       part.path.some(key => key.slice(1).some(value => Math.abs(value) >= 1e-6)),
     ).length;
@@ -215,7 +233,7 @@ export async function buildHero({
     };
     const json = Buffer.from(`${JSON.stringify(catalog)}\n`);
     const validated = await validateHero(glb, json, io, geometry);
-    if (geometry.triangles !== allocation.achieved - bakeReport.droppedDegenerate)
+    if (geometry.triangles !== allocation.achieved + modelled.triangles - bakeReport.droppedDegenerate)
       throw new Error('Packed hero triangle count differs from the simplification and bake reports.');
     const tools = [
       '@gltf-transform/core',
@@ -239,6 +257,7 @@ export async function buildHero({
         target: TRIANGLE_BUDGET,
         achieved: geometry.triangles,
         simplified: allocation.achieved,
+        modelled: modelled.triangles,
         droppedDegenerate: bakeReport.droppedDegenerate,
         buckets: allocation.buckets,
         slots: Object.fromEntries(

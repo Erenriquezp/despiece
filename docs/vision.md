@@ -1,6 +1,6 @@
 # Product vision
 
-**Despiece** (*353 piezas. La 354 eres tú.*) is an interactive 3D experience in the browser: a construction-kit motorcycle with hundreds of pieces that takes itself apart in front of you, lets you explore it system by system, and challenges you to put key assemblies back together.
+**Despiece** (*399 piezas. La 400 eres tú.*) is an interactive 3D experience in the browser: a construction-kit motorcycle with hundreds of pieces that takes itself apart in front of you, lets you explore it system by system, and challenges you to put key assemblies back together.
 
 The names of the product and its views are in [ADR 0009](adr/0009-product-name-and-view-names.md).
 

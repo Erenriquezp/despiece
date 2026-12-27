@@ -9,16 +9,28 @@ test('factory copies slot values', () => {
   const material = createPhysicalMaterial('absRed', { vertexAO: false });
   assert.equal(material.isMeshPhysicalNodeMaterial, true);
   assert.equal(material.metalness, 0);
-  assert.equal(material.color.getHexString(), 'b5121b');
-  assert.equal(material.clearcoat, 0.35);
-  assert.equal(material.clearcoatRoughness, 0.15);
+  assert.equal(material.color.getHexString(), 'b40811');
+  assert.equal(material.clearcoat, 0.8);
+  assert.equal(material.clearcoatRoughness, 0.08);
   assert.equal(createPhysicalMaterial('rubber', { vertexAO: false }).sheen, 0.35);
 });
 
-test('roughness is procedural', () => {
-  assert.ok(createPhysicalMaterial('absLightGrey', { vertexAO: false }).roughnessNode);
-  assert.ok(createPhysicalMaterial('rubber', { vertexAO: false }).normalNode, 'rubber gets a grain normal');
-  assert.equal(createPhysicalMaterial('absLightGrey', { vertexAO: false }).normalNode, null);
+// Compared with === inside ok(): printing a node graph in a failed equal() takes most of a minute.
+test('slots with a surface get roughness and relief from its map, the others stay smooth', () => {
+  for (const slot of ['absLightGrey', 'rubber', 'leather', 'gold']) {
+    const material = createPhysicalMaterial(slot, { vertexAO: false });
+    assert.ok(material.roughnessNode && material.normalNode, slot);
+  }
+  const lamp = createPhysicalMaterial('lampWhite', { vertexAO: false });
+  assert.ok(lamp.roughnessNode === null && lamp.normalNode === null);
+});
+
+test('lamps glow and glass is see-through', () => {
+  const lamp = createPhysicalMaterial('lampRed', { vertexAO: false });
+  assert.ok(lamp.emissive.getHex() > 0 && lamp.emissiveIntensity > 0);
+  const glass = createPhysicalMaterial('glass', { vertexAO: false });
+  assert.deepEqual([glass.transparent, glass.depthWrite, Boolean(glass.opacityNode)], [true, false, true]);
+  assert.equal(createPhysicalMaterial('absRed', { vertexAO: false }).transparent, false);
 });
 
 test('vertex AO only when requested', () => {
@@ -32,7 +44,7 @@ test('anisotropy only when the mesh has UVs for tangents', () => {
 });
 
 test('unknown slot ids are rejected', () => {
-  assert.throws(() => createPhysicalMaterial('gold', { vertexAO: false }), /Unknown material slot/);
+  assert.throws(() => createPhysicalMaterial('velvet', { vertexAO: false }), /Unknown material slot/);
 });
 
 test('applySlots skips AO on meshes without color attribute', () => {
@@ -53,7 +65,7 @@ test('applySlots skips AO on meshes without color attribute', () => {
   const c = new Mesh(new BoxGeometry(), source());
   root.add(c);
   applySlots(root, name => slotForSourceMaterial(name, () => {}));
-  assert.equal(c.material.color.getHexString(), 'b5121b');
+  assert.equal(c.material.color.getHexString(), 'b40811');
 });
 
 // Collect every node reachable from `root` through three's node graph.
@@ -78,6 +90,6 @@ test('micro-surface noise samples the requested surface position', () => {
 
 test('vertex AO is blended towards 1 by the slot AO strength', () => {
   const values = node => [...reachable(node)].map(n => n.value);
-  assert.ok(values(createPhysicalMaterial('absBlack', { vertexAO: true }).aoNode).includes(0.25));
-  assert.ok(!values(createPhysicalMaterial('absRed', { vertexAO: true }).aoNode).includes(0.25));
+  assert.ok(values(createPhysicalMaterial('absBlack', { vertexAO: true }).aoNode).includes(0.5));
+  assert.ok(!values(createPhysicalMaterial('absRed', { vertexAO: true }).aoNode).includes(0.5));
 });

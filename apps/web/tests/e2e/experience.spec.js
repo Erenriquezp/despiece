@@ -25,10 +25,10 @@ test('the story reaches its end: navbar shown, both calls to action visible', { 
   await scrollToProgress(page, 1);
   await expect(page.locator('.navbar')).toHaveAttribute('data-visible', 'true');
   await expect.poll(() => opacityOf(page, 'explorar')).toBeGreaterThan(0.9);
-  await expect(page.getByRole('heading', { name: 'La 354 eres tú.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'La 400 eres tú.' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Abrir el plano' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Ir al banco' })).toBeVisible();
-  await expect(page).toHaveTitle('Despiece · Una moto de 353 piezas');
+  await expect(page).toHaveTitle('Despiece · Una moto de 399 piezas');
   await expect(page.locator('.navbar').getByRole('link', { name: 'Despiece', exact: true })).toBeVisible();
   expect(errors).toEqual([]);
 });

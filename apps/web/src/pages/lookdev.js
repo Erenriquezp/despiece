@@ -119,7 +119,7 @@ function createBeforeScene(model, bounds, renderer) {
 function createAfterScene(model, bounds, renderer, settings, { materialsReady = false } = {}) {
   if (!materialsReady) applySlots(model, name => slotForSourceMaterial(name));
   model.traverse(object => {
-    if (object.isMesh) object.castShadow = object.receiveShadow = true;
+    if (object.isMesh) object.castShadow = object.receiveShadow = !object.material.transparent;
   });
   const studio = createStudioScene({
     bounds,

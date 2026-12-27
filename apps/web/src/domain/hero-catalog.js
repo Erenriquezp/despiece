@@ -15,7 +15,25 @@
  * }} HeroCatalog
  */
 
-const SLOTS = new Set(['absRed', 'absLightGrey', 'absDarkGrey', 'absBlue', 'absBlack', 'rubber', 'steel', 'chain']);
+const SLOTS = new Set([
+  'absRed',
+  'absLightGrey',
+  'absDarkGrey',
+  'absBlue',
+  'absBlack',
+  'rubber',
+  'steel',
+  'chain',
+  'absWhite',
+  'gold',
+  'aluminium',
+  'bronze',
+  'leather',
+  'glass',
+  'lampWhite',
+  'lampAmber',
+  'lampRed',
+]);
 
 /** @param {string} message @returns {never} */
 const fail = message => {

@@ -23,7 +23,7 @@ Set `TALLER_SOURCE_ASSETS` to the private source directory when it is outside th
 
 The build targets 590,000 triangles across up to three allocation passes, with a limit of 600,000 triangles. It stages an intermediate GLB with one node per part and slot, then packs one mesh per slot with quantized positions and normals and unnormalized unsigned-short part indices. It validates the packed geometry, catalog and size before publishing `hero.glb`, `hero-parts.json`, the budget report and the manifest. The GLB limit is 9,000,000 bytes and the combined runtime limit is 10,000,000 bytes.
 
-The first build records the source SHA-256 in `reports/hero.json`. To accept an intentional re-export, run `npm run hero --workspace @despiece/asset-pipeline -- --accept-new-source`. Part overrides in `hero/overrides.json` are keyed by the generated part id and can supply a curated `id`, `name`, `system` and `slot` (a material slot that replaces the palette transfer for every mesh of that part, for the low-confidence meshes listed in the private review). Add any curated systems to the same file.
+The first build records the source SHA-256 in `reports/hero.json`. To accept an intentional re-export, run `npm run hero --workspace @despiece/asset-pipeline -- --accept-new-source`. Part overrides in `hero/overrides.json` are keyed by the generated part id and can supply a curated `id`, `name`, `system` and `slot` (a material slot that replaces the palette transfer for every mesh of that part, for the low-confidence meshes listed in the private review) or `meshSlots` (one slot per mesh of the part). Add any curated systems to the same file.
 
 Run `npm test --workspace @despiece/asset-pipeline` to check the pipeline and verify the shipped outputs with no private source access.
 
@@ -32,3 +32,9 @@ Run `npm test --workspace @despiece/asset-pipeline` to check the pipeline and ve
 Run `npm run assets:poster` after changing the shell's opening camera, hero or lighting. It builds the web app and opens `/?poster` on a local Vite preview. This mode hides the overlays and locks the intro orbit at its starting angle. The script captures the converged frame at 1600 × 900 and 900 × 1600 and registers both WebP files in the runtime manifest. Each file is capped at 120 kB.
 
 Use `npx playwright install chromium` to install the capture browser, or set `PLAYWRIGHT_CHANNEL` to an installed browser channel such as `msedge`.
+
+## Modelled detail parts
+
+`blender/detail_parts.py` models the wheels, brakes, bodywork, lights, seats, controls and exhaust in code, with the helpers in `blender/kit_geometry.py`. It exports nodes named `<part id>|<slot>`, and `hero/detail-parts.json` says what each one does: `replaced` parts keep their id, name and path but take the new geometry, `extended` parts keep their own meshes too, and `parts` adds new ones that follow an existing part's path plus an `extra` offset. Geometry without data, or data without geometry, fails the build.
+
+After changing the model run `assets:hero`, then `assets:benches` (the missions reuse the hero's wheels) and `assets:poster`.

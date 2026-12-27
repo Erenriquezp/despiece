@@ -6,7 +6,7 @@
 
 | File | Purpose | Notes |
 | --- | --- | --- |
-| `hero.glb` | The whole bike as 353 movable, pickable parts (look-dev `?model=hero`; the experience shell from Phase 3) | 8 slot meshes, 591 k tris, vertex AO, `_PART` index per vertex, Meshopt, 7.3 MB. Built by `npm run assets:hero` ([ADR 0005](adr/0005-hero-asset-pipeline-batchedmesh.md)) |
+| `hero.glb` | The whole bike as 399 movable, pickable parts (look-dev `?model=hero`; the experience shell from Phase 3) | 17 slot meshes, 687 k tris, vertex AO, `_PART` index per vertex, Meshopt, 8.2 MB. Built by `npm run assets:hero` ([ADR 0005](adr/0005-hero-asset-pipeline-batchedmesh.md)) |
 | `hero-parts.json` | Hero part catalog: ids, Spanish names, systems, bounds, explode paths | Contract in `tools/asset-pipeline/hero/hero-parts.schema.json`; no source names |
 | `moto_completa.glb` | Whole-bike viewer and palette source for the hero build | 7 merged groups, ~300 k tris, Meshopt. Replaced by `hero.glb` in the viewer in Phase 3 |
 | `rueda_delantera.glb` | Front-wheel mission | 7 named nodes |

@@ -56,8 +56,12 @@ test('a turned drive rotor keeps its symmetry axis and its place (no wobble)', a
   for (const name of ROTORS) {
     const node = gltf.scene.getObjectByName(name);
     assert.ok(node, name);
+    // A node has one mesh per finish; the largest one is the ring, the others may be lettering.
     let mesh = null;
-    node.traverse(object => (mesh ??= object.isMesh ? object : null));
+    const size = object => object.geometry.attributes.position.count;
+    node.traverse(object => {
+      if (object.isMesh && (!mesh || size(object) > size(mesh))) mesh = object;
+    });
     const before = symmetryAxis(mesh);
     const position = node.position.clone();
     turnRotor(node, node.quaternion.clone(), TURN);

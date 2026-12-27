@@ -91,7 +91,8 @@ export async function createStage({ container, canvasLabel, forceWebGL = false, 
     if (!studio) throw new Error('Set the stage model before adding content');
     const { scene } = studio;
     object3d.traverse(object => {
-      if (object.isMesh) object.castShadow = object.receiveShadow = true;
+      // Clear parts let the light through: they neither cast nor collect a hard shadow.
+      if (object.isMesh) object.castShadow = object.receiveShadow = !object.material.transparent;
     });
     scene.add(object3d);
     markShadowsDirty();

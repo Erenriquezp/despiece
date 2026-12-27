@@ -57,7 +57,7 @@ Use a separate browser profile so personal saves are untouched. Run `npm run dev
 
 | Route | Expected result |
 | --- | --- |
-| `/` | The story plays forwards and backwards; the bike stays visible to the end; «La 354 eres tú.» and both links |
+| `/` | The story plays forwards and backwards; the bike stays visible to the end; «La 400 eres tú.» and both links |
 | `/explorar` | Pick three systems; the camera flies to each; the card opens, closes and goes Back |
 | `/taller` | One card per mission with its state; backup export → import |
 | `/taller/rueda` | Six steps by button, by drag and by keyboard; undo; reload mid-way; spin test |

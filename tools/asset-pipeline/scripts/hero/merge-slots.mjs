@@ -133,6 +133,10 @@ export async function writeIntermediate(parts, slotsByMesh, file) {
         bySlot.get(slot).push({ primitive, matrix: part.assembledWorld.get(node) });
       }
     }
+    for (const { slot, primitive, matrix } of part.details ?? []) {
+      if (!bySlot.has(slot)) bySlot.set(slot, []);
+      bySlot.get(slot).push({ primitive, matrix });
+    }
     for (const [slot, entries] of bySlot) {
       const name = `${partId}|${slot}`;
       const mesh = document.createMesh(name).addPrimitive(combine(document, buffer, entries, false));

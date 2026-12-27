@@ -58,7 +58,7 @@ Persistence functions take a `StoragePort` as their first argument. The port exp
 
 `index.html` is the shell ([design](design/2026-11-27-experience-shell-design.md), [ADR 0004](adr/0004-layered-app-and-single-renderer-shell.md), [ADR 0008](adr/0008-path-routing-with-spa-fallback.md)). The poster, the headline and the five beats are real HTML, so something moves before any JavaScript runs and the story reads without 3D.
 
-1. `pages/experience.js` parses the route (`domain/router.js`), mounts the act for it with the DOM story only, then boots the 3D: `engine/stage/stage.js` (one renderer, studio, post chain, quality tiers, spring camera rig, render on demand) and `engine/hero/hero-model.js` (the 353-part hero). When the 3D is ready the current act remounts with it; if it fails, the poster stays.
+1. `pages/experience.js` parses the route (`domain/router.js`), mounts the act for it with the DOM story only, then boots the 3D: `engine/stage/stage.js` (one renderer, studio, post chain, quality tiers, spring camera rig, render on demand) and `engine/hero/hero-model.js` (the 399-part hero). When the 3D is ready the current act remounts with it; if it fails, the poster stays.
 2. One smoothed scroll value (`features/experience/scroll-progress.js`) drives the opening act (`act-intro.js`) through the pure `domain/story.js`: beat opacities, explode amount, per-system tints, dimming, orbit, rail and navbar. Framing comes from `domain/framing.js`.
 3. `act-explore.js` tints by system, flies the camera to a system's exploded cluster and hands the camera to orbit controls between flights. `acts.js` keeps exactly one act mounted.
 4. The hero uploads its part offsets and tints right before every render (`stage.onBeforeRender`), so TRAA gets current motion vectors.
