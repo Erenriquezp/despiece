@@ -345,13 +345,14 @@ test('the retired pages land in the shell', { tag: '@smoke' }, async ({ page }) 
 
 test('the retired transmission, suspension and evaluation pages land in the shell', async ({ page }) => {
   for (const [from, to] of [
-    ['/transmision.html', /\/taller\/transmision$/],
-    ['/suspension.html?x=1', /\/taller\/suspension$/],
-    ['/evaluacion.html', /\/taller$/],
+    ['/transmision.html', '/taller/transmision'],
+    ['/suspension.html?x=1', '/taller/suspension'],
+    ['/evaluacion.html', '/taller'],
   ]) {
     const response = await page.goto(from);
     expect(response?.request().redirectedFrom()?.url(), from).toContain(from.split('?')[0]);
-    await expect(page).toHaveURL(to);
+    expect(new URL(page.url()).pathname).toBe(to); // Cloudflare keeps the query
+    await expect(page).toHaveTitle(/Armar · Despiece$/); // the shell's own title: the view is there
   }
 });
 
