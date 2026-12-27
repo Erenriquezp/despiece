@@ -41,6 +41,7 @@ export async function createStage({ container, canvasLabel, forceWebGL = false, 
   await nextTask();
   let studio = null;
   let warmUp = []; // meshes still to be drawn for the first time
+  const lostCallbacks = new Set();
   let pipeline = null;
   let pending = 0;
   let running = false;
@@ -57,6 +58,15 @@ export async function createStage({ container, canvasLabel, forceWebGL = false, 
     studio?.setShadows(settings.shadowMapSize);
     request();
   }
+
+  let lost = false;
+  const reportLoss = renderer.onDeviceLost;
+  renderer.onDeviceLost = info => {
+    if (disposed) return;
+    lost = true;
+    reportLoss.call(renderer, info);
+    for (const callback of lostCallbacks) callback();
+  };
 
   function render() {
     for (const callback of beforeRenderCallbacks) callback();
@@ -220,6 +230,12 @@ export async function createStage({ container, canvasLabel, forceWebGL = false, 
       beforeRenderCallbacks.add(callback);
       return () => beforeRenderCallbacks.delete(callback);
     },
+    /** cb() when the browser takes the GPU away, or now if it already did: nothing is drawn from then on. */
+    onLost(callback) {
+      if (lost) callback();
+      lostCallbacks.add(callback);
+      return () => lostCallbacks.delete(callback);
+    },
     /** cb(aspect) after every resize. Returns an unsubscribe function. */
     onResize(callback) {
       resizeCallbacks.add(callback);
@@ -232,6 +248,7 @@ export async function createStage({ container, canvasLabel, forceWebGL = false, 
       frameCallbacks.clear();
       resizeCallbacks.clear();
       beforeRenderCallbacks.clear();
+      lostCallbacks.clear();
       pipeline?.dispose();
       studio?.dispose();
       environment?.dispose();

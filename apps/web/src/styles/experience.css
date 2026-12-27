@@ -68,6 +68,23 @@ select {
   display: block;
   touch-action: pan-y;
 }
+.stage-lost {
+  position: fixed;
+  z-index: 30;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  width: min(340px, calc(100vw - 32px));
+  padding: 20px;
+  border-radius: var(--radius-panel);
+  text-align: center;
+}
+.stage-lost p {
+  margin: 0;
+}
 html[data-poster] :is(.story, .rail, .navbar, .skip-intro, .part-chip, .labels, .leaders, .explore, .scroll-space) {
   display: none;
 }

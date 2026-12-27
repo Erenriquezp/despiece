@@ -175,3 +175,17 @@ test('a gradual model draws one more mesh per frame, all of them before any act'
   flushFrames();
   assert.ok(acted > 0);
 });
+
+test('losing the GPU is told once, also to whoever asks later, and never after closing the stage', async t => {
+  t.mock.method(console, 'error', () => {});
+  const { stage } = await stageFixture(t);
+  let told = 0;
+  stage.onLost(() => (told += 1));
+  stage.renderer.onDeviceLost({ api: 'WebGPU', message: 'gone' });
+  assert.equal(told, 1);
+  stage.onLost(() => (told += 1));
+  assert.equal(told, 2);
+  stage.dispose();
+  stage.renderer.onDeviceLost({ api: 'WebGPU', message: 'destroyed' });
+  assert.equal(told, 2);
+});

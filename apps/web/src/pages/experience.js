@@ -104,6 +104,23 @@ async function createScene(catalog, table, params) {
   }
 }
 
+/** The browser took the GPU away: the poster instead of a frozen or black canvas, and a way back. */
+function showStageLost() {
+  document.getElementById('stage').classList.remove('ready');
+  const notice = document.createElement('div');
+  notice.className = 'stage-lost glass';
+  notice.setAttribute('role', 'alert');
+  const text = document.createElement('p');
+  text.textContent = 'El 3D se ha detenido. Recarga para seguir donde estabas.';
+  const reload = document.createElement('button');
+  reload.type = 'button';
+  reload.className = 'pill ink';
+  reload.textContent = 'Recargar';
+  reload.addEventListener('click', () => location.reload());
+  notice.append(text, reload);
+  document.body.append(notice);
+}
+
 async function main() {
   const route = parseRoute(location.pathname, location.search);
   if ('redirect' in route) {
@@ -267,6 +284,7 @@ async function main() {
     return;
   }
   stage = scene.stage;
+  stage.onLost(showStageLost);
   if (posterMode) {
     // Capture must copy the canvas in the same task as the render.
     window.__shell = {
