@@ -1,7 +1,7 @@
 # Sound, haptics and accessibility pass
 
 - **Date:** 2026-12-27
-- **Status:** direction chosen by the owner (option C); waiting for the owner to listen to the result
+- **Status:** approved by the owner (option C)
 - **Builds on:** [missions and showroom](2026-11-28-missions-showroom-design.md) §9 and the [UI refresh](2026-12-25-ui-refresh-design.md).
 
 ## Decisions
