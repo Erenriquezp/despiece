@@ -1,0 +1,27 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "despiece",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  // One Worker serves the built web and the API: same origin, so no CORS (ADR 0006).
+  "assets": {
+    "directory": "../web/dist",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"],
+  },
+  "d1_databases": [
+    // The real id is filled in when the database is created, on the first deployment.
+    {
+      "binding": "DB",
+      "database_name": "despiece",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations",
+    },
+  ],
+  // Requests per minute and address. The address is only compared here, never stored.
+  "ratelimits": [{ "name": "WRITES", "namespace_id": "1001", "simple": { "limit": 60, "period": 60 } }],
+  "triggers": { "crons": ["17 4 * * *"] },
+  "observability": { "enabled": true },
+  "send_metrics": false,
+  "dev": { "ip": "127.0.0.1" },
+}
