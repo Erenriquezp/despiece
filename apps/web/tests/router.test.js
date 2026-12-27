@@ -58,6 +58,7 @@ test('formatRoute round-trips every act', () => {
     { act: 'explore', system: 'motor' },
     { act: 'workshop' },
     { act: 'mission', mission: 'rueda' },
+    { act: 'showroom' },
   ]) {
     assert.deepEqual(parseRoute(formatRoute(route)), route);
   }

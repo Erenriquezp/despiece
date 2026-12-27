@@ -1,6 +1,14 @@
 /** @import { Run } from './run.js' */
 /** @typedef {{ version: 2, hints: number, attempts: number, timeMs: number | null, scoring: 1 | 2 }} MissionRecord */
 
+/** The last completed run of a mission, for the showroom summary. `at` is when it ended (epoch ms).
+ * @typedef {{ version: 2, hints: number, timeMs: number, at: number }} LastRun */
+
+/** @param {Run} run @param {number} at @returns {LastRun} */
+export function lastRunOf(run, at) {
+  return { version: 2, hints: run.hints, timeMs: run.elapsedMs, at };
+}
+
 /** @param {Run} run @returns {MissionRecord} */
 export function recordOf(run) {
   return {

@@ -9,11 +9,13 @@ import {
   beatsMissionRecord,
   loadMissionRecord,
   loadMode,
+  lastRunOf,
   loadRun,
   markCompleted,
   missingRequirement,
   recordOf,
   reduceRun,
+  saveLastRun,
   saveMissionRecord,
   saveMode,
   saveRun,
@@ -392,6 +394,7 @@ export async function mountMission(context, route, { signal }) {
   function finish() {
     clock.stop();
     markCompleted(storage, COMPLETION_SUFFIX[id] ?? `:${id}`);
+    saveLastRun(storage, id, lastRunOf(run, Date.now()));
     if (run.mode === 'reto') {
       const result = recordOf(run);
       if (beatsMissionRecord(result, record)) {

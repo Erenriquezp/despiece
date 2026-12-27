@@ -16,19 +16,22 @@ import {
 } from './transmission-progress.js';
 import { FINAL_ASSEMBLY, MISSIONS, SUSPENSION, V2_MISSIONS, WHEEL } from './missions/definitions.js';
 import {
+  loadLastRun,
   loadMissionRecord,
   loadMode,
   readSavedRun,
+  saveLastRun,
   saveMissionRecord,
   saveMode,
   saveRun,
+  validLastRun,
   validMissionRecord,
 } from './missions/persistence.js';
 import { beatsMissionRecord } from './missions/records.js';
 import { validRun } from './missions/run.js';
 
 /** @typedef {import('./storage-port.js').StoragePort} StoragePort */
-/** @import { MissionRecord } from './missions/records.js' */
+/** @import { LastRun, MissionRecord } from './missions/records.js' */
 /** @import { Mode, Run } from './missions/run.js' */
 /** @typedef {import('./wheel-progress.js').WheelProgress} WheelProgress */
 /** @typedef {import('./records.js').RunRecord} RunRecord */
@@ -38,8 +41,8 @@ import { validRun } from './missions/run.js';
 /** @typedef {MissionResult & {progress: WheelProgress | null}} WheelEntry */
 /** @typedef {MissionResult & {guided: number, challenge: TransmissionChallenge, mode: TransmissionMode}} TransmissionEntry */
 /** @typedef {Partial<Record<Mode, Run>>} MissionRuns */
-/** `completed` only for missions without a legacy entry to keep it.
- * @typedef {{runs: MissionRuns, mode: Mode, record: MissionRecord | null, completed?: boolean}} MissionEntry */
+/** `completed` only for missions without a legacy entry to keep it; `last` once a run ended in the shell.
+ * @typedef {{runs: MissionRuns, mode: Mode, record: MissionRecord | null, last?: LastRun, completed?: boolean}} MissionEntry */
 /**
  * @typedef {{
  *   format: 'taller-moto',
@@ -103,6 +106,7 @@ function missionEntries(storage) {
           runs,
           mode: loadMode(storage, id),
           record: record && missionRecord(record),
+          ...lastRun(loadLastRun(storage, id)),
           ...completion(id, isCompleted(storage, `:${id}`)),
         },
       ];
@@ -112,6 +116,10 @@ function missionEntries(storage) {
 
 /** @param {string} id @param {boolean} completed */
 const completion = (id, completed) => (ownCompletion.has(id) ? { completed } : {});
+
+/** @param {LastRun | null | undefined} last @returns {{ last?: LastRun }} */
+const lastRun = last =>
+  last ? { last: { version: last.version, hints: last.hints, timeMs: last.timeMs, at: last.at } } : {};
 
 /** @param {LegacyFields} fields */
 function legacyMissions({ montaje, transmision, suspension }) {
@@ -193,6 +201,7 @@ function parseMissionEntries(value, fallbacks) {
         !entry ||
         (entry.mode !== 'guiado' && entry.mode !== 'reto') ||
         (entry.record !== null && !validMissionRecord(entry.record)) ||
+        (entry.last !== undefined && !validLastRun(entry.last)) ||
         (entry.completed !== undefined && typeof entry.completed !== 'boolean') ||
         !entry.runs ||
         typeof entry.runs !== 'object' ||
@@ -216,6 +225,7 @@ function parseMissionEntries(value, fallbacks) {
           runs,
           mode: entry.mode,
           record: entry.record && missionRecord(entry.record),
+          ...lastRun(entry.last),
           ...completion(id, entry.completed ?? false),
         },
       ];
@@ -359,7 +369,13 @@ function mergeMission(local, imported, fallback) {
   }
   const keepMode = local.mode === 'reto' || Object.keys(local.runs).length > 0;
   const record = imported.record && beatsMissionRecord(imported.record, local.record) ? imported.record : local.record;
-  return { runs, mode: keepMode ? local.mode : imported.mode, record: record ?? fallback.record };
+  const last = imported.last && imported.last.at > (local.last?.at ?? -1) ? imported.last : local.last;
+  return {
+    runs,
+    mode: keepMode ? local.mode : imported.mode,
+    record: record ?? fallback.record,
+    ...lastRun(last),
+  };
 }
 
 /**
@@ -370,7 +386,7 @@ export function applyBackup(storage, imported) {
   const current = createBackup(storage);
   const merged = mergeBackup(current, imported);
   for (const id of V2_MISSIONS) {
-    const { runs, mode, record, completed } = merged.missions[id];
+    const { runs, mode, record, last, completed } = merged.missions[id];
     saveMode(storage, id, mode);
     if (loadMode(storage, id) !== mode) return false;
     for (const run of Object.values(runs)) {
@@ -379,6 +395,7 @@ export function applyBackup(storage, imported) {
       if (JSON.stringify(readSavedRun(storage, MISSIONS[id], run.mode)) !== JSON.stringify(run)) return false;
     }
     if (record) saveMissionRecord(storage, id, record);
+    if (last) saveLastRun(storage, id, last);
     if (completed) markCompleted(storage, `:${id}`);
   }
   // Keep the v1 snapshot exportable, including fields the v2 runs do not use.

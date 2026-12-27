@@ -56,6 +56,12 @@ Phase 4's showroom spins the wheels, crown and pinion and runs the chain on the 
 - Phase 4b: the transmission mission's drive bench runs its 32 links the same way, through `engine/stage/moving-instances.js` (the previous matrices are snapshotted before each frame's pose and synced when the bench pauses).
 - Measured on the desktop reference (High, 2560 × 1337, WebGPU, first chain of each page load): GPU median 34.64 → 35.16 ms per frame (+1.5 %, gate ≤ +10 %), one extra draw call per pass, +35 k triangles for the links. WebGPU and the WebGL2 fallback render with no errors; spokes and links stay sharp under TRAA while spinning.
 
+**Shipped with the showroom (2026-12-25).** Three findings on a real GPU:
+
+- Exact motion vectors are not enough under TRAA. A part that turns fast below fixed lights always brings the wrong history, and the neighbourhood clamp keeps its darkest value: tyres went black and the chain muddy. The velocity target now also carries how far a surface moved within its own object, and above 0.2–1 mm per frame the picture shows the current frame instead of the history.
+- three r181 caches compiled programs by camera, not by the outputs of the pass, so switching to a chain with other outputs (High → Medium, Medium → Low) left the scene undrawn on WebGPU. Each chain now draws through its own copy of the stage camera (`post-pipeline.js`).
+- The relief materials lit `normalGeometry`, so highlights turned with the part (and with each chain link). They now start from `normalLocal`, which the vertex function has already turned.
+
 ## Amendment — modelled detail parts (2026-12-25)
 
 The owner asked for a hyperreal scale model. The reference export has no brakes, seats, lights or finished bodywork, and several of its thin panels are inside out. The pipeline gains a modelling step and the budgets grow:

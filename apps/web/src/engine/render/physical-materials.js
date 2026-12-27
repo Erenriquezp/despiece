@@ -7,11 +7,13 @@ import {
   float,
   mix,
   normalGeometry,
+  normalLocal,
   normalView,
   positionLocal,
   positionViewDirection,
   texture,
   transformNormalToView,
+  varying,
   vec3,
   vertexColor,
 } from 'three/tsl';
@@ -59,7 +61,9 @@ export function createPhysicalMaterial(slotId, { vertexAO, hasUV = false, surfac
     material.addEventListener('dispose', surface.release);
     const { offset, smudge } = surfaceDetail(surface.texture, surfacePosition, slot.tile);
     material.roughnessNode = clamp(float(slot.roughness).add(smudge.sub(0.5).mul(2 * slot.roughnessJitter)), 0.04, 1);
-    const relief = transformNormalToView(normalGeometry.add(offset.mul(slot.relief)).normalize());
+    // normalLocal, not normalGeometry: parts and chain links that turn must turn their highlights too.
+    // The relief itself tilts the normal by a degree or two, so its own direction is left unturned.
+    const relief = transformNormalToView(varying(normalLocal, 'vNormalLocal').add(offset.mul(slot.relief)).normalize());
     // A custom normal replaces three's own back-face flip, so double-sided slots do it here.
     material.normalNode = slot.doubleSided ? relief.mul(faceDirection) : relief;
   }

@@ -4,7 +4,7 @@ Act 3 of the [experience](vision.md) ([missions design](design/2026-11-28-missio
 
 ## In the shell (`/taller`, `/taller/:mision`)
 
-- **Hub, «Banco»** (`/taller`, `act-workshop.js`): one card per mission (pieces, steps, best record, done mark), the showroom («Vitrina») marked «Próximamente», and the progress backup.
+- **Hub, «Banco»** (`/taller`, `act-workshop.js`): one card per mission (pieces, steps, best record, done mark), the way into the showroom («Vitrina», [showroom.md](showroom.md)), and the progress backup.
 - **Mission act** (`act-mission.js`, one act for every mission, driven by its definition and its presentation in `presentations.js`): the hero assembles, everything but the mission's systems dims, a 150 ms dip swaps the hero's parts for the bench **in place** (owner's choice); leaving plays it backwards. Reduced motion: a cut. The final assembly has no bench and no dip: the bike gathers and its blocks spread.
 - **One interaction model:** pick a part (its chip, or the part itself), then drag it along its path (snaps from 88 %) or press «Colocar pieza». Guiado highlights the next part and shows a ghost at its target; Reto hides both until «Pista». A placement costs one attempt on every input path; a wrong one costs one in Reto only; only hints cost record points. Input is locked for 300 ms after each placement, so a double click places once.
 - **Target choice:** a move with several targets (suspension: either leg) makes the target explicit on every input path. «Colocar pieza» becomes «Colocar en pata izquierda / derecha»; tapping a leg with a spring selected places it there on release (a press that moves more than 8 px, or that a second finger joins, is an orbit or a pinch and costs nothing); a drag follows the path to the leg the pointer heads to and is scored where it is let go. The wrong leg is refused with «Ese no es su sitio.» and the spring travels back.
@@ -45,7 +45,7 @@ The frame (83 parts) stands assembled and seven blocks wait around it, the bodyw
 - **Any order the prerequisites allow.** In Guiado a block tried too early names one that is really missing for it and can go in now; in Reto the refusal costs an attempt and names nothing.
 - **Target:** the receiving parts pulse three times and stay tinted (the merged meshes cannot sort transparency per part), and a dotted line draws the way in.
 - The bike is solid: a press on the frame or on a placed block is an orbit and costs nothing. Turning the screen switches the layout, drops a drag in progress and keeps what is placed.
-- When finished, the camera frames the whole bike above the done card. The showroom will take over from there.
+- When finished, the camera frames the whole bike above the done card. Its main action, «Ver en la Vitrina», leads to the [showroom](showroom.md).
 
 ## Retired pages
 

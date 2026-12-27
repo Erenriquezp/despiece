@@ -10,6 +10,7 @@ import {
   InterleavedBufferAttribute,
   Mesh,
   MeshBasicNodeMaterial,
+  Quaternion,
   Raycaster,
   Vector3,
 } from 'three/webgpu';
@@ -274,4 +275,26 @@ test('tints are set per part, uploaded on update and shared by every slot materi
   const [red, steel] = hero.root.children;
   assert.ok(red.material.colorNode, 'slot colour goes through the tint');
   assert.equal(red.material.colorNode, steel.material.colorNode);
+});
+
+test('a rotation reaches the GPU textures once, then the previous frame settles', async () => {
+  const { hero } = await createHero();
+  const { rotation, rotationPrevious, pivots } = hero.partOffsets;
+  const row = texture => [...texture.image.data.slice(4, 8)].map(v => Math.round(v * 1e4) / 1e4);
+  assert.deepEqual(row(rotation), [0, 0, 0, 1]);
+  hero.setPivot(1, [0.1, 0.2, 0.3]);
+  hero.setRotation(1, new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), Math.PI / 2));
+  hero.update();
+  assert.deepEqual(row(rotation), [0, 0, 0.7071, 0.7071]);
+  assert.deepEqual(row(rotationPrevious), [0, 0, 0, 1]);
+  assert.deepEqual(row(pivots).slice(0, 3), [0.1, 0.2, 0.3]);
+  hero.update();
+  assert.deepEqual(row(rotationPrevious), row(rotation), 'a part at rest has no motion');
+  const uploads = rotation.version;
+  hero.update();
+  assert.equal(rotation.version, uploads, 'nothing is uploaded while nothing turns');
+  hero.resetRotations();
+  hero.update();
+  assert.deepEqual(row(rotation), [0, 0, 0, 1]);
+  assert.notDeepEqual(row(pivots).slice(0, 3), [0.1, 0.2, 0.3]);
 });

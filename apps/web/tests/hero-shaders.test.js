@@ -52,11 +52,17 @@ function buildShaders({ forceWebGL }) {
 
 function assertCollapsedPositions(vertex) {
   const branches = [
-    ...vertex.matchAll(/if \( \( (\w+)\.w > 0\.5 \) \) \{\s*(\w+) = heroPartCenter;\s*\} else \{\s*\2 = position;/g),
+    ...vertex.matchAll(
+      /if \( \( (\w+)\.w > 0\.5 \) \) \{\s*(\w+) = heroPartCenter;\s*\} else \{[^}]*?\2 = \(([^;]*)\+ heroPartCenter \);\s*\}/g,
+    ),
   ];
-  assert.equal(branches.length, 2, 'both frames select the bounds centre when their offset texel is hidden');
-  const [[, previousOffset, previousBase], [, currentOffset, currentBase]] = branches;
+  assert.equal(branches.length, 2, 'both frames select the pivot when their offset texel is hidden');
+  const [[, previousOffset, previousBase, before], [, currentOffset, currentBase, now]] = branches;
   assert.notEqual(previousOffset, currentOffset);
+  assert.match(now, /cross\( heroPartRotation\.xyz/, 'this frame turns about the pivot');
+  assert.match(before, /cross\( heroPartRotationPrevious\.xyz/, 'the previous frame turns with its own rotation');
+  assert.doesNotMatch(before, /heroPartRotation\./);
+  assert.match(vertex, /normalLocal = \( normalLocal \+[^;]*heroPartRotation/, 'lighting follows the turned part');
   assert.match(vertex, new RegExp(`positionPrevious = \\( ${previousBase} \\+ ${previousOffset}\\.xyz \\)`));
   assert.match(vertex, new RegExp(`positionLocal = \\( ${currentBase} \\+ ${currentOffset}\\.xyz \\)`));
 }
@@ -77,6 +83,16 @@ test('GLSL (WebGL2 fallback): unsigned part ids, texelFetch and collapse in both
   assert.match(fragment, /positionPrevious/);
 });
 
+test('materials with surface relief light the turned normal, not the one in the file', () => {
+  for (const forceWebGL of [false, true]) {
+    const { vertex, fragment } = buildShaders({ forceWebGL });
+    const turned = vertex.search(/normalLocal = \( normalLocal \+[^;]*heroPartRotation/);
+    const passedOn = vertex.search(/vNormalLocal = normalLocal/);
+    assert.ok(turned > 0 && passedOn > turned, 'the varying carries the normal after the turn');
+    assert.match(fragment, /normalView = [^;]*vNormalLocal/);
+  }
+});
+
 // Tints are read per vertex (constant per part) and passed on as a vec4 varying, so the fragment
 // stage never needs the integer part id, which would require flat interpolation.
 test('part tints are read in the vertex stage and mixed into the colour in the fragment stage', () => {
@@ -85,7 +101,7 @@ test('part tints are read in the vertex stage and mixed into the colour in the f
     [true, /texelFetch\(/g],
   ]) {
     const { vertex, fragment } = buildShaders({ forceWebGL });
-    assert.equal(vertex.match(load).length, 4, 'pivot, offsets now, offsets before, tint');
+    assert.equal(vertex.match(load).length, 6, 'pivot, offsets and rotation now and before, tint');
     assert.doesNotMatch(fragment, load);
     assert.match(fragment, /mix\([^;]*vHeroTint/, 'the tint varying feeds the colour mix');
   }

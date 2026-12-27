@@ -35,9 +35,6 @@
   margin: 0;
   font-size: 1.08rem;
 }
-.workshop-card.soon {
-  opacity: 0.6;
-}
 .workshop-card.wide {
   grid-column: 1 / -1;
   min-height: 0;
@@ -72,7 +69,7 @@
   background: var(--ink);
   color: #fff;
 }
-.workshop-card.wide .workshop-badge {
+.workshop-card.wide .pill {
   margin-left: auto;
 }
 .workshop-backup {

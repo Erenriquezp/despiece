@@ -176,6 +176,11 @@ export function createHeroModel(gltfScene, catalog, { createMaterial, writeOffse
       const flag = hidden ? 1 : 0;
       for (const index of indices) hiddenParts[index] = flag;
     },
+    /** Turn a part about its pivot. @param {number} index @param {import('three').Quaternion} quaternion */
+    setRotation: offsets.setRotation,
+    /** @param {number} index @param {number[]} point The pivot in hero-root metres (the part's centre by default). */
+    setPivot: offsets.setPivot,
+    resetRotations: offsets.resetRotations,
     /** @param {Box3} box Additional bounds in hero-root metres. */
     expandBounds(box) {
       for (const { geometry } of root.children) {
@@ -198,7 +203,7 @@ export function createHeroModel(gltfScene, catalog, { createMaterial, writeOffse
         partCount,
       );
       applyVisibility();
-      const index = picker.pick(ray, data);
+      const index = picker.pick(ray, data, { rotations: offsets.nextRotations, pivots: offsets.pivots.image.data });
       return index < 0 ? null : catalog.byIndex[index].id;
     },
     dispose() {

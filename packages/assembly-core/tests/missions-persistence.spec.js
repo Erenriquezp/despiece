@@ -2,6 +2,8 @@ import { expect, test } from 'vitest';
 import {
   createMemoryStorage,
   createRun,
+  lastRunOf,
+  loadLastRun,
   loadMissionRecord,
   loadMode,
   loadRun,
@@ -9,9 +11,11 @@ import {
   migrateLegacyRun,
   missionSummary,
   reduceRun,
+  saveLastRun,
   saveMissionRecord,
   saveMode,
   saveRun,
+  showroomSummary,
   SUSPENSION,
   TRANSMISSION,
   WHEEL,
@@ -238,4 +242,41 @@ test('the mission summary counts a completed v2 run when the completion mark was
     saveRun(storage, { ...run, done: definition.moves.map(move => move.id), completed: true });
   }
   expect(missionSummary(storage).map(({ completed }) => completed)).toEqual([true, true, true, false]);
+});
+
+const finished = (def, mode = 'guiado') => ({
+  ...createRun(def, mode),
+  done: def.moves.map(move => move.id),
+  completed: true,
+});
+
+test('the showroom summary shows the last completed run, not the record', () => {
+  const storage = createMemoryStorage();
+  saveMissionRecord(storage, 'rueda', { version: 2, hints: 0, attempts: 5, timeMs: 30_000, scoring: 2 });
+  saveLastRun(storage, 'rueda', lastRunOf({ ...finished(WHEEL, 'reto'), hints: 3, elapsedMs: 90_000 }, 1000));
+  expect(showroomSummary(storage)[0]).toEqual({
+    id: 'rueda',
+    title: WHEEL.title,
+    completed: true,
+    hints: 3,
+    timeMs: 90_000,
+  });
+  expect(showroomSummary(storage)[1]).toMatchObject({ completed: false, hints: null, timeMs: null });
+});
+
+test('completions older than the last-run key fall back to the saved run, and old pages have no time', () => {
+  const storage = createMemoryStorage([['taller-moto:suspension:montaje:v1', '3']]);
+  saveRun(storage, { ...finished(TRANSMISSION), hints: 1, elapsedMs: 42_000 });
+  const [, transmission, suspension] = showroomSummary(storage);
+  expect(transmission).toMatchObject({ completed: true, hints: 1, timeMs: 42_000 });
+  expect(suspension).toMatchObject({ completed: true, timeMs: null });
+});
+
+test('a corrupt or refused last run reads as none', () => {
+  const key = 'taller-moto:mision:rueda:ultima:v2';
+  for (const saved of ['{', '{"version":2,"hints":-1,"timeMs":1,"at":1}', '{"version":1}', 'null'])
+    expect(loadLastRun(createMemoryStorage([[key, saved]]), 'rueda')).toBe(null);
+  const storage = createMemoryStorage();
+  saveLastRun(storage, 'rueda', { version: 2, hints: 0.5, timeMs: 1, at: 1 });
+  expect(loadLastRun(storage, 'rueda')).toBe(null);
 });

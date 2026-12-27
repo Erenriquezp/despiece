@@ -1,6 +1,6 @@
 // CPU picking for slot-merged hero meshes: test each visible part's shifted bounds, then its
 // triangles. Rays are in the hero-root frame (metres, assembled pose + offsets).
-import { Box3, Ray, Vector3 } from 'three/webgpu';
+import { Box3, Quaternion, Ray, Vector3 } from 'three/webgpu';
 
 // Per part and per slot geometry, the vertex indices of that part's triangles (a part spanning
 // several slots collects triangles from each, so it picks as one part). Indices, not copied
@@ -60,9 +60,12 @@ export function createPartPicker(geometries, partCount) {
   const b = new Vector3();
   const c = new Vector3();
   const hit = new Vector3();
+  const pivot = new Vector3();
+  const unturn = new Quaternion();
 
-  // Returns the nearest part index hit by `ray`, or -1. `offsets` holds [dx, dy, dz, hidden] per part.
-  function pick(ray, offsets) {
+  // Returns the nearest part index hit by `ray`, or -1. `offsets` holds [dx, dy, dz, hidden] per part;
+  // `turns`, a unit quaternion and a pivot per part (four numbers each).
+  function pick(ray, offsets, turns = null) {
     let best = -1;
     let bestDistance = Infinity;
     for (let part = 0; part < partCount; part++) {
@@ -75,6 +78,12 @@ export function createPartPicker(geometries, partCount) {
       local.origin.x -= offsets[offset];
       local.origin.y -= offsets[offset + 1];
       local.origin.z -= offsets[offset + 2];
+      if (turns && turns.rotations[offset + 3] < 1) {
+        unturn.fromArray(turns.rotations, offset).invert();
+        pivot.fromArray(turns.pivots, offset);
+        local.origin.sub(pivot).applyQuaternion(unturn).add(pivot);
+        local.direction.applyQuaternion(unturn);
+      }
       // intersectBox returns the exit point when the origin is inside the box, so that is no lower bound.
       if (!box.containsPoint(local.origin)) {
         if (!local.intersectBox(box, hit) || hit.distanceTo(local.origin) >= bestDistance) continue;

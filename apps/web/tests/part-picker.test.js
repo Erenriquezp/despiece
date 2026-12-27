@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BufferAttribute, BufferGeometry, Ray, Vector3 } from 'three/webgpu';
+import { BufferAttribute, BufferGeometry, Quaternion, Ray, Vector3 } from 'three/webgpu';
 import { createPartPicker } from '../src/engine/hero/part-picker.js';
 
 // Indexed geometry: one quad (two triangles) per part, facing +z, at the given z and x range.
@@ -72,4 +72,15 @@ test('hidden parts are skipped and can be picked again once shown', () => {
   assert.equal(picker.pick(ray, offsets), -1);
   offsets[7] = 0;
   assert.equal(picker.pick(ray, offsets), 1);
+});
+
+test('a turned part is picked where it is drawn', () => {
+  // A 3 × 1 bar turned a quarter about its corner: it now stands up instead of lying along x.
+  const picker = createPartPicker([quads([{ part: 0, x: 0, z: 0 }]), quads([{ part: 0, x: 2, z: 0 }])], 1);
+  const quarter = new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), Math.PI / 2);
+  const turns = { rotations: new Float32Array(quarter.toArray()), pivots: new Float32Array(4) };
+  const down = (x, y) => new Ray(new Vector3(x, y, 1), new Vector3(0, 0, -1));
+  const offsets = new Float32Array(4);
+  assert.equal(picker.pick(down(-0.5, 2.5), offsets, turns), 0);
+  assert.equal(picker.pick(down(2.5, 0.5), offsets, turns), -1);
 });
