@@ -19,7 +19,8 @@ export function createCompressionReward({ stage, bench }) {
   const springs = ['resorte_izquierdo', 'resorte_derecho']
     .map(name => {
       const object = bench.nodeObject(name);
-      return object?.isMesh ? { name, object, frame: springFrame(object.geometry), rest: null } : null;
+      const frame = object && springFrame(object);
+      return frame ? { name, object, frame, rest: null } : null;
     })
     .filter(Boolean);
   const matrix = new Matrix4();
@@ -99,14 +100,12 @@ export function createCompressionReward({ stage, bench }) {
       return true;
     });
     cycle.textContent = 'Pausar ciclo';
-    cycle.setAttribute('aria-pressed', 'true');
   }
 
   function pause() {
     unsubscribe?.();
     unsubscribe = null;
     cycle.textContent = 'Reproducir ciclo';
-    cycle.setAttribute('aria-pressed', 'false');
   }
 
   function stop() {
