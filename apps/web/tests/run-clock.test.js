@@ -116,3 +116,20 @@ test('start twice does not double-tick', () => {
   clock.stop();
   assert.deepEqual(ticks, [1000, 1000]);
 });
+
+test('flush reports the time so far and the clock goes on from there', () => {
+  const { clock, ticks, advance, setHidden } = setup({ interval: 1000 });
+  clock.flush();
+  clock.start();
+  advance(300);
+  clock.flush();
+  clock.flush();
+  assert.deepEqual(ticks, [300]);
+  advance(1000);
+  assert.deepEqual(ticks, [300, 1000]);
+  advance(200);
+  setHidden(true);
+  advance(5000);
+  clock.flush();
+  assert.deepEqual(ticks, [300, 1000, 200], 'hidden time is not charged');
+});

@@ -275,6 +275,13 @@
   font-family: var(--font-count);
   color: var(--ink-soft);
 }
+.mission-rank {
+  margin: 0 0 8px;
+  font-weight: 620;
+}
+.mission-rank:empty {
+  margin: 0;
+}
 .mission-static img {
   width: 100%;
   border-radius: 12px;

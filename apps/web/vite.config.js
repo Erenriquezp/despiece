@@ -8,6 +8,7 @@ export default defineConfig({
   base: '/',
   plugins: [spaFallback(), catalogFacts()],
   server: {
+    proxy: { '/api': 'http://127.0.0.1:8787' }, // npm run dev:api; without it the web just works alone
     fs: {
       allow: [fileURLToPath(new URL('.', import.meta.url)), fileURLToPath(new URL('../../packages/', import.meta.url))],
     },

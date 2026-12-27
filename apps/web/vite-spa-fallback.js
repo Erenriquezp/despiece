@@ -1,6 +1,6 @@
-// Serves the experience shell for its client-side routes in `vite dev` and `vite preview`, mirroring
-// public/_redirects on the static host (ADR 0008).
-const SHELL_ROUTE = /^\/(?:explorar(?:\/[^/?#]*)?|taller(?:\/[^/?#]+)?|showroom)\/?(?:[?#].*)?$/;
+// Serves the experience shell for its client-side routes in `vite dev` and `vite preview`, as the
+// Worker does in production (ADR 0008).
+const SHELL_ROUTE = /^\/(?:explorar(?:\/[^/?#]*)?|taller(?:\/[^/?#]+)?|showroom|v\/[^/?#]*)\/?(?:[?#].*)?$/;
 const RETIRED = {
   '/rueda.html': '/taller/rueda',
   '/taller.html': '/taller',

@@ -16,4 +16,5 @@ test('every view has its own title and unknown ones fall back to their section',
   assert.equal(titleOf('/taller/rueda'), 'Rueda delantera · Armar · Despiece');
   assert.equal(titleOf('/taller/nada'), 'Armar · Despiece');
   assert.equal(titleOf('/showroom'), 'Vitrina · Despiece');
+  assert.equal(titleOf('/v/1YfzLvAm9T'), 'Vitrina · Despiece');
 });

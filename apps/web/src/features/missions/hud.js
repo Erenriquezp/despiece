@@ -100,6 +100,8 @@ export function createHud(section, head, def, presentation, handlers, reward = n
   done.hidden = true;
   const doneTitle = element('h2', '', presentation.doneTitle);
   const doneStats = element('p', 'mission-stats');
+  const doneRank = element('p', 'mission-rank');
+  doneRank.setAttribute('role', 'status');
   const doneActions = element('div', 'card-actions');
   // The last mission so far leads back to the hub: one link, not two to the same place.
   const toHub = presentation.next === '/taller';
@@ -113,7 +115,7 @@ export function createHud(section, head, def, presentation, handlers, reward = n
   next.href = presentation.next;
   next.dataset.route = presentation.next;
   doneActions.append(next);
-  done.append(doneTitle, doneStats, ...(reward ? [reward.controls] : []), doneActions);
+  done.append(doneTitle, doneStats, doneRank, ...(reward ? [reward.controls] : []), doneActions);
 
   section.append(bar, message, done);
 
@@ -163,8 +165,13 @@ export function createHud(section, head, def, presentation, handlers, reward = n
     },
     showDone(run) {
       doneStats.textContent = `${run.attempts} intentos, ${run.hints} pistas, ${formatDuration(run.elapsedMs)}`;
+      doneRank.textContent = '';
       done.hidden = false;
       section.dataset.done = '';
+    },
+    /** How the run compares: it comes from the API, later or never. */
+    showRank(text) {
+      doneRank.textContent = text;
     },
     hideDone() {
       done.hidden = true;

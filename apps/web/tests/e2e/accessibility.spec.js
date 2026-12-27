@@ -28,6 +28,23 @@ const VIEWS = [
     ready: page => page.waitForFunction(() => window.__showroom && !window.__showroom.flying),
   },
   {
+    name: 'photo mode',
+    path: '/showroom',
+    async ready(page) {
+      await page.waitForFunction(() => window.__showroom && !window.__showroom.flying);
+      await page.getByRole('button', { name: 'Modo foto' }).click();
+    },
+  },
+  {
+    name: 'a shared view',
+    path: '/v/1YfzLvAm9T',
+    before: page =>
+      page.route('**/api/shares/*', route =>
+        route.fulfill({ json: { position: [-0.3, 0.2, 0.5], target: [0, 0.08, 0], aspect: 1.6 } }),
+      ),
+    ready: page => page.getByRole('button', { name: 'Ver la moto' }).waitFor(),
+  },
+  {
     name: 'a mission without 3D',
     path: '/taller/rueda?nogl',
     ready: page => page.waitForFunction(() => document.documentElement.dataset.gl === 'off'),
@@ -36,8 +53,9 @@ const VIEWS = [
 
 test.use({ reducedMotion: 'reduce' });
 
-for (const { name, path, ready } of VIEWS) {
+for (const { name, path, ready, before } of VIEWS) {
   test(`${name} has no accessibility violations`, async ({ page }) => {
+    await before?.(page);
     await page.goto(path);
     await ready(page);
     const { violations } = await new AxeBuilder({ page }).withTags(TAGS).analyze();

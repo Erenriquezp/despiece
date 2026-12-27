@@ -24,3 +24,11 @@ for (const input of Object.values(viteConfig.build.rollupOptions.input)) {
     expect(errors, `browser errors on ${entry}`).toEqual([]);
   });
 }
+
+test('the web is served with its security headers', async ({ request }) => {
+  const page = await request.get('/taller');
+  expect(page.headers()['content-security-policy']).toContain("frame-ancestors 'none'");
+  expect(page.headers()['x-content-type-options']).toBe('nosniff');
+  const [script] = /\/assets\/[^"]+\.js/.exec(await page.text());
+  expect((await request.get(script)).headers()['cache-control']).toContain('immutable');
+});

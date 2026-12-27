@@ -20,3 +20,7 @@ The experience shell ([ADR 0004](0004-layered-app-and-single-renderer-shell.md),
 
 - Hosting under a sub-path (for example a GitHub Pages project site) would need `base` and the redirect rules changed; the planned host is a custom domain on Cloudflare Pages.
 - Any new shell route must be added to the router, `_redirects` and the Vite plugin together; the router and plugin tests make a missing piece visible.
+
+## Amendment — one Worker instead of Pages (2026-12-27)
+
+The web is served by the same Worker as the API ([ADR 0006](0006-backend-hono-cloudflare.md)). Its assets answer any path without a file with `index.html` (`not_found_handling`), so `_redirects` keeps only the retired pages. The old `… /index.html 200` rules must not come back: Workers strip `index.html` from the address, and `/taller` would land on the story. The Playwright suite now runs against that Worker, which is how this showed up.

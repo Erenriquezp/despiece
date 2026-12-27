@@ -4,13 +4,17 @@
 import { Raycaster, Vector2 } from 'three/webgpu';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import {
+  LOG_LIMIT,
   MISSIONS,
+  appendToLog,
   availableMoves,
   beatsMissionRecord,
+  createRunLog,
+  lastRunOf,
   loadMissionRecord,
   loadMode,
-  lastRunOf,
   loadRun,
+  loadRunLog,
   markCompleted,
   missingRequirement,
   recordOf,
@@ -19,7 +23,9 @@ import {
   saveMissionRecord,
   saveMode,
   saveRun,
+  saveRunLog,
 } from '@despiece/assembly-core';
+import { rankText } from '../../domain/rank-text.js';
 import { SILENCE } from '../audio/sound.js';
 import { createBenchSubject } from './bench-subject.js';
 import { nearestPath, projectOnPolyline, releaseOutcome } from './drag-placement.js';
@@ -117,7 +123,9 @@ export async function mountMission(context, route, { signal }) {
       else root.dataset.act = previousAct;
     },
   ];
+  let disposed = false;
   const dispose = () => {
+    disposed = true;
     while (cleanups.length) cleanups.pop()();
   };
 
@@ -172,6 +180,14 @@ export async function mountMission(context, route, { signal }) {
   // Each mode's run stays in memory for the session, so blocked storage never loses progress.
   const runs = new Map([[run.mode, run]]);
   let record = loadMissionRecord(storage, id);
+  // The moves of the Reto run, for the global record. Null when the list would be incomplete (a run
+  // from before it existed, or from a backup): that run is only recorded here.
+  const newLog = () => {
+    const name = globalThis.crypto?.randomUUID?.();
+    return name ? createRunLog(name) : null;
+  };
+  const logOf = reto => loadRunLog(storage, def, reto) ?? (reto.attempts + reto.hints === 0 ? newLog() : null);
+  let log = run.mode === 'reto' ? logOf(run) : null;
   const debug = {
     get phase() {
       return state.phase;
@@ -349,6 +365,7 @@ export async function mountMission(context, route, { signal }) {
         runs.set(run.mode, run);
         run = runs.get(mode) ?? loadRun(storage, def, mode);
         runs.set(mode, run);
+        if (mode === 'reto') log ??= logOf(run);
         state.selected = null;
         state.ghostShown = false;
         hud.hideDone();
@@ -356,7 +373,7 @@ export async function mountMission(context, route, { signal }) {
         subject.setPose(subject.pose(run.done));
         stage.markShadowsDirty();
         if (!run.completed) clock.start();
-        else hud.showDone(run);
+        else showDone();
         hud.say('');
         refresh();
       },
@@ -395,10 +412,42 @@ export async function mountMission(context, route, { signal }) {
   }
 
   function dispatch(action) {
+    clock.flush();
+    const before = run;
     const result = reduceRun(def, run, action);
     run = result.run;
     saveRun(storage, run);
+    keepLog(before, action);
+    countStep(before, action, result.outcome);
     return result.outcome;
+  }
+
+  function keepLog(before, action) {
+    if (run.mode !== 'reto') return;
+    if (action.type === 'reset') log = newLog();
+    else if (log && run !== before) log = log.entries.length < LOG_LIMIT ? appendToLog(log, run, action) : null;
+    if (log) saveRunLog(storage, id, log);
+  }
+
+  /** Anonymous counters of what happens on each step. */
+  function countStep(before, action, outcome) {
+    const [next] = availableMoves(def, before);
+    if (action.type === 'hint' && next) context.online?.countStep(id, run.mode, next, 'hint');
+    if (action.type !== 'place') return;
+    const what = outcome.accepted ? 'placed' : outcome.reason;
+    if (what === 'placed' || what === 'order' || what === 'target')
+      context.online?.countStep(id, run.mode, action.move, what);
+  }
+
+  function showDone() {
+    hud.showDone(run);
+    if (run.mode !== 'reto' || !log) return;
+    // A run that was already sent is not counted twice: this also asks how it compares now.
+    const sent = log.id;
+    context.online?.submitRun(id, log).then(result => {
+      const onScreen = !disposed && run.mode === 'reto' && run.completed && log?.id === sent;
+      if (onScreen) hud.showRank(rankText(result));
+    });
   }
 
   function finish() {
@@ -414,7 +463,7 @@ export async function mountMission(context, route, { signal }) {
     }
     context.savedProgress?.notify();
     hud.say('');
-    hud.showDone(run);
+    showDone();
   }
 
   function afterOutcome(outcome, moveId) {
@@ -651,14 +700,14 @@ export async function mountMission(context, route, { signal }) {
     // A slider can still move natively (keyboard) while its input events are swallowed: apply it.
     for (const range of section.querySelectorAll('input[type="range"]'))
       range.dispatchEvent(new Event('input', { bubbles: true }));
-    if (run.completed) hud.showDone(run);
+    if (run.completed) showDone();
     else clock.start();
     refresh();
   }
 
   state.phase = 'playing';
   state.busy = false;
-  if (run.completed) hud.showDone(run);
+  if (run.completed) showDone();
   else clock.start();
   refresh();
 

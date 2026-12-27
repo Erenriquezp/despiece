@@ -79,6 +79,16 @@ export function createRunClock({
       running = true;
       updateVisibility();
     },
+    /** Report the time so far now, so what happens next is timed exactly. */
+    flush() {
+      if (!running) return;
+      cancelTick();
+      collectVisibleTime();
+      const elapsed = pending;
+      pending = 0;
+      if (visibleSince !== null) scheduleTick();
+      if (elapsed > 0) onTick(elapsed);
+    },
     stop() {
       if (!running) return;
       collectVisibleTime();

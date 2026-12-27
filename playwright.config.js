@@ -21,8 +21,10 @@ export default defineConfig({
     { name: 'desktop', use: { viewport: { width: 1280, height: 800 } } },
     { name: '390px', use: { viewport: { width: 390, height: 844 } } },
   ],
+  // The Worker that is deployed: the built web and the API with a local database.
   webServer: {
-    command: 'npm run build && npm run preview --workspace @despiece/web -- --port 4173 --strictPort',
+    env: { CI: '1' }, // the migration must not ask
+    command: 'npm run build && npm run preview --workspace @despiece/api -- --port 4173',
     url: `${baseURL}/index.html`,
     timeout: 120_000,
     reuseExistingServer: false,

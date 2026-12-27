@@ -19,6 +19,7 @@ export {
 } from './missions/persistence.js';
 export * from './missions/poses.js';
 export * from './missions/run.js';
+export * from './missions/run-log.js';
 export * from './missions/records.js';
 export * from './records.js';
 export * from './suspension-level.js';

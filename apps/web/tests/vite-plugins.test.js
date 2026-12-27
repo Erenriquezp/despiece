@@ -15,6 +15,7 @@ test('the dev and preview servers hand the shell its client-side routes', () => 
     '/taller/rueda/',
     '/showroom',
     '/showroom/?x=1',
+    '/v/1YfzLvAm9T',
   ])
     assert.ok(isShellRoute(url), url);
   for (const url of [
@@ -36,11 +37,11 @@ test('the dev and preview servers redirect the retired pages', () => {
   assert.equal(retiredPageRedirect('/lookdev.html'), null);
 });
 
-test('_redirects lists every retired page above the shell rewrites', async () => {
+test('_redirects moves every retired page and leaves the shell paths to the Worker', async () => {
   const redirects = await readFile(new URL('../public/_redirects', import.meta.url), 'utf8');
   const rules = redirects.split(/\r?\n/).map(line => line.trim().split(/\s+/));
-  const firstRewrite = rules.findIndex(([, destination, status]) => destination === '/index.html' && status === '200');
-  assert.ok(firstRewrite >= 0, 'expected shell rewrites');
+  // The Worker's assets strip index.html, so such a rule would send /taller to the story.
+  assert.ok(!rules.some(([, destination]) => destination === '/index.html'));
   for (const [path, destination] of [
     ['/rueda.html', '/taller/rueda'],
     ['/taller.html', '/taller'],
@@ -49,7 +50,7 @@ test('_redirects lists every retired page above the shell rewrites', async () =>
     ['/evaluacion.html', '/taller'],
   ]) {
     const index = rules.findIndex(([source]) => source === path);
-    assert.ok(index >= 0 && index < firstRewrite, `${path} must appear above the shell rewrites`);
+    assert.ok(index >= 0, `${path} must be listed`);
     assert.deepEqual(rules[index], [path, destination, '301']);
   }
 });

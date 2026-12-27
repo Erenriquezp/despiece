@@ -54,14 +54,16 @@ apps/web/                Vite + Three.js application
   src/domain/            story, framing, routes and catalog rules, without Three.js or DOM
   assets/runtime/        GLB models + images + integrity manifest
   tests/                 unit suites and Playwright journeys
+apps/api/                Hono API on Cloudflare Workers + D1: records, short links, anonymous counters
 packages/assembly-core/  game rules, progress, records and backups
+packages/contracts/      Zod schemas shared by the web and the API
 tools/asset-pipeline/    scripts that turn the CAD export into runtime models
 docs/                    vision, architecture, ADRs, roadmap, pipeline, testing
 ```
 
 ## Roadmap
 
-Foundation ✅ → engineering baseline ✅ → hero asset pipeline ✅ → experience shell ✅ → missions ✅ → showroom ✅ → sound and accessibility ✅ → backend (Hono + Cloudflare Workers + D1) → case study and launch. Details in the [roadmap](docs/roadmap.md).
+Foundation ✅ → engineering baseline ✅ → hero asset pipeline ✅ → experience shell ✅ → missions ✅ → showroom ✅ → sound and accessibility ✅ → backend built, not deployed yet ([how](docs/backend.md)) → case study and launch. Details in the [roadmap](docs/roadmap.md).
 
 ## License
 

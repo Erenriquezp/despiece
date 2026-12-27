@@ -1,12 +1,14 @@
 import js from '@eslint/js';
 import prettier from 'eslint-config-prettier';
 import globals from 'globals';
+import tseslint from 'typescript-eslint';
 
 export default [
   {
     ignores: [
       '**/node_modules/',
       '**/dist/',
+      '**/.wrangler/',
       'coverage/',
       'playwright-report/',
       'test-results/',
@@ -24,6 +26,9 @@ export default [
       'prefer-const': 'error',
     },
   },
+  // The API is TypeScript; the compiler already checks names.
+  ...tseslint.configs.recommended.map(config => ({ ...config, files: ['apps/api/**/*.ts'] })),
+  { files: ['apps/api/**/*.ts'], rules: { 'no-undef': 'off' } },
   // The web app runs in the browser.
   {
     files: ['apps/web/src/**/*.js'],
