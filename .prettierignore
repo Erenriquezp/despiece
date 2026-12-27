@@ -5,6 +5,7 @@ coverage/
 playwright-report/
 test-results/
 build-verification-*/
+.wrangler/
 package-lock.json
 
 # Binary and runtime assets (manifest is written by the asset pipeline)
