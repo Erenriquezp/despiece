@@ -25,6 +25,7 @@ import {
   saveRun,
   saveRunLog,
 } from '@despiece/assembly-core';
+import { rankText } from '../../domain/rank-text.js';
 import { SILENCE } from '../audio/sound.js';
 import { createBenchSubject } from './bench-subject.js';
 import { nearestPath, projectOnPolyline, releaseOutcome } from './drag-placement.js';
@@ -122,7 +123,9 @@ export async function mountMission(context, route, { signal }) {
       else root.dataset.act = previousAct;
     },
   ];
+  let disposed = false;
   const dispose = () => {
+    disposed = true;
     while (cleanups.length) cleanups.pop()();
   };
 
@@ -370,7 +373,7 @@ export async function mountMission(context, route, { signal }) {
         subject.setPose(subject.pose(run.done));
         stage.markShadowsDirty();
         if (!run.completed) clock.start();
-        else hud.showDone(run);
+        else showDone();
         hud.say('');
         refresh();
       },
@@ -436,6 +439,17 @@ export async function mountMission(context, route, { signal }) {
       context.online?.countStep(id, run.mode, action.move, what);
   }
 
+  function showDone() {
+    hud.showDone(run);
+    if (run.mode !== 'reto' || !log) return;
+    // A run that was already sent is not counted twice: this also asks how it compares now.
+    const sent = log.id;
+    context.online?.submitRun(id, log).then(result => {
+      const onScreen = !disposed && run.mode === 'reto' && run.completed && log?.id === sent;
+      if (onScreen) hud.showRank(rankText(result));
+    });
+  }
+
   function finish() {
     clock.stop();
     markCompleted(storage, COMPLETION_SUFFIX[id] ?? `:${id}`);
@@ -446,11 +460,10 @@ export async function mountMission(context, route, { signal }) {
         record = result;
         saveMissionRecord(storage, id, result);
       }
-      if (log) context.online?.submitRun(id, log);
     }
     context.savedProgress?.notify();
     hud.say('');
-    hud.showDone(run);
+    showDone();
   }
 
   function afterOutcome(outcome, moveId) {
@@ -687,14 +700,14 @@ export async function mountMission(context, route, { signal }) {
     // A slider can still move natively (keyboard) while its input events are swallowed: apply it.
     for (const range of section.querySelectorAll('input[type="range"]'))
       range.dispatchEvent(new Event('input', { bubbles: true }));
-    if (run.completed) hud.showDone(run);
+    if (run.completed) showDone();
     else clock.start();
     refresh();
   }
 
   state.phase = 'playing';
   state.busy = false;
-  if (run.completed) hud.showDone(run);
+  if (run.completed) showDone();
   else clock.start();
   refresh();
 

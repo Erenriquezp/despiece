@@ -20,12 +20,35 @@ export function createOnline({ storage }) {
   });
   if (runs.waiting) runs.flush();
 
+  /** Answers of this visit, so opening a finished mission again does not ask again. */
+  const results = new Map();
+  /** Views opened on this visit: the act asks once without the 3D and once with it. */
+  const views = new Map();
+  /** Remember what `ask` promises under `key`, unless it comes to nothing. */
+  function once(memory, key, ask) {
+    if (!memory.has(key)) {
+      const answer = ask().then(
+        value => value ?? (memory.delete(key), null),
+        () => (memory.delete(key), null),
+      );
+      memory.set(key, answer);
+    }
+    return memory.get(key);
+  }
+
   return {
     /**
      * @param {string} mission @param {import('@despiece/assembly-core').RunLog} log
      * @returns {Promise<import('@despiece/contracts').RunResultData | null>}
      */
-    submitRun: (mission, { id, entries }) => runs.submit({ id, mission, entries }),
+    submitRun: (mission, { id, entries }) => once(results, id, () => runs.submit({ id, mission, entries })),
+    /**
+     * @param {import('@despiece/contracts').ShareViewData} view
+     * @returns {Promise<string>} the id of its link; rejects when there is none
+     */
+    createShare: async view => (await call('/shares', (await contracts()).ShareCreated, view)).id,
+    /** @param {string} id @returns {Promise<import('@despiece/contracts').ShareViewData | null>} */
+    openShare: id => once(views, id, async () => call(`/shares/${id}`, (await contracts()).ShareView)),
     countStep: steps.count,
   };
 }
