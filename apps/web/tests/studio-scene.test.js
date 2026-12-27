@@ -48,7 +48,7 @@ async function stageFixture(t) {
     return shadowFrames.splice(0);
   }
   flushFrames();
-  return { stage, flushFrames };
+  return { stage, flushFrames, frames };
 }
 
 test('builds the studio around the bounds: backdrop, floor, contact shadow, key and rim lights', () => {
@@ -148,4 +148,30 @@ test('markShadowsDirty invalidates only the next frame, including when called fr
   unsubscribe();
   assert.deepEqual(rendered.slice(0, 4), [true, true, true, false]);
   assert.ok(rendered.slice(3).every(dirty => !dirty));
+});
+
+test('a gradual model draws one more mesh per frame, all of them before any act', async t => {
+  const { stage, flushFrames, frames } = await stageFixture(t);
+  const model = new Group();
+  const meshes = [new Mesh(), new Mesh(), new Mesh()];
+  model.add(...meshes);
+  const drawn = [];
+  stage.onBeforeRender(() => drawn.push(meshes.map(mesh => mesh.visible && !mesh.frustumCulled)));
+  let acted = 0;
+  stage.onFrame(() => {
+    acted += 1;
+    return false;
+  });
+  stage.setModel(model, BOUNDS, { modelSize: 0.35, gradually: true });
+  for (let i = 0; i < 4; i++) frames.shift()(i * 16);
+  assert.deepEqual(drawn, [
+    [false, false, false],
+    [true, false, false],
+    [false, true, false],
+    [false, false, true],
+  ]);
+  assert.equal(acted, 0, 'no act runs while the model is being prepared');
+  assert.ok(meshes.every(mesh => mesh.visible && mesh.frustumCulled));
+  flushFrames();
+  assert.ok(acted > 0);
 });

@@ -16,7 +16,7 @@ import {
 } from 'three/webgpu';
 import { parseHeroCatalog } from '../src/domain/hero-catalog.js';
 import { writeExplodeOffsets } from '../src/domain/explode-path.js';
-import { createHeroModel } from '../src/engine/hero/hero-model.js';
+import { createHeroModel, prepareHeroGeometries } from '../src/engine/hero/hero-model.js';
 
 const catalog = async () =>
   parseHeroCatalog(JSON.parse(await readFile(new URL('./fixtures/hero-parts.sample.json', import.meta.url), 'utf8')));
@@ -297,4 +297,21 @@ test('a rotation reaches the GPU textures once, then the previous frame settles'
   hero.update();
   assert.deepEqual(row(rotation), [0, 0, 0, 1]);
   assert.notDeepEqual(row(pivots).slice(0, 3), [0.1, 0.2, 0.3]);
+});
+
+test('geometries prepared beforehand give the same hero', async () => {
+  const parts = await catalog();
+  const { hero: direct } = await createHero();
+  const scene = gltfScene();
+  const geometries = await prepareHeroGeometries(scene, parts);
+  const prepared = createHeroModel(scene, parts, { ...options(parts), geometries });
+  assert.equal(geometries.size, 2);
+  prepared.root.children.forEach((mesh, i) => {
+    assert.ok([...geometries.values()].includes(mesh.geometry), 'not baked twice');
+    assert.deepEqual(
+      mesh.geometry.attributes.position.array,
+      direct.root.children[i].geometry.attributes.position.array,
+    );
+    assert.deepEqual(mesh.geometry.boundingSphere, direct.root.children[i].geometry.boundingSphere);
+  });
 });

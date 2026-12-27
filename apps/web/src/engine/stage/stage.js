@@ -5,9 +5,11 @@ import { createRenderer } from '../render/renderer.js';
 import { createPostPipeline } from '../render/post-pipeline.js';
 import { createStudioEnvironment } from '../render/studio.js';
 import { createTierController, effectivePixelRatio, initialTier, tierSettings } from '../render/quality-tiers.js';
+import { nextTask } from '../next-task.js';
 import { createCameraRig } from './camera-rig.js';
 import { createStudioScene } from './studio-scene.js';
 
+const WARM_UP_SCALE = 0.1; // of the page's size: nobody sees those frames
 const MAX_DT = 0.1; // seconds; a tab coming back from the background must not teleport springs
 
 /**
@@ -34,7 +36,11 @@ export async function createStage({ container, canvasLabel, forceWebGL = false, 
       coarsePointer: matchMedia('(pointer: coarse)').matches,
       hardwareConcurrency: navigator.hardwareConcurrency,
     });
+  await nextTask();
+  let environment = createStudioEnvironment(renderer); // for the first model
+  await nextTask();
   let studio = null;
+  let warmUp = []; // meshes still to be drawn for the first time
   let pipeline = null;
   let pending = 0;
   let running = false;
@@ -52,19 +58,37 @@ export async function createStage({ container, canvasLabel, forceWebGL = false, 
     request();
   }
 
+  function render() {
+    for (const callback of beforeRenderCallbacks) callback();
+    renderer.info.reset();
+    pipeline?.render();
+  }
+
   /** Advance and draw one frame. @returns {boolean} whether anything wants another. */
   function drawFrame(dt) {
     let wants = false;
     for (const callback of frameCallbacks) if (callback(dt)) wants = true;
     if (rig.update(dt)) wants = true;
-    for (const callback of beforeRenderCallbacks) callback();
-    renderer.info.reset();
-    pipeline?.render();
+    render();
     return wants;
   }
 
   function tick(now) {
     if (disposed) return;
+    if (warmUp.length) {
+      // Drawing a material for the first time builds its shaders: one mesh per frame, not all at once,
+      // and wherever the camera looks, which no act has aimed yet.
+      const mesh = warmUp.shift();
+      const culled = mesh.frustumCulled;
+      mesh.visible = true;
+      mesh.frustumCulled = false;
+      studio.invalidateShadows();
+      render();
+      mesh.frustumCulled = culled;
+      if (!warmUp.length) resize();
+      requestAnimationFrame(tick);
+      return;
+    }
     const dt = last ? Math.min((now - last) / 1000, MAX_DT) : 1 / 60;
     if (last) controller?.sample(now - last);
     last = now;
@@ -114,7 +138,7 @@ export async function createStage({ container, canvasLabel, forceWebGL = false, 
 
   function resize() {
     const { clientWidth: width, clientHeight: height } = container;
-    renderer.setPixelRatio(effectivePixelRatio(devicePixelRatio, tier));
+    renderer.setPixelRatio(warmUp.length ? WARM_UP_SCALE : effectivePixelRatio(devicePixelRatio, tier));
     renderer.setSize(width, height, false);
     camera.aspect = width / Math.max(height, 1);
     camera.updateProjectionMatrix();
@@ -141,17 +165,23 @@ export async function createStage({ container, canvasLabel, forceWebGL = false, 
     /**
      * Put the model on stage. `stageBounds` covers everything the model may occupy (the exploded
      * hero) and sizes the floor and shadows; `modelSize` (the assembled diagonal) scales GTAO.
+     * With `gradually`, its meshes are prepared one per frame, before any act's frame runs.
      */
-    setModel(object3d, stageBounds, { modelSize }) {
+    setModel(object3d, stageBounds, { modelSize, gradually = false }) {
       pipeline?.dispose();
       studio?.dispose();
       const settings = tierSettings(tier);
       studio = createStudioScene({
         bounds: stageBounds,
-        environment: createStudioEnvironment(renderer),
+        environment: environment ?? createStudioEnvironment(renderer),
         shadowMapSize: settings.shadowMapSize,
       });
+      environment = null; // the studio's now
       addContent(object3d);
+      const meshes = gradually ? object3d.children.filter(child => child.visible) : [];
+      for (const mesh of meshes) mesh.visible = false;
+      // The floor comes first: the frame that builds the studio and the effects.
+      warmUp = meshes.length ? [studio.contact, ...meshes] : [];
       pipeline = createPostPipeline(renderer, studio.scene, camera, settings, { modelSize });
       camera.far = stageBounds.getSize(new Vector3()).length() * 20;
       camera.updateProjectionMatrix();
@@ -204,6 +234,7 @@ export async function createStage({ container, canvasLabel, forceWebGL = false, 
       beforeRenderCallbacks.clear();
       pipeline?.dispose();
       studio?.dispose();
+      environment?.dispose();
       renderer.dispose();
       canvas.remove();
     },

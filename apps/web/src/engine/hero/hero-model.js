@@ -13,6 +13,7 @@ import {
   Vector3,
 } from 'three/webgpu';
 import { materialColor, materialEmissive, positionGeometry } from 'three/tsl';
+import { nextTask } from '../next-task.js';
 import { createPartOffsets } from './part-offsets.js';
 import { createPartTints } from './part-tints.js';
 import { createPartPicker } from './part-picker.js';
@@ -105,13 +106,38 @@ function explodedBounds(geometry, catalog) {
   geometry.boundingSphere = box.getBoundingSphere(new Sphere());
 }
 
+function meshesOf(gltfScene) {
+  gltfScene.updateMatrixWorld(true);
+  const meshes = [];
+  gltfScene.traverse(object => {
+    if (object.isMesh) meshes.push(object);
+  });
+  return meshes;
+}
+
+function heroGeometry(mesh, gltfScene, catalog) {
+  const geometry = bakeGeometry(mesh, new Matrix4().copy(gltfScene.matrixWorld).invert());
+  explodedBounds(geometry, catalog);
+  return geometry;
+}
+
+/** The slow part of createHeroModel, one mesh per task so the page stays responsive. */
+export async function prepareHeroGeometries(gltfScene, catalog) {
+  const geometries = new Map();
+  for (const mesh of meshesOf(gltfScene)) {
+    geometries.set(mesh, heroGeometry(mesh, gltfScene, catalog));
+    await nextTask();
+  }
+  return geometries;
+}
+
 /**
  * @param {import('three').Object3D} gltfScene  scene from the hero.glb load
  * @param {object} catalog  parsed hero-parts.json (domain/hero-catalog.js)
- * @param {{ createMaterial: (slot: string, options: object) => import('three').Material,
+ * @param {{ geometries?: Map<object, BufferGeometry>, createMaterial: (slot: string, options: object) => import('three').Material,
  *           writeOffsets: (t: number, out: Float32Array) => void }} options
  */
-export function createHeroModel(gltfScene, catalog, { createMaterial, writeOffsets }) {
+export function createHeroModel(gltfScene, catalog, { createMaterial, writeOffsets, geometries }) {
   const partCount = catalog.byIndex.length;
   const offsets = createPartOffsets(partCount, index => catalog.byIndex[index].bounds);
   const tints = createPartTints(partCount);
@@ -122,17 +148,10 @@ export function createHeroModel(gltfScene, catalog, { createMaterial, writeOffse
 
   // One node shared by every slot material: each keeps its own slot colour (materialColor).
   const tintedColor = tints.colorNode(materialColor);
-  gltfScene.updateMatrixWorld(true);
-  const toRoot = new Matrix4().copy(gltfScene.matrixWorld).invert();
-  const sources = [];
-  gltfScene.traverse(object => {
-    if (object.isMesh) sources.push(object);
-  });
-  for (const source of sources) {
+  for (const source of meshesOf(gltfScene)) {
     const slot = slotOf(source);
     if (!slot) throw new TypeError(`Hero mesh "${source.name}" has no material slot`);
-    const geometry = bakeGeometry(source, toRoot);
-    explodedBounds(geometry, catalog);
+    const geometry = geometries?.get(source) ?? heroGeometry(source, gltfScene, catalog);
     // Micro-surface noise is sampled on the assembled position, so it stays attached to a moving part.
     const material = createMaterial(slot, {
       vertexAO: Boolean(geometry.attributes.color),
