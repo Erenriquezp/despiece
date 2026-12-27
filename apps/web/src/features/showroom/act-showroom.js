@@ -3,10 +3,13 @@
 import { Vector3 } from 'three/webgpu';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { TURNTABLE_RADIUS, createTurntable } from '../../engine/stage/turntable.js';
+import { createSoundToggle } from '../audio/sound-toggle.js';
+import { SILENCE } from '../audio/sound.js';
+import { linksPerSecond } from '../missions/chain.js';
 import { loadChainLinks } from '../missions/chain-links.js';
 import { button, element } from '../missions/dom.js';
 import { animate, assembleHero } from '../missions/hand-over.js';
-import { SPIN_AXIS, centreOf, createHeroDrive } from './hero-drive.js';
+import { PINION_SPEED, SPIN_AXIS, centreOf, createHeroDrive } from './hero-drive.js';
 import { canSharePhoto, downloadPhoto, sharePhoto } from './photo.js';
 import { createSummary } from './summary.js';
 import { PHOTO_VIEWS, createViews } from './views.js';
@@ -54,7 +57,7 @@ function platformFor(catalog) {
  */
 export async function mountShowroom(context, _route, { signal }) {
   if (signal.aborted) return null;
-  const { stage, hero, catalog, navbar, reducedMotion, storage, explodeFrom = 0 } = context;
+  const { stage, hero, catalog, navbar, reducedMotion, storage, sound = SILENCE, explodeFrom = 0 } = context;
   const root = document.documentElement;
   const previousAct = root.dataset.act;
   root.dataset.act = 'showroom';
@@ -173,7 +176,14 @@ export async function mountShowroom(context, _route, { signal }) {
     }
   });
   const photo = button('pill ghost', 'Modo foto', () => setPhotoMode(true));
-  bar.append(start, orbit, photo);
+  bar.append(start);
+  // Next to «Arrancar», where the bike has most to say: a visitor may not know there is sound.
+  if (context.sound) {
+    const toggle = createSoundToggle(context.sound, { className: 'pill ghost' });
+    cleanups.push(toggle.dispose);
+    bar.append(toggle.element);
+  }
+  bar.append(orbit, photo);
 
   const photoBar = element('div', 'showroom-bar photo glass');
   photoBar.setAttribute('role', 'group');
@@ -251,6 +261,7 @@ export async function mountShowroom(context, _route, { signal }) {
     stage.setFocus(null);
   });
 
+  const voice = sound.running('showroom');
   const drive = createHeroDrive({
     stage,
     hero,
@@ -262,6 +273,10 @@ export async function mountShowroom(context, _route, { signal }) {
       start.textContent = DRIVE_LABEL[state];
       start.disabled = state === 'loading';
       section.dataset.drive = state;
+    },
+    onSpeed(speed) {
+      if (speed) voice.update({ fraction: speed / PINION_SPEED, links: linksPerSecond(speed) });
+      else voice.stop();
     },
   });
   cleanups.push(() => {

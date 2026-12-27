@@ -17,7 +17,7 @@ export const ROTORS = Object.freeze([
 export const CHAIN = Object.freeze(['p-172', 'p-173', 'p-174']);
 
 // Slow enough that the links do not seem to run backwards at 30 frames per second.
-const PINION_SPEED = (90 / 60) * 2 * Math.PI; // rad/s
+export const PINION_SPEED = (90 / 60) * 2 * Math.PI; // rad/s
 const EASE = 0.55; // seconds to close about two thirds of the way to the target speed
 const REST = 0.12; // rad/s
 
@@ -25,7 +25,8 @@ export const centreOf = ({ bounds }) => [0, 1, 2].map(axis => (bounds[axis] + bo
 
 /**
  * @param {{ stage: object, hero: object, catalog: object, turntable: { setWheelAngle(angle: number): void },
- *   loadLinks: () => Promise<object>, reducedMotion?: boolean, onChange?: (state: 'stopped' | 'loading' | 'running' | 'stopping') => void }} options
+ *   loadLinks: () => Promise<object>, reducedMotion?: boolean, onChange?: (state: 'stopped' | 'loading' | 'running' | 'stopping') => void,
+ *   onSpeed?: (speed: number) => void }} options onSpeed: the pinion's rad/s on every frame that turns, then 0
  */
 export function createHeroDrive({
   stage,
@@ -35,6 +36,7 @@ export function createHeroDrive({
   loadLinks,
   reducedMotion = false,
   onChange = () => {},
+  onSpeed = () => {},
 }) {
   const rotors = ROTORS.map(({ gear, parts }) => {
     const pivot = centreOf(catalog.byId.get(parts[0]));
@@ -93,12 +95,14 @@ export function createHeroDrive({
     }
     turn += speed * dt;
     draw();
+    onSpeed(speed);
     return true;
   }
 
   function halt() {
     unsubscribe?.();
     unsubscribe = null;
+    onSpeed(0);
     links?.sync(); // a still frame has no motion
     stage.request();
     setState('stopped');
@@ -146,6 +150,7 @@ export function createHeroDrive({
     dispose() {
       if (disposed) return;
       disposed = true;
+      onSpeed(0);
       wanted = false;
       unsubscribe?.();
       unsubscribe = null;

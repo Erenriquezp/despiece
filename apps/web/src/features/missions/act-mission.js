@@ -20,6 +20,7 @@ import {
   saveMode,
   saveRun,
 } from '@despiece/assembly-core';
+import { SILENCE } from '../audio/sound.js';
 import { createBenchSubject } from './bench-subject.js';
 import { nearestPath, projectOnPolyline, releaseOutcome } from './drag-placement.js';
 import { DIP_MS, animate } from './hand-over.js';
@@ -97,7 +98,7 @@ function mixPoses(a, b, t) {
  * @param {{ signal: AbortSignal }} options
  */
 export async function mountMission(context, route, { signal }) {
-  const { stage, navbar, reducedMotion, storage } = context;
+  const { stage, navbar, reducedMotion, storage, sound = SILENCE } = context;
   const id = route.mission;
   const root = document.documentElement;
   const previousAct = root.dataset.act;
@@ -298,7 +299,7 @@ export async function mountMission(context, route, { signal }) {
     return null;
   }
   // The reward (wheel spin, drive bench, compression bench) and the HUD that hosts its controls.
-  reward = createReward(presentation.reward, { stage, bench: subject.bench, reducedMotion });
+  reward = createReward(presentation.reward, { stage, bench: subject.bench, reducedMotion, sound });
   cleanups.push(() => reward?.dispose());
   hud = createHud(
     section,
@@ -323,6 +324,7 @@ export async function mountMission(context, route, { signal }) {
       onUndo: () => {
         if (inputLocked()) return;
         dispatch({ type: 'undo' });
+        sound.cue('lift');
         hud.hideDone();
         reward?.stop();
         clock.start();
@@ -360,6 +362,7 @@ export async function mountMission(context, route, { signal }) {
       },
     },
     reward,
+    context.sound,
   );
   cleanups.push(() => hud.dispose());
   const clock = createRunClock({
@@ -420,8 +423,11 @@ export async function mountMission(context, route, { signal }) {
       state.selected = null;
       state.ghostShown = false;
       hud.say('');
+      // The blocks of the final assembly are whole sub-assemblies: they land heavier.
+      sound.cue(outcome.completed ? 'done' : 'snap', { weight: presentation.subject === 'hero' ? 1 : 0.2 });
       if (outcome.completed) finish();
     } else if (outcome.reason === 'order' || outcome.reason === 'target') {
+      sound.cue('reject');
       const missing = run.mode === 'guiado' ? missingRequirement(def, run, moveId) : null;
       hud.say(REJECTIONS[outcome.reason](missing && moveOf(missing).label));
     }
@@ -541,6 +547,7 @@ export async function mountMission(context, route, { signal }) {
     const grip = [event.clientX - start[0], event.clientY - start[1]];
     drag = { move: move.id, paths, path: paths[0], grip, amount: 0, pointerId: event.pointerId };
     canvas.setPointerCapture(event.pointerId);
+    sound.cue('lift');
     controls.enabled = false;
     refresh();
   };

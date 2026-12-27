@@ -58,6 +58,7 @@ function fixture({ loadLinks, reducedMotion } = {}) {
   };
   const states = [];
   const wheel = { angle: 0 };
+  const speeds = [];
   const drive = createHeroDrive({
     stage,
     hero,
@@ -66,8 +67,9 @@ function fixture({ loadLinks, reducedMotion } = {}) {
     loadLinks: loadLinks ?? (async () => links),
     reducedMotion,
     onChange: state => states.push(state),
+    onSpeed: speed => speeds.push(speed),
   });
-  return { drive, stage, hero, links, states, wheel };
+  return { drive, stage, hero, links, states, wheel, speeds };
 }
 
 test('Arrancar spins both wheels, the crown and the pinion at the gear ratio and swaps the chain', async () => {
@@ -215,4 +217,19 @@ test('every rotor turns in its own place on the real bike (no wobble)', async ()
     assert.ok(Math.abs(high + low) < 0.0006, `${id} is off its axis by ${((high + low) * 500).toFixed(2)} mm`);
     assert.ok(reach - high < 0.0008, `${id} reaches ${((reach - high) * 1000).toFixed(2)} mm further elsewhere`);
   }
+});
+
+test('whoever listens to the speed hears it rise, fall and end at zero, also when leaving half way', async () => {
+  const { drive, stage, speeds } = fixture();
+  await drive.start();
+  stage.run(3);
+  assert.ok(speeds.at(-1) > speeds[0] && speeds[0] > 0);
+  drive.stop();
+  stage.run(6);
+  assert.equal(speeds.at(-1), 0);
+  const leaving = fixture();
+  await leaving.drive.start();
+  leaving.stage.run(0.5);
+  leaving.drive.dispose();
+  assert.equal(leaving.speeds.at(-1), 0);
 });
