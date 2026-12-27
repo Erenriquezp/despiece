@@ -20,6 +20,7 @@ import { mountWorkshop } from '../features/missions/act-workshop.js';
 import { mountShowroom } from '../features/showroom/act-showroom.js';
 import { createSoundToggle } from '../features/audio/sound-toggle.js';
 import { createSound } from '../features/audio/sound.js';
+import { createOnline } from '../features/online/online.js';
 import { browserStorage } from '../storage.js';
 import { createNavbar } from '../features/experience/navbar.js';
 import { chipEnabled, createPartChip } from '../features/experience/part-chip.js';
@@ -131,6 +132,7 @@ async function main() {
   });
   const navbar = createNavbar(document.querySelector('.navbar'), { getProgress: () => progress.target });
   const savedProgress = createSavedProgress(browserStorage);
+  const online = createOnline({ storage: browserStorage });
   const sound = createSound({ storage: browserStorage, reducedMotion });
   document
     .querySelector('.navbar-end')
@@ -148,6 +150,7 @@ async function main() {
     storage: browserStorage,
     savedProgress,
     sound,
+    online,
     catalog,
     table,
     departures,
