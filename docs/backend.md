@@ -42,14 +42,14 @@ No accounts, cookies or visitor ids. The address is compared for the rate limit 
 - Comparing a run reads every run of its mission: fine for thousands, to be revisited at tens of thousands.
 - A shared view does not carry the depth of field of photo mode.
 
-## First deployment
+## Deployment
 
-Needs the owner's Cloudflare account and makes the web public.
+Public since 2026-12-27 at <https://despiece.erenriquezp.workers.dev>. Deploy by hand, from a `main` that CI has passed. A first deployment takes every step; later ones repeat 3 to 5.
 
 1. `npx wrangler login`
 2. Only for another account: `npx wrangler d1 create despiece`, put the id it prints in `apps/api/wrangler.jsonc`, and register a `workers.dev` subdomain in the dashboard.
 3. `npm run build`
 4. In `apps/api`: `npx wrangler d1 migrations apply despiece --remote`, then `npx wrangler deploy`.
-5. Check `/`, `/taller`, `/api/health`, a finished Reto and a shared link on the address it prints.
+5. Check `/`, `/taller`, `/api/health`, a finished Reto and a shared link, and delete that run and link from the database afterwards.
 
-Later deployments repeat 3 to 5. Migrations run before the code that needs them.
+Migrations run before the code that needs them. `npx wrangler rollback` brings back the previous version of the Worker and the web, not the data.
