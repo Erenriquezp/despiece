@@ -21,7 +21,6 @@ async function playReto(page) {
 const pending = page => page.evaluate(() => JSON.parse(localStorage.getItem('taller-moto:envios:v1') ?? '[]').length);
 
 test('a finished Reto run is counted by the server', { tag: '@smoke' }, async ({ page }) => {
-  test.slow(); // the 3D loads twice
   const answered = page.waitForResponse('**/api/runs');
   await playReto(page);
   const response = await answered;
@@ -118,6 +117,7 @@ test(
   'a copied link opens the same view, alone, and leads into the showroom',
   { tag: '@smoke' },
   async ({ page, context }) => {
+    test.slow(); // the 3D loads twice
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
     await openPhotoMode(page);
     const seen = await viewOf(page);
