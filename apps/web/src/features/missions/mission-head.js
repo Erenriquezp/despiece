@@ -19,7 +19,8 @@ export function createMissionHead(def) {
   const marks = def.moves.map(() => element('i'));
   ticks.append(...marks);
   const step = element('span', 'mission-step');
-  where.append(element('strong', '', def.title), ticks, step);
+  step.setAttribute('role', 'status'); // a placed part is heard as «Paso 3 de 6»
+  where.append(element('h1', '', def.title), ticks, step);
 
   const options = element('div', 'mission-options');
   head.append(back, where, options);

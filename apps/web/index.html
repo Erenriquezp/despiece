@@ -28,8 +28,10 @@
     <a href="/taller" data-route="/taller">Armar</a>
     <a href="/showroom" data-route="/showroom">Vitrina</a>
   </nav>
+  <div class="navbar-end"></div>
 </header>
 
+<main>
 <div class="stage" id="stage">
   <picture class="poster">
     <source media="(orientation: portrait)" srcset="/assets/runtime/hero-poster-portrait.webp">
@@ -40,7 +42,7 @@
   <div class="labels" aria-hidden="true"></div>
 </div>
 
-<main class="story" id="experiencia">
+<div class="story" id="experiencia">
   <section class="beat" data-beat="presentacion" aria-labelledby="titular">
     <h1 class="headline" id="titular">
       <span class="word" style="--i: 0">Una</span> <span class="word" style="--i: 1">moto</span>
@@ -82,7 +84,7 @@
       <a class="pill glass" href="/taller" data-route="/taller">Armar la moto</a>
     </div>
   </section>
-</main>
+</div>
 <div class="scroll-space" aria-hidden="true"></div>
 
 <nav class="rail" aria-label="Capítulos de la historia">
@@ -99,6 +101,7 @@
 <section class="mission" aria-label="Misión" hidden></section>
 <section class="showroom" aria-label="Vitrina" hidden></section>
 <section class="workshop" aria-label="Armar" hidden></section>
+</main>
 
 <script type="module" src="/src/pages/experience.js"></script>
 </body>

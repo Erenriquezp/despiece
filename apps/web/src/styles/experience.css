@@ -453,9 +453,57 @@ html:is([data-act='explore'], [data-act='mission'], [data-act='showroom'], [data
   color: var(--signal);
 }
 
+.navbar-end {
+  justify-self: end;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.navbar-sound {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+.navbar-sound[aria-pressed='true'] {
+  color: var(--ink);
+}
+.sound-toggle .icon {
+  width: 20px;
+  height: 20px;
+}
+/* On: a firm outline. A filled pill would compete with the main button beside it. */
+:is(.mission, .showroom) .pill.ghost.sound-toggle {
+  gap: 7px;
+  background: transparent;
+  color: var(--ink);
+}
+:is(.mission, .showroom) .pill.ghost.sound-toggle[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+/* A mission's bar keeps the word for the folded menu. */
+@media (min-width: 960px) {
+  .mission .pill.ghost.sound-toggle {
+    position: relative;
+    width: 40px;
+    padding: 0;
+  }
+  .mission .sound-toggle span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
 /* «Tu progreso»: the counter on the right and the panel it opens. */
 .progress-toggle {
-  justify-self: end;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -616,6 +664,10 @@ html:is([data-act='explore'], [data-act='mission'], [data-act='showroom'], [data
     font-size: 1.12rem;
   }
   .progress-text {
+    display: none;
+  }
+  /* No room for a fifth thing: the missions and the showroom, where things sound, have their own. */
+  .navbar-sound {
     display: none;
   }
 }

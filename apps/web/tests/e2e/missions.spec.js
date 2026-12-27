@@ -851,6 +851,7 @@ test.describe('Transmisión: the drive bench', () => {
     await finish(page);
     await page.getByRole('button', { name: 'Iniciar prueba' }).click();
     await expect.poll(() => held !== null).toBe(true);
+    await idle(page); // past the placement lock, so Deshacer is not silently ignored
     await (await option(page, 'Deshacer')).click();
     await held.continue();
     await page.waitForFunction(() => window.__mission.reward.loaded);

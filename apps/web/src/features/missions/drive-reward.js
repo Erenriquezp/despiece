@@ -2,14 +2,17 @@
 // crown and the rear wheel turn at the gear ratio, at 15–120 rpm, forward or reversed. While it
 // runs the static chain hides and 32 instanced links travel along the loop (bench space).
 import { driveAngles, driveGeometry, outputRatio } from '@despiece/assembly-core';
+import { SILENCE } from '../audio/sound.js';
+import { linksPerSecond } from './chain.js';
 import { loadChainLinks } from './chain-links.js';
 import { turnRotor } from './drive-motion.js';
 import { button, element } from './dom.js';
 
 const RPM = { min: 15, max: 120, step: 5, start: 45 };
 
-/** @param {{ stage: object, bench: object }} context */
-export function createDriveReward({ stage, bench }) {
+/** @param {import('./rewards.js').RewardContext} context */
+export function createDriveReward({ stage, bench, sound = SILENCE }) {
+  const voice = sound.running('bench');
   const rotors = [
     ['pinon', 'pinion'],
     ['corona', 'crown'],
@@ -85,20 +88,21 @@ export function createDriveReward({ stage, bench }) {
   function play() {
     unsubscribe = stage.onFrame(dt => {
       links.beginFrame();
-      turn += ((direction * speed.valueAsNumber) / 60) * 2 * Math.PI * Math.min(dt, 0.05);
+      const turning = (speed.valueAsNumber / 60) * 2 * Math.PI; // rad/s
+      turn += direction * turning * Math.min(dt, 0.05);
+      voice.update({ fraction: speed.valueAsNumber / RPM.max, links: linksPerSecond(turning) });
       draw();
       return true;
     });
     run.textContent = 'Pausar prueba';
-    run.setAttribute('aria-pressed', 'true');
   }
 
   function pause() {
+    voice.stop();
     unsubscribe?.();
     unsubscribe = null;
     links?.sync(); // a still frame has no motion
     run.textContent = active ? 'Reanudar prueba' : 'Iniciar prueba';
-    run.setAttribute('aria-pressed', 'false');
     stage.request?.();
   }
 

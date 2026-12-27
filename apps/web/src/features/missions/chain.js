@@ -1,4 +1,5 @@
 import { CatmullRomCurve3, Vector3 } from 'three';
+import { driveGeometry } from '@despiece/assembly-core';
 import centers from './chain-centers.json' with { type: 'json' };
 
 export function createLinkLoop() {
@@ -16,4 +17,14 @@ export function createLinkLoop() {
 export function loopFraction(travel, index, count, length) {
   const fraction = travel / length + index / count;
   return fraction - Math.floor(fraction);
+}
+
+let pitch = 0;
+/** Links that pass the pinion each second. @param {number} speed of the pinion, rad/s */
+export function linksPerSecond(speed) {
+  if (!pitch) {
+    const { length, count } = createLinkLoop();
+    pitch = length / count;
+  }
+  return (Math.abs(speed) * driveGeometry.pinion.radius) / pitch;
 }

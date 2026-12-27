@@ -2,7 +2,9 @@
 // The poster and the headline are already on screen from the HTML. The DOM story and routing start
 // first; the 3D joins when it is ready (or never, and the story still works).
 import { Box3, Vector3 } from 'three/webgpu';
+import { MISSIONS } from '@despiece/assembly-core';
 import { formatRoute, parseRoute } from '../domain/router.js';
+import { viewTitle } from '../domain/view-title.js';
 import { parseHeroCatalog } from '../domain/hero-catalog.js';
 import { departureTimes, writeExplodeOffsets } from '../domain/explode-path.js';
 import { boundsTable } from '../domain/framing.js';
@@ -16,6 +18,8 @@ import { mountExplore } from '../features/experience/act-explore.js';
 import { mountMission } from '../features/missions/act-mission.js';
 import { mountWorkshop } from '../features/missions/act-workshop.js';
 import { mountShowroom } from '../features/showroom/act-showroom.js';
+import { createSoundToggle } from '../features/audio/sound-toggle.js';
+import { createSound } from '../features/audio/sound.js';
 import { browserStorage } from '../storage.js';
 import { createNavbar } from '../features/experience/navbar.js';
 import { chipEnabled, createPartChip } from '../features/experience/part-chip.js';
@@ -127,6 +131,10 @@ async function main() {
   });
   const navbar = createNavbar(document.querySelector('.navbar'), { getProgress: () => progress.target });
   const savedProgress = createSavedProgress(browserStorage);
+  const sound = createSound({ storage: browserStorage, reducedMotion });
+  document
+    .querySelector('.navbar-end')
+    .append(createSoundToggle(sound, { className: 'navbar-sound', text: false }).element);
   const progressPanel = createProgressPanel(document.querySelector('.navbar'), {
     storage: browserStorage,
     progress: savedProgress,
@@ -139,6 +147,7 @@ async function main() {
     heroExplode: null,
     storage: browserStorage,
     savedProgress,
+    sound,
     catalog,
     table,
     departures,
@@ -178,6 +187,11 @@ async function main() {
   });
 
   let shownPath = null;
+  const storyTitle = document.title;
+  const names = {
+    missions: Object.fromEntries(Object.values(MISSIONS).map(({ id, title }) => [id, title])),
+    systems: Object.fromEntries([...catalog.systems.values()].map(({ id, name }) => [id, name])),
+  };
   /** @param {import('../domain/router.js').Route} next @param {{ traversal?: boolean }} [options] */
   function show(next, { traversal = false } = {}) {
     context.chip.hide();
@@ -188,6 +202,7 @@ async function main() {
     // Coming back (Back) from Explore returns to the end of the story; a fresh visit starts at the top.
     const returningToStory = acts.current() === 'explore' && next.act === 'intro';
     navbar.setCurrent(formatRoute(next));
+    document.title = viewTitle(next, names) ?? storyTitle;
     return acts.show(next, {
       ...context,
       // Read now: the outgoing act puts the hero back before the next one mounts.
@@ -216,7 +231,8 @@ async function main() {
     event.preventDefault();
     const next = parseRoute(link.getAttribute('data-route'));
     if ('redirect' in next) return;
-    if (next.act === 'intro' && acts.current() === 'intro') window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (next.act === 'intro' && acts.current() === 'intro')
+      window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
     navigate(next);
   });
   window.addEventListener('popstate', () => {
@@ -242,6 +258,7 @@ async function main() {
       },
     };
   }
+  window.__sound = () => sound.debug;
   // Read-only view for tests and the console: where every part is drawn and how it is tinted.
   window.__hero = () => ({
     offsets: [...scene.hero.partOffsets.current.image.data],

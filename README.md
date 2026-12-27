@@ -61,7 +61,7 @@ docs/                    vision, architecture, ADRs, roadmap, pipeline, testing
 
 ## Roadmap
 
-Foundation ✅ → engineering baseline ✅ → hero asset pipeline ✅ → experience shell ✅ → missions ✅ → showroom 🟡 → sound and accessibility → backend (Hono + Cloudflare Workers + D1) → case study and launch. Details in the [roadmap](docs/roadmap.md).
+Foundation ✅ → engineering baseline ✅ → hero asset pipeline ✅ → experience shell ✅ → missions ✅ → showroom 🟡 → sound and accessibility 🟡 → backend (Hono + Cloudflare Workers + D1) → case study and launch. Details in the [roadmap](docs/roadmap.md).
 
 ## License
 

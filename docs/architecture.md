@@ -12,7 +12,7 @@ despiece/
 │       ├── assets/runtime/   # Game-ready GLB/images + manifest.json (sizes, SHA-256, provenance)
 │       ├── src/
 │       │   ├── pages/        # The shell controller and the look-dev tool
-│       │   ├── features/     # Acts of the shell: story, explore, workshop hub, missions and their rewards
+│       │   ├── features/     # Acts of the shell: story, explore, workshop hub, missions, showroom, sound
 │       │   ├── engine/       # Three.js infrastructure: renderer, post chain, studio stage, hero, loading
 │       │   ├── domain/       # Web-specific bike viewer data
 │       │   ├── storage.js   # Browser StoragePort adapter
@@ -72,6 +72,7 @@ Persistence functions take a `StoragePort` as their first argument. The port exp
 - The stage takes act-owned content (`stage.addContent`) without rebuilding the studio; the hero hides parts through a flag in its offset texture (`hero.setHidden`), honoured by every pass and by picking.
 - Bench models come from `npm run assets:benches` (hero palette per face, baked AO); the source bench files stay as the pipeline's inputs.
 - Each mission's reward (`features/missions/rewards.js`) is a small object with its controls, `running`, `stop()` and `dispose()`; the act stops it on undo, reset, mode switch and leave. Rewards move only bench objects. Instances that move every frame use `engine/stage/moving-instances.js`, which keeps each instance's previous matrix for TRAA's motion vectors.
+- `features/audio/` is the sound ([design](design/2026-12-27-sound-haptics-accessibility-design.md)): acts receive `context.sound` and ask for a cue (`cue('snap')`) or a running sound (`running('bench')` → `update()` every frame, `stop()`). It decides whether anything is audible, so callers never check. `window.__sound()` is a read-only view for tests.
 - `features/showroom/` is Act 4 ([showroom.md](showroom.md)): the act owns the platform, the camera and photo mode; `hero-drive.js` turns hero parts through `hero.setRotation` (quaternion and pivot per part, uploaded only while something turns).
 
 ## Contracts that must not break

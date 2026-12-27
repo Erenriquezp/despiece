@@ -1,6 +1,7 @@
 // Mission HUD: the mode and tools go in the mission's bar (mission-head.js), and one panel at the bottom
 // holds the current step, the part chips and «Colocar pieza». Real buttons and links throughout.
 import { formatDuration } from '../experience/format.js';
+import { createSoundToggle } from '../audio/sound-toggle.js';
 import { button, element } from './dom.js';
 import { icon } from './icons.js';
 
@@ -11,12 +12,16 @@ import { icon } from './icons.js';
  * @param {{ chips: Record<string, string>, details: Record<string, string>, next: string, nextLabel?: string, doneTitle: string, targets?: Record<string, string> }} presentation
  * @param {Record<string, Function>} handlers onSelect(id), onPlace(target?), onHint, onUndo, onReset, onMode(mode)
  * @param {{ controls: HTMLElement } | null} reward  its controls go in the done card
+ * @param {ReturnType<typeof import('../audio/sound.js').createSound> | null} sound  adds its switch to the options
  */
-export function createHud(section, head, def, presentation, handlers, reward = null) {
+export function createHud(section, head, def, presentation, handlers, reward = null, sound = null) {
   const brief = element('div', 'mission-brief');
   const heading = element('h2');
   const detail = element('p', 'mission-detail');
   brief.append(heading, detail);
+  // What to do next, also for whoever keeps the focus on «Colocar pieza».
+  brief.setAttribute('aria-live', 'polite');
+  brief.setAttribute('aria-atomic', 'true');
 
   const tools = element('div', 'mission-tools');
   tools.id = 'opciones-mision';
@@ -31,7 +36,8 @@ export function createHud(section, head, def, presentation, handlers, reward = n
   const hint = button('pill ghost', 'Pista', () => handlers.onHint());
   const undo = button('pill ghost', 'Deshacer', () => handlers.onUndo());
   const reset = button('pill ghost', 'Reiniciar', () => handlers.onReset());
-  tools.append(modes, undo, reset);
+  const soundToggle = sound && createSoundToggle(sound, { className: 'pill ghost' });
+  tools.append(modes, undo, reset, ...(soundToggle ? [soundToggle.element] : []));
   // Narrow screens fold the tools behind one button; the hint stays at hand.
   const more = button('mission-more', '', () => setToolsOpen(!head.options.hasAttribute('data-open')));
   more.setAttribute('aria-label', 'Opciones de la misión');
@@ -166,6 +172,7 @@ export function createHud(section, head, def, presentation, handlers, reward = n
     },
     dispose() {
       barSize.disconnect();
+      soundToggle?.dispose();
       document.removeEventListener('pointerdown', onPress, { capture: true });
       document.removeEventListener('keydown', onKey);
       section.style.removeProperty('--bar-height');

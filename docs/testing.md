@@ -49,7 +49,7 @@ $env:PLAYWRIGHT_CHANNEL = 'msedge'
 npm.cmd run test:e2e
 ```
 
-Playwright builds the app and starts Vite preview on `127.0.0.1:4173`. `experience.spec.js` walks the shell: the story to its end, reload at the bottom, Explore without a document reload, deep links (`/explorar/motor`, unknown systems), card history with Back/Forward, the no-3D path (`?nogl` and a failed model load) and reduced motion; `routing.spec.js` checks the legacy redirects. `showroom.spec.js` covers starting and stopping the bike, leaving while it runs, photo download, the summary and the orbit hand-over. `production.spec.js` opens every entry in `apps/web/vite.config.js` at desktop and 390 px widths. It fails on console errors or uncaught page errors. Linux CI installs Chromium with system dependencies in a separate job and uploads `playwright-report/` on failure.
+Playwright builds the app and starts Vite preview on `127.0.0.1:4173`. `experience.spec.js` walks the shell: the story to its end, reload at the bottom, Explore without a document reload, deep links (`/explorar/motor`, unknown systems), card history with Back/Forward, the no-3D path (`?nogl` and a failed model load) and reduced motion; `routing.spec.js` checks the legacy redirects. `showroom.spec.js` covers starting and stopping the bike, leaving while it runs, photo download, the summary and the orbit hand-over. `sound.spec.js` checks that nothing sounds before the switch, that the choice is remembered and that a running sound stops with its machine. `accessibility.spec.js` runs axe (WCAG 2.2 A and AA plus best practices) on every view. `production.spec.js` opens every entry in `apps/web/vite.config.js` at desktop and 390 px widths. It fails on console errors or uncaught page errors. Linux CI installs Chromium with system dependencies in a separate job and uploads `playwright-report/` on failure.
 
 ## Manual matrix
 
@@ -68,4 +68,4 @@ Use a separate browser profile so personal saves are untouched. Run `npm run dev
 
 Software-rendered browsers run a lower quality tier: check the opening on a real GPU with WebGPU as well.
 
-Cross-cutting checks: keyboard only (Tab, visible focus, arrows / + / − / Home inside the viewer, Tab out of the viewer); no horizontal scroll at narrow widths; simulated GLB failure shows a message and recovers on reload; backup export → import (cancel, invalid file, better results kept); no WebGL context loss.
+Cross-cutting checks: keyboard only (Tab, visible focus); sound on: placing, refusing, finishing, both benches and «Arrancar», then hide the tab; no horizontal scroll at narrow widths; simulated GLB failure shows a message and recovers on reload; backup export → import (cancel, invalid file, better results kept); no WebGL context loss.
