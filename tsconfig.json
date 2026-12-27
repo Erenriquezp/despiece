@@ -9,5 +9,10 @@
     "target": "ES2022",
     "lib": ["ES2022", "DOM"]
   },
-  "include": ["apps/web/src/domain/**/*.js", "apps/web/src/storage.js", "packages/assembly-core/src/**/*.js", "packages/contracts/src/**/*.js"]
+  "include": [
+    "apps/web/src/domain/**/*.js",
+    "apps/web/src/storage.js",
+    "packages/assembly-core/src/**/*.js",
+    "packages/contracts/src/**/*.js"
+  ]
 }
