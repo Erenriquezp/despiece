@@ -43,7 +43,9 @@
   gap: 14px;
   white-space: nowrap;
 }
-.mission-where strong {
+.mission-where h1 {
+  margin: 0;
+  font-size: 1rem;
   font-weight: 680;
 }
 .mission-ticks {
@@ -335,7 +337,7 @@
   .mission-options {
     gap: 4px;
   }
-  .mission-where strong {
+  .mission-where h1 {
     max-width: 100%;
     overflow: hidden;
     text-overflow: ellipsis;

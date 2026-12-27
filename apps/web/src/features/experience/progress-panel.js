@@ -86,7 +86,7 @@ export function createProgressPanel(host, { storage, progress }) {
     const done = missions.filter(({ completed }) => completed).length;
     ring.fill(done);
     text.textContent = `${done} de ${total} armadas`;
-    toggle.setAttribute('aria-label', `Tu progreso: ${done} de ${total} partes armadas`);
+    toggle.setAttribute('aria-label', `Tu progreso: ${done} de ${total} armadas`);
     list.replaceChildren(
       ...missions.map(({ id, completed, step }) => {
         const { title, moves } = MISSIONS[id];
@@ -158,7 +158,8 @@ export function createProgressPanel(host, { storage, progress }) {
   setOpen(false);
   render();
   progress.subscribe(render);
-  host.append(toggle, panel);
+  host.querySelector('.navbar-end').append(toggle);
+  host.append(panel);
   document.body.append(dialog);
 
   return { render, close: () => setOpen(false) };
