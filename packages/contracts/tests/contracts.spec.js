@@ -17,10 +17,14 @@ test('a run accepts only known missions, moves and fields', () => {
 });
 
 test('a shared camera stays near the bike', () => {
-  expect(ShareView.safeParse({ position: [0.3, 0.1, 0.2], target: [0, 0, 0] }).success).toBe(true);
-  expect(ShareView.safeParse({ position: [0.3, 0.1, 99], target: [0, 0, 0] }).success).toBe(false);
-  expect(ShareView.safeParse({ position: [0.3, 0.1], target: [0, 0, 0] }).success).toBe(false);
-  expect(ShareView.safeParse({ position: [NaN, 0, 0], target: [0, 0, 0] }).success).toBe(false);
+  const ok = view =>
+    ShareView.safeParse({ position: [0.3, 0.1, 0.2], target: [0, 0, 0], aspect: 1.6, ...view }).success;
+  expect(ok({})).toBe(true);
+  expect(ok({ position: [0.3, 0.1, 99] })).toBe(false);
+  expect(ok({ position: [0.3, 0.1] })).toBe(false);
+  expect(ok({ position: [NaN, 0, 0] })).toBe(false);
+  expect(ok({ position: [0, 0, 0] })).toBe(false); // looking nowhere
+  expect(ok({ aspect: 0 })).toBe(false);
   expect(ShareId.safeParse('../../etc.').success).toBe(false);
 });
 

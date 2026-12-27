@@ -51,6 +51,15 @@ export function createViews(catalog, { center, radius }) {
       const free = { left: -0.88, right: 0.88, bottom: -0.74, top: 0.86 };
       return fitBoxes([boxes[subject]], { ...lens(camera), direction, free });
     },
+    /**
+     * A shared camera, further back on a narrower screen so that everything in the picture still is.
+     * @param {{ position: number[], target: number[], aspect: number }} view
+     */
+    shared(camera, { position, target, aspect }) {
+      const back = Math.max(1, aspect / camera.aspect);
+      const offset = position.map((v, axis) => (v - target[axis]) * back);
+      return { target, position: target.map((v, axis) => v + offset[axis]), distance: Math.hypot(...offset) };
+    },
     /** What photo mode focuses on, and how fast the rest softens. @param {string} id */
     focus(id) {
       const { subject } = PHOTO_VIEWS.find(view => view.id === id);

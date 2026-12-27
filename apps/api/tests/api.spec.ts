@@ -55,7 +55,7 @@ describe('runs', () => {
 });
 
 describe('shares', () => {
-  const view = { position: [0.31, 0.12, -0.2], target: [0, 0.05, 0] };
+  const view = { position: [0.31, 0.12, -0.2], target: [0, 0.05, 0], aspect: 1.6 };
 
   test('a view comes back from its link, and the same view is the same link', async () => {
     const created = await call('POST', '/shares', view);

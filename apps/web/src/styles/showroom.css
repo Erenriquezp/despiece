@@ -132,6 +132,19 @@
 .showroom-status:empty {
   display: none;
 }
+.showroom-bar.shared {
+  gap: 8px 16px;
+  padding: 10px 10px 10px 22px;
+}
+.showroom-bar.shared h1 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 500;
+}
+/* A shared view arrives alone. Without 3D there is no view, so the summary stays. */
+:root:not([data-gl='off']) .showroom[data-shared] .showroom-panel {
+  display: none;
+}
 /* Low on the screen: the poster behind it is the finished bike. */
 .showroom-static {
   top: auto;
@@ -153,6 +166,13 @@
     margin: 2px 0 6px;
   }
   .showroom-status {
-    bottom: 128px;
+    bottom: 178px;
+    width: max-content;
+    max-width: calc(100vw - 48px);
+    box-sizing: border-box;
+    text-align: center;
+  }
+  .showroom-bar.shared {
+    padding: 12px 14px;
   }
 }

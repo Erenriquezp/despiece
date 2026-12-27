@@ -59,10 +59,17 @@ test('formatRoute round-trips every act', () => {
     { act: 'workshop' },
     { act: 'mission', mission: 'rueda' },
     { act: 'showroom' },
+    { act: 'showroom', share: '1YfzLvAm9T' },
   ]) {
     assert.deepEqual(parseRoute(formatRoute(route)), route);
   }
   assert.equal(formatRoute({ act: 'explore', system: 'rueda-delantera' }), '/explorar/rueda-delantera');
+});
+
+test('a broken share link leads to the showroom', () => {
+  for (const path of ['/v/', '/v/1Yfz', '/v/1YfzLvAm9T%20', '/v/<script>'])
+    assert.deepEqual(parseRoute(path), { redirect: '/showroom' }, path);
+  assert.deepEqual(parseRoute('/v/1YfzLvAm9T/x'), { act: 'intro' });
 });
 
 test('the retired wheel and workshop pages redirect into the shell', () => {

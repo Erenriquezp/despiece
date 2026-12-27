@@ -15,6 +15,7 @@ test('the dev and preview servers hand the shell its client-side routes', () => 
     '/taller/rueda/',
     '/showroom',
     '/showroom/?x=1',
+    '/v/1YfzLvAm9T',
   ])
     assert.ok(isShellRoute(url), url);
   for (const url of [

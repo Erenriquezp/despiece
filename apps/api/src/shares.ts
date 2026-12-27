@@ -9,8 +9,8 @@ const DAY = 24 * 60 * 60 * 1000;
 export const UNUSED_FOR = 180 * DAY;
 
 /** A tenth of a millimetre is closer than anyone can tell, and makes equal views equal. */
-const rounded = ({ position, target }: ShareViewData) =>
-  JSON.stringify({ position: position.map(round), target: target.map(round) });
+const rounded = ({ position, target, aspect }: ShareViewData) =>
+  JSON.stringify({ position: position.map(round), target: target.map(round), aspect: Math.round(aspect * 100) / 100 });
 const round = (value: number) => Math.round(value * 1e4) / 1e4 + 0; // + 0: no negative zero
 
 /** Ten characters of the view's hash: 60 bits, safe in a URL. */

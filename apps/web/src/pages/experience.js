@@ -161,6 +161,7 @@ async function main() {
     facts: heroBytes ? { bytes: heroBytes } : null,
     chip: NO_CHIP,
     navigate,
+    settle,
     /** Run `listener` on every scroll; returns the unsubscribe function. */
     onProgress(listener) {
       progressListener = listener;
@@ -195,17 +196,25 @@ async function main() {
     missions: Object.fromEntries(Object.values(MISSIONS).map(({ id, title }) => [id, title])),
     systems: Object.fromEntries([...catalog.systems.values()].map(({ id, name }) => [id, name])),
   };
+  function announce(next) {
+    shownPath = formatRoute(next);
+    navbar.setCurrent(next.act === 'showroom' ? '/showroom' : shownPath);
+    document.title = viewTitle(next, names) ?? storyTitle;
+  }
+  /** The act on screen now stands for `next`: a new address, and nothing is mounted again. */
+  function settle(next) {
+    history.replaceState(null, '', formatRoute(next));
+    announce(next);
+  }
   /** @param {import('../domain/router.js').Route} next @param {{ traversal?: boolean }} [options] */
   function show(next, { traversal = false } = {}) {
     context.chip.hide();
     // The act remounts on the same path when the 3D arrives: a panel the visitor opened stays open.
     if (formatRoute(next) !== shownPath) progressPanel.close();
-    shownPath = formatRoute(next);
     progressPanel.render(); // a mission may have been played since
     // Coming back (Back) from Explore returns to the end of the story; a fresh visit starts at the top.
     const returningToStory = acts.current() === 'explore' && next.act === 'intro';
-    navbar.setCurrent(formatRoute(next));
-    document.title = viewTitle(next, names) ?? storyTitle;
+    announce(next);
     return acts.show(next, {
       ...context,
       // Read now: the outgoing act puts the hero back before the next one mounts.
@@ -249,6 +258,8 @@ async function main() {
   const scene = await createScene(catalog, table, params);
   if (!scene) {
     document.documentElement.dataset.gl = 'off';
+    // A shared view hides the navbar to show the bike alone; without 3D the visitor needs it.
+    if (acts.current() === 'showroom') navbar.setForced(true);
     return;
   }
   stage = scene.stage;

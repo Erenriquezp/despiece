@@ -39,8 +39,12 @@ export const RunResult = z.object({
 
 const coordinate = z.number().check(z.gte(-5), z.lte(5)); // metres; the bike is about 0.2 m long
 const Point = z.tuple([coordinate, coordinate, coordinate]);
-/** A camera in the showroom. */
-export const ShareView = z.strictObject({ position: Point, target: Point });
+/** Closer than this there is no direction to look in. */
+const NEAREST = 0.01;
+/** A camera in the showroom, and the shape (width / height) of the screen it filled. */
+export const ShareView = z
+  .strictObject({ position: Point, target: Point, aspect: z.number().check(z.gte(0.2), z.lte(5)) })
+  .check(z.refine(({ position, target }) => Math.hypot(...position.map((v, i) => v - target[i])) > NEAREST));
 /** POST /api/shares answers with the id of its link. */
 export const ShareId = z.string().check(z.regex(/^[\w-]{10}$/));
 export const ShareCreated = z.object({ id: ShareId });

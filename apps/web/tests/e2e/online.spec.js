@@ -77,3 +77,94 @@ test('a visitor who asks not to be tracked is not counted', async ({ page }) => 
   await playReto(page);
   expect(await beaconsAfterHiding(page)).toEqual([]);
 });
+
+const answerRank = (page, betterThan) =>
+  page.route('**/api/runs', route =>
+    route.fulfill({ status: 201, json: { hints: 0, attempts: 2, timeMs: 9000, betterThan } }),
+  );
+
+test('the end of a Reto says how the run compares, also after a reload', async ({ page }) => {
+  await answerRank(page, 72);
+  await playReto(page);
+  const rank = page.locator('.mission-rank');
+  await expect(rank).toHaveText('Mejor que el 72\u00a0% de las partidas.');
+  await page.reload();
+  await expect(rank).toHaveText('Mejor que el 72\u00a0% de las partidas.');
+});
+
+test('with too few runs the end of a Reto says nothing about others', async ({ page }) => {
+  await answerRank(page, null);
+  const answered = page.waitForResponse('**/api/runs');
+  await playReto(page);
+  await answered;
+  await expect(page.locator('.mission-done')).toBeVisible();
+  await expect(page.locator('.mission-rank')).toBeEmpty();
+});
+
+const arrived = page =>
+  page.waitForFunction(() => window.__showroom && !window.__showroom.flying, null, { timeout: 60_000 });
+const viewOf = page => page.evaluate(() => window.__showroom.view);
+const copyLink = page => page.getByRole('button', { name: 'Copiar enlace' });
+async function openPhotoMode(page) {
+  await page.goto('/showroom');
+  await arrived(page);
+  await page.getByRole('button', { name: 'Modo foto' }).click();
+  await page.getByRole('button', { name: 'Perfil' }).click();
+  await arrived(page);
+}
+
+test(
+  'a copied link opens the same view, alone, and leads into the showroom',
+  { tag: '@smoke' },
+  async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await openPhotoMode(page);
+    const seen = await viewOf(page);
+    await copyLink(page).click();
+    await expect(page.getByRole('status').filter({ hasText: 'Enlace copiado.' })).toBeVisible();
+    const link = await page.evaluate(() => navigator.clipboard.readText());
+    expect(new URL(link).pathname).toMatch(/^\/v\/[\w-]{10}$/);
+
+    await page.goto(link);
+    await arrived(page);
+    await expect(page.getByRole('heading', { name: 'Alguien ha compartido esta vista contigo.' })).toBeVisible();
+    await expect(page.locator('.showroom-panel')).toBeHidden();
+    await expect(page.locator('.navbar')).toHaveAttribute('data-visible', 'false');
+    const opened = await viewOf(page);
+    for (const point of ['position', 'target'])
+      opened[point].forEach((value, axis) => expect(value).toBeCloseTo(seen[point][axis], 2));
+
+    await page.getByRole('button', { name: 'Ver la moto' }).click();
+    await expect(page).toHaveURL(/\/showroom$/);
+    await expect(page.locator('.showroom-panel')).toBeVisible();
+    await expect(page.locator('.navbar')).toHaveAttribute('data-visible', 'true');
+    await expect(page.getByRole('button', { name: 'Arrancar' })).toBeFocused();
+  },
+);
+
+test('a link that leads nowhere opens the showroom and says so', async ({ page }) => {
+  await page.goto('/v/aaaaaaaaaa');
+  await arrived(page);
+  await expect(
+    page.getByRole('status').filter({ hasText: 'No hemos podido abrir la vista compartida.' }),
+  ).toBeVisible();
+  await expect(page.locator('.showroom-panel')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Arrancar' })).toBeVisible();
+  await page.goto('/v/roto');
+  await expect(page).toHaveURL(/\/showroom$/);
+});
+
+test('without 3D a shared link shows the summary and the navbar', async ({ page }) => {
+  await page.goto('/v/aaaaaaaaaa?nogl');
+  await expect(page.locator('.showroom-static')).toContainText('La vitrina necesita 3D');
+  await expect(page.locator('.showroom-panel')).toBeVisible();
+  await expect(page.locator('.navbar')).toHaveAttribute('data-visible', 'true');
+});
+
+test('with the API down the link is not made and photo mode goes on', async ({ page }) => {
+  await page.route('**/api/**', route => route.fulfill({ status: 503, json: { error: 'unavailable' } }));
+  await openPhotoMode(page);
+  await copyLink(page).click();
+  await expect(page.getByRole('status').filter({ hasText: 'No hemos podido crear el enlace.' })).toBeVisible();
+  await expect(copyLink(page)).toBeEnabled();
+});

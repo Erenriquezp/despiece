@@ -2,6 +2,7 @@
 // «Arrancar», photo mode and the summary of what the visitor has built. Works with nothing done.
 import { Vector3 } from 'three/webgpu';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { formatRoute } from '../../domain/router.js';
 import { TURNTABLE_RADIUS, createTurntable } from '../../engine/stage/turntable.js';
 import { createSoundToggle } from '../audio/sound-toggle.js';
 import { SILENCE } from '../audio/sound.js';
@@ -10,6 +11,7 @@ import { loadChainLinks } from '../missions/chain-links.js';
 import { button, element } from '../missions/dom.js';
 import { animate, assembleHero } from '../missions/hand-over.js';
 import { PINION_SPEED, SPIN_AXIS, centreOf, createHeroDrive } from './hero-drive.js';
+import { copyText } from './copy-text.js';
 import { canSharePhoto, downloadPhoto, sharePhoto } from './photo.js';
 import { createSummary } from './summary.js';
 import { PHOTO_VIEWS, createViews } from './views.js';
@@ -52,23 +54,25 @@ function platformFor(catalog) {
 
 /**
  * @param {object} context  see pages/experience.js
- * @param {{ act: 'showroom' }} _route
+ * @param {{ act: 'showroom', share?: string }} route  share: open on the view behind that link, alone
  * @param {{ signal: AbortSignal }} options
  */
-export async function mountShowroom(context, _route, { signal }) {
+export async function mountShowroom(context, route, { signal }) {
   if (signal.aborted) return null;
-  const { stage, hero, catalog, navbar, reducedMotion, storage, sound = SILENCE, explodeFrom = 0 } = context;
+  const { stage, hero, catalog, navbar, reducedMotion, storage, online, sound = SILENCE, explodeFrom = 0 } = context;
   const root = document.documentElement;
   const previousAct = root.dataset.act;
   root.dataset.act = 'showroom';
-  navbar.setForced(true);
+  navbar.setForced(!route.share);
   window.scrollTo({ top: 0, behavior: 'auto' });
   const section = document.querySelector('.showroom');
   section.hidden = false;
+  section.toggleAttribute('data-shared', Boolean(route.share)); // until the 3D is here (showroom.css)
   const cleanups = [
     () => {
       section.replaceChildren();
       section.hidden = true;
+      section.removeAttribute('data-shared');
       navbar.setForced(false);
       if (previousAct == null) delete root.dataset.act;
       else root.dataset.act = previousAct;
@@ -78,10 +82,19 @@ export async function mountShowroom(context, _route, { signal }) {
     while (cleanups.length) cleanups.pop()();
   };
   const summary = createSummary(storage, catalog.parts.length);
+  const opening = route.share ? online?.openShare(route.share) : null;
   if (!stage) {
     section.replaceChildren(summary, staticCard());
     return { dispose };
   }
+
+  if (opening && !section.childElementCount) section.replaceChildren(summary, staticCard());
+  const shared = (await opening) ?? null;
+  if (signal.aborted) {
+    dispose();
+    return null;
+  }
+  section.removeAttribute('data-shared');
 
   // Everything below changes the shared stage: dispose() puts it back (rollback contract).
   const restoreHero = context.captureHeroAppearance?.();
@@ -101,12 +114,13 @@ export async function mountShowroom(context, _route, { signal }) {
   let turning = false;
   let goal = null;
   let photoView = null; // the framing on screen while photo mode is open
+  let sharedView = shared; // until the visitor takes the camera or asks for the rest
   const onControlsChange = () => stage.request();
   const onControlsStart = () => {
     controls.target.fromArray(rig.current().target);
     setTurning(false);
     goal = null;
-    photoView = null;
+    photoView = sharedView = null;
     refreshPresets();
     rig.release();
   };
@@ -204,9 +218,52 @@ export async function mountShowroom(context, _route, { signal }) {
     }),
   );
   share.hidden = !canSharePhoto();
+  let copying = false;
+  const copyLink = button('pill ghost', 'Copiar enlace', async () => {
+    if (copying) return;
+    copying = true;
+    status.textContent = '';
+    const { position, target } = goal ?? { position: camera.position.toArray(), target: rigTarget() };
+    const link = online
+      .createShare({ position, target, aspect: camera.aspect })
+      .then(id => new URL(formatRoute({ act: 'showroom', share: id }), location.origin).href);
+    const copied = copyText(link);
+    try {
+      const address = await link;
+      status.textContent = (await copied) ? 'Enlace copiado.' : `Copia este enlace: ${address}`;
+    } catch (error) {
+      console.warn('Share link failed:', error);
+      status.textContent = 'No hemos podido crear el enlace. Vuelve a intentarlo.';
+    } finally {
+      copying = false;
+    }
+  });
+  copyLink.hidden = !online;
   const leavePhoto = button('pill ghost', 'Salir', () => setPhotoMode(false));
-  photoBar.append(seg, download, share, leavePhoto);
-  section.replaceChildren(summary, bar, photoBar, status);
+  photoBar.append(seg, download, copyLink, share, leavePhoto);
+
+  // Someone else's view: the bike as they saw it, and one way in.
+  const sharedBar = element('div', 'showroom-bar shared glass');
+  sharedBar.hidden = true;
+  sharedBar.append(
+    element('h1', '', 'Alguien ha compartido esta vista contigo.'),
+    button('pill ink', 'Ver la moto', () => {
+      showAlone(false);
+      sharedView = null;
+      context.settle({ act: 'showroom' });
+      flyHome();
+      if (!reducedMotion) setTurning(true);
+      start.focus({ preventScroll: true });
+    }),
+  );
+  section.replaceChildren(summary, bar, photoBar, sharedBar, status);
+  function showAlone(on) {
+    sharedBar.hidden = !on;
+    bar.hidden = summary.hidden = on;
+    navbar.setForced(!on);
+  }
+  showAlone(shared !== null);
+  if (route.share && !shared) status.textContent = 'No hemos podido abrir la vista compartida.';
 
   function setTurning(value) {
     turning = value;
@@ -286,12 +343,16 @@ export async function mountShowroom(context, _route, { signal }) {
   cleanups.push(
     stage.onResize(() => {
       if (photoView) fly(views.photo(camera, photoView));
+      else if (sharedView) fly(views.shared(camera, sharedView));
       else if (owned()) flyHome();
       // A visitor who has taken the camera keeps it.
     }),
   );
 
   const debug = {
+    get view() {
+      return { position: camera.position.toArray(), target: rigTarget() };
+    },
     get drive() {
       return drive.debug;
     },
@@ -308,7 +369,7 @@ export async function mountShowroom(context, _route, { signal }) {
   });
 
   // Entry: the bike gathers, then the platform rises under it while the camera pulls back.
-  fly(views.home(camera));
+  fly(shared ? views.shared(camera, shared) : views.home(camera));
   await assembleHero({ stage, hero, explodeFrom, reducedMotion, signal });
   if (signal.aborted) {
     dispose();
@@ -336,6 +397,6 @@ export async function mountShowroom(context, _route, { signal }) {
     dispose();
     return null;
   }
-  if (!reducedMotion && photoView === null && owned()) setTurning(true);
+  if (!reducedMotion && photoView === null && !shared && owned()) setTurning(true);
   return { dispose };
 }
