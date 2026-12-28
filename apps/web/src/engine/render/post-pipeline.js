@@ -141,7 +141,7 @@ export function createPostPipeline(
   function build() {
     const next = postChainFor(settings, { focused: focus.point !== null });
     // Same chain (e.g. High -> balanced only changes the pixel ratio): keep it. A rebuild costs
-    // compile time and leaks a few textures in three r181 (see docs/roadmap.md).
+    // compile time and leaks a few textures in three r181 (see docs/engineering-log.md).
     if (next.join() === chain.join()) return;
     if (sceneSteps(next).join() !== sceneSteps(chain).join()) {
       if (built) retired.push(...built.disposables);

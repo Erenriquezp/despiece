@@ -1,5 +1,5 @@
 // GPU frame profiling through WebGPU timestamp queries (renderer created with trackTimestamp).
-// Dev tooling for the render performance pass — see docs/roadmap.md.
+// Dev tooling for the render performance pass — see docs/engineering-log.md.
 
 // three names each render-pass query "r:<frameCall>:<renderContextId>:f<frameId>". Passes that share
 // a render context (e.g. full-screen quads with the same target format) differ only by frameCall,
