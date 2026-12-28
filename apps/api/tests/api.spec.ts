@@ -1,6 +1,6 @@
 import { createScheduledController } from 'cloudflare:test';
 import { MISSIONS, type LogEntry } from '@despiece/assembly-core';
-import { RunResult, ShareCreated, ShareView } from '@despiece/contracts';
+import { RunResult, ShareCreated, ShareView, StepSummary } from '@despiece/contracts';
 import { describe, expect, test } from 'vitest';
 import worker from '../src/index.js';
 import { ENOUGH_RUNS } from '../src/runs.js';
@@ -106,6 +106,39 @@ describe('events', () => {
       { mission: 'rueda', move, outcome: 'order', count: 4 },
       { mission: 'rueda', move, outcome: 'placed', count: 1 },
     ]);
+  });
+
+  test('the summary counts wrong attempts per step, worst first, and leaves out steps tried too little', async () => {
+    const [first, second, third] = MISSIONS.rueda.moves.map(({ id }) => id);
+    const report = (id: string, outcome: string, count: number, mode = 'reto') => ({
+      ...step,
+      move: id,
+      outcome,
+      count,
+      mode,
+    });
+    const empty = await call('GET', '/events');
+    expect(StepSummary.parse(await empty.json())).toEqual({ steps: [] });
+    await call('POST', '/events', {
+      steps: [
+        report(first, 'placed', 18),
+        report(first, 'order', 2),
+        report(second, 'placed', 10),
+        report(second, 'order', 4),
+        report(second, 'target', 5, 'guiado'),
+        report(second, 'placed', 1, 'guiado'),
+        report(second, 'hint', 50),
+        report(third, 'order', 19),
+      ],
+    });
+    const answer = await call('GET', '/events');
+    expect(answer.headers.get('Cache-Control')).toBe('public, max-age=300');
+    expect(StepSummary.parse(await answer.json())).toEqual({
+      steps: [
+        { mission: 'rueda', move: second, attempts: 20, failed: 9 },
+        { mission: 'rueda', move: first, attempts: 20, failed: 2 },
+      ],
+    });
   });
 
   test('a step of another mission is refused', async () => {

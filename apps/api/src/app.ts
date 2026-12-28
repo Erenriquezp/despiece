@@ -14,7 +14,7 @@ export function createApp() {
   app.use(secureHeaders());
   app.use(async (c, next) => {
     await next();
-    c.header('Cache-Control', 'no-store');
+    if (!c.res.headers.has('Cache-Control')) c.header('Cache-Control', 'no-store');
   });
   // Writes: JSON only (another site cannot send it without a CORS permission we never give), small,
   // and not too many from one address.

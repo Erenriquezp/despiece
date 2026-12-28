@@ -20,6 +20,7 @@ Bodies are JSON and match `packages/contracts`. Errors are `{ "error": "<code>" 
 | `POST /api/shares` | Stores a camera; equal views get the same id | 201 `{ id }` · 400 |
 | `GET /api/shares/:id` | The camera, and the link lives on | 200 · 404 unknown or unused for 180 days |
 | `POST /api/events` | Adds up what happened on each step today | 204 · 400 |
+| `GET /api/events` | How often each step goes wrong, worst first: attempts and failed ones, both modes together | 200 `{ steps }`, without the steps tried under 20 times; kept 5 minutes by the browser |
 | `GET /api/health` | Is it there? Does not touch the database | 200 |
 
 Every write can also answer 413 (over 48 kB), 415 (not JSON) and 429 (over 60 a minute from one address), and any route 503 when the database fails.

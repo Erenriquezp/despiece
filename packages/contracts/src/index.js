@@ -66,7 +66,13 @@ export const StepReport = z.strictObject({
     .check(z.minLength(1), z.maxLength(60)),
 });
 
+/** GET /api/events — how often each step goes wrong, over every run. Steps tried too little are left out. */
+export const StepSummary = z.object({
+  steps: z.array(z.object({ mission: Mission, move: Move, attempts: count, failed: count })),
+});
+
 /** @typedef {z.infer<typeof RunSubmission>} RunSubmissionData */
 /** @typedef {z.infer<typeof RunResult>} RunResultData */
 /** @typedef {z.infer<typeof ShareView>} ShareViewData */
 /** @typedef {z.infer<typeof StepReport>} StepReportData */
+/** @typedef {z.infer<typeof StepSummary>} StepSummaryData */
