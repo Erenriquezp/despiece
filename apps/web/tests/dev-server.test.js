@@ -44,7 +44,7 @@ test('restricted development serves all entry module graphs and denies private f
   try {
     await server.listen();
     const origin = `http://127.0.0.1:${server.httpServer.address().port}`;
-    const queue = ['/src/pages/experience.js', '/src/pages/lookdev.js'];
+    const queue = ['/src/pages/experience.js', '/src/pages/memoria.js', '/src/pages/lookdev.js'];
     const visited = new Set();
     for (const page of ['index.html', 'lookdev.html']) {
       const response = await fetch(`${origin}/${page}`);
@@ -64,6 +64,9 @@ test('restricted development serves all entry module graphs and denies private f
     const shell = await (await fetch(`${origin}/explorar/motor`)).text();
     assert.match(shell, /src\/pages\/experience\.js/);
     assert.doesNotMatch(shell, /\{\{/);
+    const memoria = await (await fetch(`${origin}/memoria`)).text();
+    assert.match(memoria, /src\/pages\/memoria\.js/);
+    assert.doesNotMatch(memoria, /\{\{/);
     const stylesheet = await fetch(origin + '/src/styles/experience.css', { headers: { Accept: 'text/css' } });
     assert.equal(stylesheet.status, 200);
     assert.match(stylesheet.headers.get('content-type'), /text\/css/);
