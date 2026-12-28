@@ -33,7 +33,7 @@ Authoring files (Rhino, Cinema 4D, Blender), the reference glTF and the kit manu
 
 ## Rights
 
-- **Code:** MIT, © 2026 Erenriquezp ([LICENSE](../LICENSE)).
+- **Code:** MIT, © 2026 Erenriquezp ([LICENSE](../LICENSE)); what it leaves out is in [NOTICE](../NOTICE.md).
 - **3D models, renders and images** (`apps/web/assets/runtime/`, `apps/web/public/compartir.jpg`, `docs/media/`): © 2026 Erenriquezp, all rights reserved. They may be viewed in the running app but not reused or redistributed without permission. The MIT license does not cover them.
 - The kit manual used as reference is third-party material and is not part of this repository.
 
