@@ -27,7 +27,8 @@
     "assets:lookdev": "npm run lookdev --workspace @despiece/asset-pipeline",
     "assets:hero": "npm run hero --workspace @despiece/asset-pipeline",
     "assets:poster": "npm run poster --workspace @despiece/asset-pipeline",
-    "assets:benches": "npm run benches --workspace @despiece/asset-pipeline"
+    "assets:benches": "npm run benches --workspace @despiece/asset-pipeline",
+    "assets:memoria": "npm run memoria --workspace @despiece/asset-pipeline"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",

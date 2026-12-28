@@ -9,6 +9,7 @@
     "lookdev": "node scripts/build-lookdev.mjs",
     "poster": "node scripts/build-poster.mjs",
     "benches": "node scripts/build-benches.mjs",
+    "memoria": "node scripts/build-memoria.mjs",
     "test": "node --test"
   },
   "devDependencies": {
