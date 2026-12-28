@@ -64,6 +64,8 @@ Persistence functions take a `StoragePort` as their first argument. The port exp
 3. `act-explore.js` names the systems around the bike (`callout-lines.js`, columns from `domain/callouts.js`), opens and closes it (`separation.js`), flies the camera to a system's cluster within the screen the interface leaves free (`domain/free-area.js`) and hands the camera to orbit controls between flights (`orbit-view.js`). `acts.js` keeps exactly one act mounted.
 4. `navbar.js` and `progress-panel.js` live outside the acts. `saved-progress.js` tells them when a mission finishes or a copy is loaded.
 5. The hero uploads its part offsets and tints right before every render (`stage.onBeforeRender`), so TRAA gets current motion vectors.
+6. The 3D starts in short tasks, so the story answers meanwhile. `loadInWorkers` decompresses `hero.glb` away from the page's thread while the renderer starts, `prepareHeroGeometries` bakes one mesh per task, and `setModel(…, { gradually: true })` draws each mesh once, alone and at a tenth of the size, before any act's frame: that first draw is what builds its shaders. The poster covers all of it.
+7. If the browser takes the GPU away (`stage.onLost`, also while loading), the poster returns with a notice and a reload button. Runs are saved after every placement, so a reload goes on where the visitor was.
 
 ## Missions in the shell (`/taller`, `/taller/:mision`)
 

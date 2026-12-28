@@ -53,6 +53,7 @@ npm run dev   # http://127.0.0.1:5173/  ·  /explorar/motor  ·  /taller  ·  /t
 
 - Deferred from the Phase 4c review: a resize that keeps the layout leaves a drag in progress on its old screen path (benches included); rotating during an exit that is then cancelled keeps the old framing until the next move; culling bounds stay enlarged after the final assembly (slightly less culling).
 - TRAA rewrites the camera's aspect through `setViewOffset`, and with 0 × 0 targets on its first frame: the pipeline restores it after each frame (fixed 2026-12-11; the opening went black on WebGPU desktops). Software-rendered browser tests never use TRAA, so check changes to the stage on a real GPU too.
+- Seen once and not reproduced (2026-12-27): the whole canvas black in photo mode, «Transmisión», in an automated capture of the development server. About 40 attempts did not repeat it, with the change from High to Balanced forced at many different frames and on the public site. A lost GPU now shows a notice, but nothing proves that was the cause. If it comes back, note the browser, the GPU and the console.
 - WebGL2 does not report draw counts in three r181, so beat 4 keeps the HTML figures on that backend.
 - Hover picking runs only when the pointer rests (about 40 ms per pick through the whole bike); a GPU id buffer would make it instant.
 - Palette: per-mesh corrections where the transfer disagrees with the old bike (rear fairing graphite instead of red, fewer blue connectors); mirrored left/right meshes that disagree are the cheapest systematic fix.
