@@ -48,7 +48,7 @@ async function stageFixture(t) {
     return shadowFrames.splice(0);
   }
   flushFrames();
-  return { stage, flushFrames };
+  return { stage, flushFrames, frames };
 }
 
 test('builds the studio around the bounds: backdrop, floor, contact shadow, key and rim lights', () => {
@@ -148,4 +148,51 @@ test('markShadowsDirty invalidates only the next frame, including when called fr
   unsubscribe();
   assert.deepEqual(rendered.slice(0, 4), [true, true, true, false]);
   assert.ok(rendered.slice(3).every(dirty => !dirty));
+});
+
+test('a gradual model draws each mesh alone, in its own frame, before any act', async t => {
+  const { stage, flushFrames, frames } = await stageFixture(t);
+  const model = new Group();
+  const meshes = [new Mesh(), new Mesh(), new Mesh()];
+  model.add(...meshes);
+  const drawn = [];
+  stage.onBeforeRender(() => drawn.push(meshes.map(mesh => mesh.visible)));
+  let acted = 0;
+  stage.onFrame(() => {
+    acted += 1;
+    return false;
+  });
+  let usable = false;
+  stage.setModel(model, BOUNDS, { modelSize: 0.35, gradually: true }).then(() => (usable = true));
+  for (let i = 0; i < 4; i++) {
+    await Promise.resolve();
+    assert.equal(usable, false, 'acts wait for the last mesh');
+    frames.shift()(i * 16);
+  }
+  await Promise.resolve();
+  assert.equal(usable, true);
+  assert.deepEqual(drawn, [
+    [false, false, false],
+    [true, false, false],
+    [false, true, false],
+    [false, false, true],
+  ]);
+  assert.equal(acted, 0, 'no act runs while the model is being prepared');
+  assert.ok(meshes.every(mesh => mesh.visible && mesh.frustumCulled));
+  flushFrames();
+  assert.ok(acted > 0);
+});
+
+test('losing the GPU is told once, also to whoever asks later, and never after closing the stage', async t => {
+  t.mock.method(console, 'error', () => {});
+  const { stage } = await stageFixture(t);
+  let told = 0;
+  stage.onLost(() => (told += 1));
+  stage.renderer.onDeviceLost({ api: 'WebGPU', message: 'gone' });
+  assert.equal(told, 1);
+  stage.onLost(() => (told += 1));
+  assert.equal(told, 2);
+  stage.dispose();
+  stage.renderer.onDeviceLost({ api: 'WebGPU', message: 'destroyed' });
+  assert.equal(told, 2);
 });

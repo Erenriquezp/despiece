@@ -24,6 +24,7 @@ export default defineConfig({
       },
       input: {
         experiencia: fileURLToPath(new URL('index.html', import.meta.url)),
+        memoria: fileURLToPath(new URL('memoria.html', import.meta.url)),
       },
     },
   },

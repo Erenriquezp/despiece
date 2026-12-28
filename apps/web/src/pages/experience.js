@@ -8,8 +8,8 @@ import { viewTitle } from '../domain/view-title.js';
 import { parseHeroCatalog } from '../domain/hero-catalog.js';
 import { departureTimes, writeExplodeOffsets } from '../domain/explode-path.js';
 import { boundsTable } from '../domain/framing.js';
-import { createModelLoader } from '../engine/model-loader.js';
-import { createHeroModel } from '../engine/hero/hero-model.js';
+import { loadInWorkers } from '../engine/model-loader.js';
+import { createHeroModel, prepareHeroGeometries } from '../engine/hero/hero-model.js';
 import { createPhysicalMaterial } from '../engine/render/physical-materials.js';
 import { createStage } from '../engine/stage/stage.js';
 import { createActSwitcher } from '../features/experience/acts.js';
@@ -56,13 +56,17 @@ async function createScene(catalog, table, params) {
   let hero = null;
   let explode = 0;
   try {
+    const loading = loadInWorkers(HERO_URL); // while the renderer starts
+    loading.catch(() => {}); // heard below
     stage = await createStage({
       container: document.getElementById('scene'),
       canvasLabel: 'La moto de construcción, pieza a pieza',
       forceWebGL: params.get('backend') === 'webgl',
     });
-    const gltf = await createModelLoader().loadAsync(HERO_URL);
+    const gltf = await loading;
+    const geometries = await prepareHeroGeometries(gltf.scene, catalog);
     hero = createHeroModel(gltf.scene, catalog, {
+      geometries,
       createMaterial: (slot, options) => createPhysicalMaterial(slot, options),
       writeOffsets(t, out) {
         writeExplodeOffsets(catalog, t, out);
@@ -71,8 +75,8 @@ async function createScene(catalog, table, params) {
     });
     const assembled = table.subarray(0, 6);
     const modelSize = Math.hypot(assembled[3] - assembled[0], assembled[4] - assembled[1], assembled[5] - assembled[2]);
-    stage.setModel(hero.root, reachOf(table), { modelSize });
     stage.onBeforeRender(() => hero.update());
+    await stage.setModel(hero.root, reachOf(table), { modelSize, gradually: true });
     return {
       stage,
       hero,
@@ -98,6 +102,23 @@ async function createScene(catalog, table, params) {
     stage?.dispose();
     return null;
   }
+}
+
+/** The browser took the GPU away: the poster instead of a frozen or black canvas, and a way back. */
+function showStageLost() {
+  document.getElementById('stage').classList.remove('ready');
+  const notice = document.createElement('div');
+  notice.className = 'stage-lost glass';
+  notice.setAttribute('role', 'alert');
+  const text = document.createElement('p');
+  text.textContent = 'El 3D se ha detenido. Recarga para seguir donde estabas.';
+  const reload = document.createElement('button');
+  reload.type = 'button';
+  reload.className = 'pill ink';
+  reload.textContent = 'Recargar';
+  reload.addEventListener('click', () => location.reload());
+  notice.append(text, reload);
+  document.body.append(notice);
 }
 
 async function main() {
@@ -263,6 +284,7 @@ async function main() {
     return;
   }
   stage = scene.stage;
+  stage.onLost(showStageLost);
   if (posterMode) {
     // Capture must copy the canvas in the same task as the render.
     window.__shell = {

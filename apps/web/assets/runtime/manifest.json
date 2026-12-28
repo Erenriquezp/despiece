@@ -51,6 +51,48 @@
       "sha256": "8a45b64954f6853835a660d4f6a09827b44f07eefff0755972fa3072d81ab788"
     },
     {
+      "file": "assets/runtime/memoria-armada.webp",
+      "origin": "rendered from the experience shell (tools/asset-pipeline/scripts/build-memoria.mjs)",
+      "bytes": 47662,
+      "sha256": "6144fe96a17da92aedac99db5762b1650d089c74fe7b531ad5e7ae093d5620e5"
+    },
+    {
+      "file": "assets/runtime/memoria-perfil.webp",
+      "origin": "rendered from the experience shell (tools/asset-pipeline/scripts/build-memoria.mjs)",
+      "bytes": 82466,
+      "sha256": "1402557d565ec6bf8dbcc86d4b72df113fbd3da3ab4403a63c409dfbbbbde33e"
+    },
+    {
+      "file": "assets/runtime/memoria-separada.webp",
+      "origin": "rendered from the experience shell (tools/asset-pipeline/scripts/build-memoria.mjs)",
+      "bytes": 57564,
+      "sha256": "789096f5a0377bbba73ee762e6ab6976961e7266f53e5498cc3970fc3179e3b1"
+    },
+    {
+      "file": "assets/runtime/memoria-separandose.webp",
+      "origin": "rendered from the experience shell (tools/asset-pipeline/scripts/build-memoria.mjs)",
+      "bytes": 47326,
+      "sha256": "f17865205dc2869d23a9dcc05a817d919ac580ce79a601a293f764815e2d54a9"
+    },
+    {
+      "file": "assets/runtime/memoria-sistemas.webp",
+      "origin": "rendered from the experience shell (tools/asset-pipeline/scripts/build-memoria.mjs)",
+      "bytes": 62772,
+      "sha256": "76425300d341f0f97e6a17a5bde9ce4ad15e438e05eed1570ce26b6da64b4319"
+    },
+    {
+      "file": "assets/runtime/memoria-transmision.webp",
+      "origin": "rendered from the experience shell (tools/asset-pipeline/scripts/build-memoria.mjs)",
+      "bytes": 86982,
+      "sha256": "22ad1bfe755e434d5d89d8a4d8b9ff583d1fb4e3473e113a0cb6527d6a5acb47"
+    },
+    {
+      "file": "assets/runtime/memoria-tres-cuartos.webp",
+      "origin": "rendered from the experience shell (tools/asset-pipeline/scripts/build-memoria.mjs)",
+      "bytes": 76834,
+      "sha256": "feeed0ec2c9e69143af58a5ee1523cc6a452e8ce100278cd7331c913a3108f17"
+    },
+    {
       "file": "assets/runtime/moto_completa_ao.glb",
       "origin": "private workspace: source-assets/blender/moto_completa.blend (vertex AO bake via tools/asset-pipeline)",
       "bytes": 4262020,

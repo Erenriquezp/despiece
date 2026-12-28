@@ -9,7 +9,7 @@ test('the content policy lets every inline script run, and no other', async () =
   const headers = await read('public/_headers');
   const allowed = [...headers.matchAll(/'sha256-([^']+)'/g)].map(([, hash]) => hash);
   const used = [];
-  for (const page of ['index.html', 'public/moto.html']) {
+  for (const page of ['index.html', 'memoria.html', 'public/moto.html']) {
     // Browsers hash the script with its line ends as \n.
     const html = (await read(page)).replaceAll('\r\n', '\n');
     for (const [, code] of html.matchAll(/<script>([\s\S]*?)<\/script>/g))

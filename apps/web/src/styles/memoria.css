@@ -1,0 +1,258 @@
+/* The Memoria page: text on the left, the bike beside it in the state each section talks about. */
+@import './tokens.css';
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html {
+  background: var(--cyc-mid);
+}
+body {
+  margin: 0;
+  color: var(--ink);
+  font: 400 1.0625rem/1.6 var(--font-ui);
+}
+body::before {
+  content: '';
+  position: fixed;
+  z-index: -2;
+  inset: 0;
+  background: var(--backdrop);
+}
+h1,
+h2,
+h3,
+p,
+dl,
+dd,
+figure {
+  margin: 0;
+}
+h1,
+h2 {
+  letter-spacing: -0.025em;
+  line-height: 1.08;
+  text-wrap: balance;
+}
+h1 {
+  font-size: clamp(2.3rem, 4vw, 3.7rem);
+  font-weight: 800;
+}
+h2 {
+  font-size: clamp(1.6rem, 2.4vw, 2.2rem);
+  font-weight: 750;
+}
+h3 {
+  font-size: 1.0625rem;
+  line-height: 1.3;
+}
+a:focus-visible {
+  outline: 2px solid var(--signal);
+  outline-offset: 3px;
+}
+
+.top {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: clamp(18px, 4vw, 56px);
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  min-height: 64px;
+  color: inherit;
+  font-size: 1.25rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  text-decoration: none;
+}
+.brand span {
+  color: var(--signal);
+}
+
+section {
+  display: grid;
+  align-content: center;
+  width: 42vw;
+  min-height: 88vh;
+  padding: 48px 0 48px clamp(18px, 4vw, 56px);
+}
+section:first-child {
+  min-height: 100vh;
+}
+.text {
+  display: grid;
+  gap: 16px;
+  max-width: 31rem;
+}
+.lead {
+  color: var(--ink-soft);
+  font-size: 1.15rem;
+}
+figure {
+  position: fixed;
+  z-index: -1;
+  inset: 0 0 0 42vw;
+  opacity: 0;
+  transition: opacity 500ms;
+  mask-image: linear-gradient(90deg, transparent, #000 22%);
+}
+.current figure {
+  opacity: 1;
+}
+figure img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.numbers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 36px;
+}
+.numbers div {
+  display: flex;
+  flex-direction: column-reverse;
+}
+.numbers dd {
+  font: 600 2.1rem/1.1 var(--font-count);
+}
+.numbers dt {
+  color: var(--ink-soft);
+  font-size: 0.875rem;
+}
+.wrong {
+  display: grid;
+  gap: 4px;
+}
+
+/* How often each step goes wrong: a table whose middle column is drawn. */
+.failures table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.failures :is(th, td) {
+  padding: 5px 0;
+  text-align: left;
+  font-weight: 400;
+  line-height: 1.25;
+}
+.failures thead {
+  color: var(--ink-soft);
+  font-size: 0.875rem;
+}
+.failures tbody th {
+  padding-right: 16px;
+}
+.failures small {
+  display: block;
+  color: var(--ink-soft);
+  font-size: 0.875rem;
+}
+.failures td:nth-child(2) {
+  width: 52%;
+}
+.failures :is(td, th):last-child:not(:first-child) {
+  text-align: right;
+}
+.failures td {
+  font: 600 1.1rem/1.2 var(--font-count);
+}
+.failure {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.failure::before {
+  content: '';
+  flex: 0 0 calc(var(--share) * (100% - 40px));
+  height: 14px;
+  border-radius: 0 4px 4px 0;
+  background: var(--ink);
+}
+tr:first-child .failure::before {
+  background: var(--signal);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 8px;
+}
+.button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 46px;
+  padding: 0 22px;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px rgba(29, 33, 38, 0.35);
+  color: var(--ink);
+  font-weight: 620;
+  text-decoration: none;
+}
+.button.ink {
+  background: var(--ink);
+  color: #fff;
+}
+
+@media (max-width: 859px) {
+  section,
+  section:first-child {
+    width: auto;
+    min-height: 0;
+    padding: 0 18px 44px;
+  }
+  figure {
+    position: static;
+    margin: 0 -18px 20px;
+    overflow: hidden;
+    aspect-ratio: 4 / 3;
+    opacity: 1;
+    mask-image: linear-gradient(#000 82%, transparent);
+  }
+  .text {
+    max-width: 36rem;
+  }
+  .numbers {
+    flex-wrap: nowrap;
+    gap: 20px;
+  }
+  .numbers div {
+    flex: 1;
+    justify-content: flex-end;
+  }
+  .failures td:nth-child(2) {
+    width: 44%;
+  }
+  /* The story frames the whole explosion: closer, or the bike is tiny. */
+  .far img {
+    transform: scale(1.4);
+  }
+  section:first-child img {
+    transform: scale(1.3) translateY(-10%);
+  }
+  .brand {
+    min-height: 56px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  figure {
+    transition: none;
+  }
+}
+@media print {
+  section,
+  section:first-child {
+    width: auto;
+    min-height: 0;
+  }
+  figure {
+    display: none;
+  }
+}

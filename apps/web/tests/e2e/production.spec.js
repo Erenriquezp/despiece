@@ -2,7 +2,8 @@ import { basename } from 'node:path';
 import { expect, test } from '@playwright/test';
 import viteConfig from '../../vite.config.js';
 
-// The production build is the experience shell only (the mission pages were retired in Phase 4).
+// The experience shell and the Memoria page.
+const HEADINGS = { 'index.html': 'Desármala.', 'memoria.html': 'en un navegador' };
 for (const input of Object.values(viteConfig.build.rollupOptions.input)) {
   const entry = basename(input);
 
@@ -19,8 +20,8 @@ for (const input of Object.values(viteConfig.build.rollupOptions.input)) {
     const response = await page.goto(`/${entry}`);
     expect(response?.ok()).toBe(true);
     // The story itself is covered by experience.spec.js.
-    await expect(page.locator('.headline')).toContainText('Desármala.');
-    await expect(page.locator('.headline')).not.toContainText('{{');
+    await expect(page.locator('h1')).toContainText(HEADINGS[entry]);
+    await expect(page.locator('body')).not.toContainText('{{');
     expect(errors, `browser errors on ${entry}`).toEqual([]);
   });
 }

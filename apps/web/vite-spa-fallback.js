@@ -27,6 +27,8 @@ function rewrite(request, response, next) {
     return;
   }
   if (request.method === 'GET' && isShellRoute(request.url)) request.url = '/index.html';
+  // A page of its own, not the shell's.
+  if (request.method === 'GET' && /^\/memoria\/?(?:[?#].*)?$/.test(request.url)) request.url = '/memoria.html';
   next();
 }
 

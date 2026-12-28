@@ -5,7 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Despiece · Una moto de {{piezas}} piezas</title>
 <meta name="description" content="Una moto de construcción de {{piezas}} piezas que se desarma en tu navegador. La {{siguiente}} eres tú.">
-<link rel="icon" href="data:,">
+<link rel="icon" href="/icono.svg" type="image/svg+xml">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Despiece">
+<meta property="og:locale" content="es_ES">
+<meta property="og:title" content="Una moto de {{piezas}} piezas. Desármala.">
+<meta property="og:description" content="Una moto de construcción que se desarma en tu navegador. La {{siguiente}} eres tú.">
+<meta property="og:image" content="https://despiece.erenriquezp.workers.dev/compartir.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="La moto con sus piezas separadas en el aire. Una moto de {{piezas}} piezas. Desármala.">
+<meta name="twitter:card" content="summary_large_image">
 <script>
   if (new URLSearchParams(location.search).has('poster')) document.documentElement.dataset.poster = '';
   // The headline animation starts before any module loads: record the first motion from here.
@@ -75,6 +85,7 @@
       <li class="fact-small">3,85 M → <span data-fact="triangles">687 k</span> triángulos</li>
       <li class="fact-small"><span data-fact="draws">24</span> llamadas de dibujo por fotograma</li>
     </ul>
+    <div class="cta"><a class="pill glass" href="/memoria">Cómo está hecha</a></div>
   </section>
 
   <section class="beat" data-beat="explorar" id="explorar" aria-labelledby="explorar-titulo">
