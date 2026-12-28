@@ -150,13 +150,13 @@ test('markShadowsDirty invalidates only the next frame, including when called fr
   assert.ok(rendered.slice(3).every(dirty => !dirty));
 });
 
-test('a gradual model draws one more mesh per frame, all of them before any act', async t => {
+test('a gradual model draws each mesh alone, in its own frame, before any act', async t => {
   const { stage, flushFrames, frames } = await stageFixture(t);
   const model = new Group();
   const meshes = [new Mesh(), new Mesh(), new Mesh()];
   model.add(...meshes);
   const drawn = [];
-  stage.onBeforeRender(() => drawn.push(meshes.map(mesh => mesh.visible && !mesh.frustumCulled)));
+  stage.onBeforeRender(() => drawn.push(meshes.map(mesh => mesh.visible)));
   let acted = 0;
   stage.onFrame(() => {
     acted += 1;

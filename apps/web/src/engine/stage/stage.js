@@ -41,6 +41,7 @@ export async function createStage({ container, canvasLabel, forceWebGL = false, 
   await nextTask();
   let studio = null;
   let warmUp = []; // meshes still to be drawn for the first time
+  let warmMeshes = []; // all of them, hidden until the last one is ready
   const lostCallbacks = new Set();
   let pipeline = null;
   let pending = 0;
@@ -86,8 +87,8 @@ export async function createStage({ container, canvasLabel, forceWebGL = false, 
   function tick(now) {
     if (disposed) return;
     if (warmUp.length) {
-      // Drawing a material for the first time builds its shaders: one mesh per frame, not all at once,
-      // and wherever the camera looks, which no act has aimed yet.
+      // Drawing a material for the first time builds its shaders: one mesh per frame, alone (without
+      // a GPU every extra one costs), and wherever the camera looks, which no act has aimed yet.
       const mesh = warmUp.shift();
       const culled = mesh.frustumCulled;
       mesh.visible = true;
@@ -95,7 +96,13 @@ export async function createStage({ container, canvasLabel, forceWebGL = false, 
       studio.invalidateShadows();
       render();
       mesh.frustumCulled = culled;
-      if (!warmUp.length) resize();
+      if (warmUp.length) mesh.visible = mesh === studio.contact;
+      else {
+        for (const ready of warmMeshes) ready.visible = true;
+        warmMeshes = [];
+        studio.invalidateShadows();
+        resize();
+      }
       requestAnimationFrame(tick);
       return;
     }
@@ -188,10 +195,10 @@ export async function createStage({ container, canvasLabel, forceWebGL = false, 
       });
       environment = null; // the studio's now
       addContent(object3d);
-      const meshes = gradually ? object3d.children.filter(child => child.visible) : [];
-      for (const mesh of meshes) mesh.visible = false;
+      warmMeshes = gradually ? object3d.children.filter(child => child.visible) : [];
+      for (const mesh of warmMeshes) mesh.visible = false;
       // The floor comes first: the frame that builds the studio and the effects.
-      warmUp = meshes.length ? [studio.contact, ...meshes] : [];
+      warmUp = warmMeshes.length ? [studio.contact, ...warmMeshes] : [];
       pipeline = createPostPipeline(renderer, studio.scene, camera, settings, { modelSize });
       camera.far = stageBounds.getSize(new Vector3()).length() * 20;
       camera.updateProjectionMatrix();
