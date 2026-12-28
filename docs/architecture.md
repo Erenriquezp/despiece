@@ -67,6 +67,10 @@ Persistence functions take a `StoragePort` as their first argument. The port exp
 6. The 3D starts in short tasks, so the story answers meanwhile. `loadInWorkers` decompresses `hero.glb` away from the page's thread while the renderer starts, `prepareHeroGeometries` bakes one mesh per task, and `setModel(…, { gradually: true })` draws each mesh once, alone and at a tenth of the size, before any act's frame: that first draw is what builds its shaders. The poster covers all of it.
 7. If the browser takes the GPU away (`stage.onLost`, also while loading), the poster returns with a notice and a reload button. Runs are saved after every placement, so a reload goes on where the visitor was.
 
+## The Memoria (`/memoria`)
+
+`memoria.html` is a page of its own, outside the shell: static text and pictures, no Three.js. `pages/memoria.js` only marks the section in the middle of the screen, whose picture shows beside the text on a wide screen, and fills the table of the steps that go wrong most (`domain/failure-rates.js`, from `GET /api/events`). Without the API, or with too few runs, the table says so and the rest reads as always. The Worker serves the file at `/memoria`; `vite-spa-fallback.js` does the same in development.
+
 ## Missions in the shell (`/taller`, `/taller/:mision`)
 
 - `packages/assembly-core/src/missions/` is the mission framework: definitions with per-move prerequisites, a pure run reducer, bench-space poses, records v2, persistence v2 with legacy migration and backup v2. Every mission uses the v2 store (`V2_MISSIONS`).

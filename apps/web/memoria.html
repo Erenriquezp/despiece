@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cómo está hecha · Despiece</title>
+<meta name="description" content="Cómo cabe una moto de {{piezas}} piezas en un navegador: el modelo, el dibujo, el servidor y lo que salió mal.">
+<link rel="icon" href="/icono.svg" type="image/svg+xml">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Despiece">
+<meta property="og:locale" content="es_ES">
+<meta property="og:title" content="Cómo cabe una moto de {{piezas}} piezas en un navegador">
+<meta property="og:description" content="El modelo, el dibujo, el servidor y lo que salió mal.">
+<meta property="og:image" content="https://despiece.erenriquezp.workers.dev/compartir.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="La moto con sus piezas separadas en el aire. Una moto de {{piezas}} piezas. Desármala.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="/assets/fonts/schibsted-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/src/styles/memoria.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="/" aria-label="Despiece, ir a la portada">Des<span>piece</span></a>
+</header>
+
+<!-- One picture per section: beside the text on a wide screen (the current one shows), above it on a narrow one. -->
+<main>
+<section class="current">
+  <figure class="far"><img src="/assets/runtime/memoria-armada.webp" alt="La moto armada" width="1920" height="1080" fetchpriority="high"></figure>
+  <div class="text">
+    <h1>Cómo cabe una moto de {{piezas}} piezas en un navegador</h1>
+    <p class="lead">Despiece parte de un modelo CAD hecho para diseñar, no para verse en una web. Aquí está lo que hubo que cambiar, lo que salió mal y cómo se comprueba que sigue funcionando.</p>
+  </div>
+</section>
+
+<section>
+  <figure class="far"><img src="/assets/runtime/memoria-separandose.webp" alt="La moto empezando a separarse en piezas" width="1920" height="1080" loading="lazy"></figure>
+  <div class="text">
+    <h2>Un comando convierte 143 MB en 8,6</h2>
+    <dl class="numbers">
+      <div><dt>antes 143 MB, peso del modelo</dt><dd>8,6 MB</dd></div>
+      <div><dt>antes 3,85 M, triángulos</dt><dd>687 k</dd></div>
+    </dl>
+    <p>La exportación original tenía 3,85 millones de triángulos en 1.667 mallas y ningún material con nombre. Un solo comando la prepara para la web: agrupa lo que se mueve junto, recupera los colores, simplifica las superficies y comprime el resultado.</p>
+    <p>Si la salida supera el presupuesto de peso o de triángulos, el comando falla y no publica nada.</p>
+  </div>
+</section>
+
+<section>
+  <figure class="far"><img src="/assets/runtime/memoria-separada.webp" alt="Las {{piezas}} piezas de la moto separadas en el aire" width="1920" height="1080" loading="lazy"></figure>
+  <div class="text">
+    <h2>Mover {{piezas}} piezas sin dibujarlas una a una</h2>
+    <dl class="numbers">
+      <div><dt>mallas para {{piezas}} piezas</dt><dd>17</dd></div>
+      <div><dt>órdenes de dibujo por fotograma</dt><dd>24</dd></div>
+    </dl>
+    <p>Dibujar cada pieza por separado habría costado cientos de órdenes a la tarjeta gráfica en cada fotograma. En su lugar, las piezas están fundidas en 17 mallas, una por material, y cada vértice sabe a qué pieza pertenece.</p>
+    <p>La posición de cada pieza se guarda en una textura que lee la tarjeta gráfica. Separarlas todas no añade ni una orden de dibujo.</p>
+  </div>
+</section>
+
+<section>
+  <figure><img src="/assets/runtime/memoria-perfil.webp" alt="La moto de perfil sobre la plataforma" width="1920" height="1080" loading="lazy"></figure>
+  <div class="text">
+    <h2>El servidor vuelve a jugar tu partida</h2>
+    <p>Al terminar un Reto, el navegador no envía su puntuación, sino las jugadas. El servidor las repite con las mismas reglas del juego, cuenta los intentos y las pistas, y rechaza las partidas imposibles.</p>
+    <p>El tiempo lo mide el navegador, así que no es a prueba de trampas. No hay cuentas ni identificadores de visitante.</p>
+  </div>
+</section>
+
+<section>
+  <figure class="far"><img src="/assets/runtime/memoria-sistemas.webp" alt="Las piezas separadas, con un color para cada sistema" width="1920" height="1080" loading="lazy"></figure>
+  <div class="text">
+    <h2 id="fallos">En qué paso se falla más</h2>
+    <p>Intentos fallidos de cada 100, sumando todas las partidas.</p>
+    <div class="failures" aria-live="polite"><p>Cargando los datos…</p></div>
+  </div>
+</section>
+
+<section>
+  <figure><img src="/assets/runtime/memoria-transmision.webp" alt="La rueda trasera, con la cadena y la corona" width="1920" height="1080" loading="lazy"></figure>
+  <div class="text">
+    <h2>Lo que salió mal</h2>
+    <div class="wrong">
+      <h3>Los neumáticos se volvían negros al girar</h3>
+      <p>El suavizado de bordes mezcla cada imagen con las anteriores. En una rueda que gira bajo luces fijas, las anteriores siempre tenían la luz equivocada. Ahora, lo que gira deprisa usa solo la imagen actual.</p>
+    </div>
+    <div class="wrong">
+      <h3>Un banco de pruebas dejó de moverse y ninguna prueba avisó</h3>
+      <p>Al rehacer el modelo, cada resorte pasó a tener dos mallas y el banco dejó de comprimirlos. Desde entonces, esa prueba usa el modelo real.</p>
+    </div>
+    <div class="wrong">
+      <h3>Tres direcciones llevaban a la portada</h3>
+      <p>Las reglas de navegación se habían escrito para otro servicio de alojamiento. Se vio antes de publicar, al pasar las pruebas sobre el mismo servidor que se iba a usar.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <figure><img src="/assets/runtime/memoria-tres-cuartos.webp" alt="La moto armada sobre la plataforma" width="1920" height="1080" loading="lazy"></figure>
+  <div class="text">
+    <h2>Cómo se comprueba</h2>
+    <p>Cada cambio pasa más de 450 pruebas de reglas, modelos y servidor, y un recorrido por cada parte de la web en un navegador, en tamaño de PC y de móvil. También falla si una capa del código usa otra que no debe.</p>
+    <p>Queda por medir la fluidez en móviles reales.</p>
+    <p class="actions"><a class="button ink" href="/showroom">Ver la moto</a> <a class="button" href="/taller">Armar la moto</a></p>
+  </div>
+</section>
+</main>
+
+<script type="module" src="/src/pages/memoria.js"></script>
+</body>
+</html>

@@ -9,7 +9,7 @@ test('visitors only see the current names (ADR 0009)', async () => {
   const files = (await readdir(new URL('src/', root), { recursive: true }))
     .map(name => `src/${name.replaceAll('\\', '/')}`)
     .filter(name => name.endsWith('.js'));
-  for (const name of [...files, 'index.html', 'lookdev.html', 'public/moto.html']) {
+  for (const name of [...files, 'index.html', 'memoria.html', 'lookdev.html', 'public/moto.html']) {
     const text = await readFile(new URL(name, root), 'utf8');
     assert.doesNotMatch(text, /Taller Moto|Taller <span>|[Aa]l taller|'(Taller|Showroom|Ensamblaje final)'/, name);
   }

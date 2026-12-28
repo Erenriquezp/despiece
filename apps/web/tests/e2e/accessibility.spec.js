@@ -45,6 +45,15 @@ const VIEWS = [
     ready: page => page.getByRole('button', { name: 'Ver la moto' }).waitFor(),
   },
   {
+    name: 'the Memoria',
+    path: '/memoria',
+    before: page =>
+      page.route('**/api/events', route =>
+        route.fulfill({ json: { steps: [{ mission: 'rueda', move: 'eje', attempts: 40, failed: 9 }] } }),
+      ),
+    ready: page => page.getByRole('table').waitFor(),
+  },
+  {
     name: 'a mission without 3D',
     path: '/taller/rueda?nogl',
     ready: page => page.waitForFunction(() => document.documentElement.dataset.gl === 'off'),
