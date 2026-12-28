@@ -162,8 +162,15 @@ test('a gradual model draws each mesh alone, in its own frame, before any act', 
     acted += 1;
     return false;
   });
-  stage.setModel(model, BOUNDS, { modelSize: 0.35, gradually: true });
-  for (let i = 0; i < 4; i++) frames.shift()(i * 16);
+  let usable = false;
+  stage.setModel(model, BOUNDS, { modelSize: 0.35, gradually: true }).then(() => (usable = true));
+  for (let i = 0; i < 4; i++) {
+    await Promise.resolve();
+    assert.equal(usable, false, 'acts wait for the last mesh');
+    frames.shift()(i * 16);
+  }
+  await Promise.resolve();
+  assert.equal(usable, true);
   assert.deepEqual(drawn, [
     [false, false, false],
     [true, false, false],

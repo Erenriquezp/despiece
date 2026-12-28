@@ -75,8 +75,8 @@ async function createScene(catalog, table, params) {
     });
     const assembled = table.subarray(0, 6);
     const modelSize = Math.hypot(assembled[3] - assembled[0], assembled[4] - assembled[1], assembled[5] - assembled[2]);
-    stage.setModel(hero.root, reachOf(table), { modelSize, gradually: true });
     stage.onBeforeRender(() => hero.update());
+    await stage.setModel(hero.root, reachOf(table), { modelSize, gradually: true });
     return {
       stage,
       hero,

@@ -42,6 +42,7 @@ export async function createStage({ container, canvasLabel, forceWebGL = false, 
   let studio = null;
   let warmUp = []; // meshes still to be drawn for the first time
   let warmMeshes = []; // all of them, hidden until the last one is ready
+  let warmedUp = null; // tells whoever set the model
   const lostCallbacks = new Set();
   let pipeline = null;
   let pending = 0;
@@ -102,6 +103,7 @@ export async function createStage({ container, canvasLabel, forceWebGL = false, 
         warmMeshes = [];
         studio.invalidateShadows();
         resize();
+        warmedUp();
       }
       requestAnimationFrame(tick);
       return;
@@ -182,7 +184,9 @@ export async function createStage({ container, canvasLabel, forceWebGL = false, 
     /**
      * Put the model on stage. `stageBounds` covers everything the model may occupy (the exploded
      * hero) and sizes the floor and shadows; `modelSize` (the assembled diagonal) scales GTAO.
-     * With `gradually`, its meshes are prepared one per frame, before any act's frame runs.
+     * With `gradually`, its meshes are prepared one per frame. Until then no frame callback runs and
+     * the camera stays where it was, so acts must wait for the promise.
+     * @returns {Promise<void>} when the model can be used
      */
     setModel(object3d, stageBounds, { modelSize, gradually = false }) {
       pipeline?.dispose();
@@ -203,6 +207,7 @@ export async function createStage({ container, canvasLabel, forceWebGL = false, 
       camera.far = stageBounds.getSize(new Vector3()).length() * 20;
       camera.updateProjectionMatrix();
       resize();
+      return warmUp.length ? new Promise(resolve => (warmedUp = resolve)) : Promise.resolve();
     },
     addContent,
     markShadowsDirty,
