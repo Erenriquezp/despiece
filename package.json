@@ -2,6 +2,13 @@
   "name": "despiece",
   "private": true,
   "description": "399 piezas. La 400 eres tú. An interactive 3D motorcycle you take apart and rebuild, built with Three.js.",
+  "homepage": "https://despiece.erenriquezp.workers.dev",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Erenriquezp/despiece.git"
+  },
+  "author": "Erenriquezp",
+  "license": "MIT",
   "type": "module",
   "workspaces": [
     "apps/*",

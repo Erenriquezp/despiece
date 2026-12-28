@@ -4,7 +4,7 @@ Rules for anyone — human or AI agent — changing this repository. Product con
 
 ## Boundaries (non-negotiable)
 
-- This repository is **public-ready**. Never copy anything from the surrounding private workspace (`../source-assets`, `../private`, `../archive`) into it, except game-ready derivatives produced by the asset pipeline and registered in `apps/web/assets/runtime/manifest.json`.
+- This repository is **public**. Never copy anything from the surrounding private workspace (`../source-assets`, `../private`, `../archive`) into it, except game-ready derivatives produced by the asset pipeline and registered in `apps/web/assets/runtime/manifest.json`.
 - Never commit authoring files (`.blend`, `.c4d`, `.3dm`, `.fbx`, `.obj`), the kit manual, personal data (names, emails, institutional paths), secrets or `.env` files.
 - The app may import its own files and workspace packages under `packages/` by package name. Never import repository files from other directories or any files outside the repository by path. Tests enforce these boundaries.
 

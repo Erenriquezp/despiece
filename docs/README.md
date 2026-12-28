@@ -8,7 +8,9 @@
 | [Sound, haptics and accessibility](design/2026-12-27-sound-haptics-accessibility-design.md) | What the bike sounds like, when, and the accessibility findings |
 | [Visual, 3D and render design](design/visual-and-render-design.md) | Interface system, 3D look, render pipeline and quality tiers |
 | [Decisions (ADRs)](adr/README.md) | Why the architecture is what it is |
-| [Roadmap](roadmap.md) | Phases, next backlog, known issues |
+| [Roadmap](roadmap.md) | Phases, what is still owed, known limits |
+| [Engineering log](engineering-log.md) | Milestones, reviews and measurements, as they happened |
+| [Backend](backend.md) | The API, its data and how it is deployed |
 | [Missions](missions.md) | How each current activity behaves |
 | [Showroom](showroom.md) | «Vitrina»: turntable, Arrancar, photo mode, summary and their contracts |
 | [Assets](assets.md) | Runtime assets, manifest, rights |

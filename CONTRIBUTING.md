@@ -6,7 +6,7 @@
 2. Keep the change focused; follow [AGENTS.md](AGENTS.md) (boundaries, layers, style).
 3. Run `npm run lint`, `npm run format:check`, `npm run typecheck`, `npm test` and `npm run build`; check affected pages in a browser. `npm run format` fixes formatting.
 4. Open a pull request using the template; CI must be green.
-5. Squash-merge with a Conventional Commit title.
+5. A small change is squash-merged with a Conventional Commit title; a whole phase keeps its commits under a merge commit.
 
 ## Conventions
 

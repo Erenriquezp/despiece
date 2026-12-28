@@ -1,0 +1,30 @@
+name: Bug report
+description: Something looks wrong or does not respond
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you saw and what you expected. A screenshot helps.
+    validations:
+      required: true
+  - type: input
+    id: page
+    attributes:
+      label: Page
+      placeholder: /taller/rueda
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Browser, system and graphics card
+      placeholder: Chrome 143, Windows 11, Intel Iris Xe
+    validations:
+      required: true
+  - type: textarea
+    id: console
+    attributes:
+      label: Console messages
+      render: text
