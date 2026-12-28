@@ -15,7 +15,7 @@ From working prototype to portfolio flagship. Each phase ends with something dem
 
 ## Next session — start here
 
-**State on 2026-12-27.** `main` holds Phases 0–5: the story, Explorar, the four missions, the showroom, the sound and the backend. Phase 5 (backend) is merged and public at <https://despiece.erenriquezp.workers.dev> ([backend.md](backend.md)). Phase 6 is next and needs its own plan. The product has its final name, **Despiece** ([ADR 0009](adr/0009-product-name-and-view-names.md)); before this date documents call it *Taller Moto*. The repository is on GitHub, private, and CI passes on `main`.
+**State on 2026-12-27.** `main` holds Phases 0–5: the story, Explorar, the four missions, the showroom, the sound and the backend. Phase 5 (backend) is merged and public at <https://despiece.erenriquezp.workers.dev> ([backend.md](backend.md)). Phase 6 is built on `feat/launch`: start-up in short tasks, the Memoria with its table of failed steps, the share image, the icon and the README media. Lighthouse on a local build: 100 performance on the Memoria; about 71 on the opening (desktop), short of the 90 this plan asked for, partly because it counts the wait for the GPU when the browser closes the blank page before it. Still owed: phone measurements and a custom domain, which the owner may leave out. The product has its final name, **Despiece** ([ADR 0009](adr/0009-product-name-and-view-names.md)); before this date documents call it *Taller Moto*. The repository is on GitHub, private, and CI passes on `main`.
 
 **Start the session**
 

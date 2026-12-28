@@ -18,6 +18,8 @@
 
 `apps/web/assets/fonts/` holds the interface's two typefaces, latin subset: Schibsted Grotesk (variable) for text and Barlow Semi Condensed 600 for figures. Both are third-party work under the SIL Open Font License 1.1; the licences ship with the build from `apps/web/public/licenses/`.
 
+`docs/media/` holds the README's GIF and screenshots, captured from the app and under the same terms as the renders.
+
 ## What is not
 
 Authoring files (Rhino, Cinema 4D, Blender), the reference glTF and the kit manual stay in the private workspace ([ADR 0002](adr/0002-public-repo-private-workspace.md)). They are inputs to the [asset pipeline](asset-pipeline.md), never runtime dependencies.
@@ -32,7 +34,7 @@ Authoring files (Rhino, Cinema 4D, Blender), the reference glTF and the kit manu
 ## Rights
 
 - **Code:** MIT, © 2026 Erenriquezp ([LICENSE](../LICENSE)).
-- **3D models, renders and images** (`apps/web/assets/runtime/`, `apps/web/public/compartir.jpg`): © 2026 Erenriquezp, all rights reserved. They may be viewed in the running app but not reused or redistributed without permission. The MIT license does not cover them.
+- **3D models, renders and images** (`apps/web/assets/runtime/`, `apps/web/public/compartir.jpg`, `docs/media/`): © 2026 Erenriquezp, all rights reserved. They may be viewed in the running app but not reused or redistributed without permission. The MIT license does not cover them.
 - The kit manual used as reference is third-party material and is not part of this repository.
 
 Anything in a deployed build is publicly downloadable; the notice above sets the terms, not access control.

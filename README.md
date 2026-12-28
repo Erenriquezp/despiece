@@ -4,9 +4,15 @@
 
 An interactive 3D motorcycle in the browser. It takes itself apart in front of you, lets you explore it system by system, and then asks you to put it back together. Built with Three.js on WebGPU (WebGL2 fallback) from an original CAD assembly.
 
-> **Status:** in active development toward the full experience described in the [vision](docs/vision.md). Player-facing text is in Spanish.
+**[Open Despiece](https://despiece.erenriquezp.workers.dev)** · [How it is made](https://despiece.erenriquezp.workers.dev/memoria) (both in Spanish)
 
-<!-- TODO(phase 6): hero GIF + live demo link -->
+![The motorcycle comes apart into its 399 pieces and back together](docs/media/despiece.gif)
+
+| Explorar | Armar |
+| --- | --- |
+| ![The exploded bike with its ten systems named around it](docs/media/explorar.webp) | ![Building the transmission on the grey bike](docs/media/armar.webp) |
+| **Vitrina** | **Memoria** |
+| ![The finished bike on its turntable](docs/media/vitrina.webp) | ![A page on how the project is made, with the exploded bike beside the text](docs/media/memoria.webp) |
 
 ## What you can do today
 
@@ -18,6 +24,7 @@ An interactive 3D motorcycle in the browser. It takes itself apart in front of y
   - **Suspensión**: fit each spring on its leg, then compress them.
   - **Armado final**: place seven blocks on the frame and finish the whole bike.
 - **Vitrina** (`/showroom`): the finished bike on a turntable. *Arrancar* runs the wheels on their rollers, the gears and the chain at the model's ratio; photo mode frames the bike and saves a PNG; the panel sums up what you have built.
+- **Memoria** (`/memoria`): how it is made, what went wrong, and which steps players fail most.
 - **Progress stays in your browser**: runs resume after a reload, *Reto* keeps records, and a validated JSON backup moves everything to another browser.
 
 ## Engineering highlights
