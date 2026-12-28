@@ -4,9 +4,9 @@ const answer = (page, response) => page.route('**/api/events', route => route.fu
 
 test('the Memoria is reached from the story and leads back to the bike', { tag: '@smoke' }, async ({ page }) => {
   await page.goto('/?nogl');
-  await expect(page.getByRole('link', { name: 'Cómo está hecha' })).toHaveAttribute('href', '/memoria');
-  const response = await page.goto('/memoria');
-  expect(response.status()).toBe(200);
+  await page.evaluate(() => scrollTo(0, (document.documentElement.scrollHeight - innerHeight) * 0.73));
+  await page.getByRole('link', { name: 'Cómo está hecha' }).click();
+  await expect(page).toHaveURL(/\/memoria$/);
   await expect(page).toHaveTitle('Cómo está hecha · Despiece');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Cómo cabe una moto de 399 piezas en un navegador');
   // The database of the tests has too few runs, or enough: never an error.
